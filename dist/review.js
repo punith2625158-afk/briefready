@@ -1,5 +1,6 @@
 // Extraction returns offsets into the unmodified request. Rules never invent a source.
 function review(source) {
+ if(typeof source!=='string'||source.length>8000)throw new RangeError('Enter a request of at most 8,000 characters.');
  const facts=[], gaps=[], tasks=[], questions=new Map()
  const ask=(id,q,w=4)=>questions.set(id,{q,w})
  function missing(id,q,w){gaps.push(id);ask(id,q,w)}
@@ -21,7 +22,7 @@ function review(source) {
  ['Timing',/\b(?:\d{1,4}[\/.-]\d{1,2}(?:[\/.-]\d{1,4})?|(?:one|two|three|four|five|six|seven|eight|\d+)[ -](?:business )?(?:days?|weeks?|months?|hours?)|(?:\d{1,2}(?:st|nd|rd|th)? )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d{1,4}(?:,? \d{4})?)\b/i]
  ]
  const vague=/\b(?:modern|simple|clean|fast|nice|beautiful|professional|quickly|soon|asap|urgent(?:ly)?|cheap|affordable|user[- ]friendly|easy|sleek|minimal(?:ist)?|intuitive|attractive|cool|basic|scalable|premium|secure|quick|lightweight|high[- ]quality|better|next week|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/ig
- const add=(id,kind,quote,at)=>facts.push({id,kind,quote,at})
+ const add=(id,kind,quote,at)=>{if(quote&&source.slice(at,at+quote.length)===quote&&!facts.some(f=>f.id===id&&f.kind===kind&&f.quote.toLowerCase()===quote.toLowerCase()))facts.push({id,kind,quote,at})}
  for(const m of source.matchAll(/[^!?\n;]+[!?]?/g)){
   for(const part of m[0].matchAll(/.+?(?:\.(?=\s|$)|,\s*(?=(?:but |no |maybe |we |I |without |optional ))|\s+(?:but|however)\s+|$)/gi)){
    const s=part[0].trim().replace(/(?:\s+(but|however)|[.,])$/i,'').trim()
@@ -38,6 +39,16 @@ function review(source) {
    const excluded=/\b(?:no|without|exclude[sd]?|excluding|avoid|never|not|don’t|don't|cannot|won't|isn't|isn’t)\b/i
    const unsure=/\b(?:if|unless|maybe|might|optional(?:ly)?|perhaps|possibly|could|consider|later|or|around|about|up to|roughly|ideally|prefer|depending|potentially)\b|\?/i
    if(owner)add('Responsibility',unsure.test(s)||excluded.test(s)?'Unclear':'Owner',s,at)
+   // Keep collecting an address separate from authorization to send mail.
+   const emailSend=/\b(?:send|deliver|sending)\s+(?:(?:confirmation|notification|reminder|marketing)\s+)?(?:e-?mails?|(?:notifications?|reminders?)\s+(?:by|via)\s+e-?mail)\b/i
+   const collect=/\b(?:collects?|captures?|asks? for|records?)\b[^.!?]*\b(?:names?|e-?mail(?: addresses?)?|phone(?: numbers?)?)\b/i
+   const reminders=/\b(?:send|provide|schedule|set up|enable|add)\b[^.!?]*\breminders?\b/i
+   const emailMention=emailSend.test(s)||excluded.test(s)&&/\b(?:use|via|by|over)\s+e-?mail\b/i.test(s), reminderMention=reminders.test(s), collectMention=collect.test(s)
+   const classify=()=>unsure.test(s)?'Unclear':excluded.test(s)?'Excluded':'Required'
+   if(collectMention)add('Contact fields',classify(),s,at)
+   if(emailMention)add('Outbound email',classify(),s,at)
+   if(reminderMention)add('Reminders',classify(),s,at)
+
    for(const [id,re] of terms){
     let hit=s.match(re)
     if(!hit||owner&&id==='Design')continue
@@ -48,12 +59,12 @@ function review(source) {
     if(/\bnot only\b/i.test(before)||/\b(?:may|would be nice|nice to have|considering)\b/i.test(s))uncertain=true
     if(id==='Pages' && (s.match(/\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)[ -]pages?\b/ig)||[]).length>1)uncertain=true
     let kind=uncertain?'Unclear':neg?'Excluded':owner||/Budget|Timing|Technology|Layout|Pages/.test(id)?'Constraint':'Required'
-    if(/(?:^|\s)(?:existing|already have|currently have|used to|previous)\s*$/i.test(before))kind='Unclear'
+    if(/(?:^|\s)(?:existing|already have(?: a| an| the)?|currently have(?: a| an| the)?|used to|previous)\s*$/i.test(before))kind='Unclear'
     let direct=kind==='Required'||kind==='Constraint'&&['Technology','Layout','Pages'].includes(id)
     add(id,kind,direct?hit[0]:s,direct?at+hit.index:at)
    }
    if(/\b(?:home|about|services|pricing)\b/i.test(s)&&/\bpages?\b/i.test(s)&&!unsure.test(s)&&!excluded.test(s))add('Page details','Constraint',s,at)
-   if(start===facts.length||!terms.some(([,re])=>re.test(s))&&!owner&&!/^(?:need it )?(?:asap|soon|quickly)$/i.test(s))add('Review wording','Unclear',s,at)
+   if(start===facts.length||!terms.some(([,re])=>re.test(s))&&!owner&&!emailMention&&!reminderMention&&!collectMention&&!/^(?:need it )?(?:asap|soon|quickly)$/i.test(s))add('Review wording','Unclear',s,at)
   }
  }
  const has=id=>facts.some(f=>f.id===id)
@@ -75,13 +86,15 @@ function review(source) {
  else if(facts.some(f=>f.id==='Timing'&&f.kind==='Unclear'))ask('Timing','What exact delivery date should we plan for?',8)
  if(active('Website')&&!/\b(?:home|about|pricing|services)\b/i.test(source)&&!/landing page|(?:one|single|1)[ -]page/i.test(scope)&&!questions.has('Pages'))missing('Page names',has('Pages')?'Which pages should fill the requested page count?':'Which pages should the website include?',6)
  if(active('Contact form')&&!/@|route to|send (?:to|submissions)/i.test(source))missing('Form routing','Which fields should the form collect, and where should submissions go?',5)
- if(active('Payments'))missing('Payment flow','How should payments be collected and confirmed?',6)
- if(active('Booking'))missing('Booking flow','Which time slots are available, and who confirms a booking?',6)
+ if(active('Payments')){const method=/\b(?:Stripe|PayPal|UPI)\b/i.test(scope), confirmation=/\b(?:payment|checkout)\s+confirm|confirmation goes|payment receipt/i.test(source);if(!method||!confirmation)missing('Payment flow',method?'How should payment confirmation be delivered?':confirmation?'Which payment method should customers use?':'How should payments be collected and confirmed?',6)}
+ if(active('Booking')){const slots=/\b\d{1,2}(?::\d{2})?\s*(?:am|pm)?\s*(?:to|[–-])\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)\b/i.test(source), confirms=/\b(?:receptionist|staff|admin|system|team|we)\s+(?:will\s+)?confirms?\b[^.!?]*\bbookings?\b/i.test(source);if(!slots||!confirms)missing('Booking flow',slots?'Who confirms a booking?':confirms?'Which time slots should be available?':'Which time slots are available, and who confirms a booking?',6)}
+ if(active('Reminders')&&!facts.some(f=>f.id==='Reminders'&&f.kind==='Required'&&/\b(?:via|by|over)\s+(?:e-?mail|SMS|text message|WhatsApp|push notification)/i.test(f.quote)))missing('Reminder channel','Which channel is allowed for reminders?',10)
+
  if(active('Dashboard'))missing('Dashboard data','Which metrics and data sources should the dashboard use?',6)
  if(active('Login'))missing('Access','Who can sign in and what can each role access?',5)
  if(active('Blog'))missing('Publishing','Who should be able to publish blog posts?',4)
  if(!facts.some(f=>f.kind==='Owner'&&/copy|text|content/i.test(f.quote)))missing('Content owner','Who supplies the remaining content and assets?',4)
  if(!/acceptance criteria|done when|approved when|complete when/i.test(source))missing('Acceptance','What must pass before you approve delivery?',3)
- return {facts,gaps,tasks,questions:[...questions.values()].sort((a,b)=>b.w-a.w)}
+ return {facts,gaps,tasks,questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].sort((a,b)=>b.w-a.w)}
 }
 if(typeof module!=='undefined')module.exports=review

@@ -1,60 +1,37 @@
-# BriefReady
+# BriefReady · Team lion
 
-[Open the live app](https://briefready-team-lion.fitpeacock64.chatgpt.site) · [Round 2 report](docs/BriefReady_Round2.pdf)
+[Open the review workspace](https://briefready-team-lion.fitpeacock64.chatgpt.site)
 
-**Team lion · CodeUnited India 2026 · Round 2**
+CodeUnited India 2026 • Round 2. Open dist/index.html directly or serve dist with any static server. No installs, login or API keys. Run node tests.cjs with Node 20+.
 
-BriefReady turns a client message into an editable project brief, a deliverables checklist and up to five prioritized questions. It preserves the original request so a freelancer can check each finding before quoting.
+Paste one English client message or select an example. Review findings, select evidence and edit the three draft sections. Copy them separately or together, or print to PDF. Edits stay separate from source evidence. Copy before refreshing.
 
-## Try a review
+## Implementation
 
-Paste this message or select **Website** in the example menu.
+HTML, CSS and plain JavaScript. review.js splits clauses, matches a limited English vocabulary and records exact source offsets. It flags common qualifiers, exclusions and conflicting counts. Required features activate follow-up rules. Questions are deduplicated by decision key and ranked by fixed priority. The first five are editable and the rest appear under Findings. The page renders client text as text nodes. No client text leaves the tab through application requests.
 
-> Build a modern website with three pages and a contact form. We will provide the logo. No payments. Maybe add a blog if budget allows. Need it ASAP.
+## Boundaries and disclosure
 
-Choose **Review request**. Select a finding to highlight its source. Open **Brief**, **Checklist** or **Questions** to edit the draft, then copy the section or the full review.
-
-| Client wording | Treatment |
-| --- | --- |
-| three pages | Record the count and ask for page names. |
-| We will provide the logo | Keep the asset under client responsibilities. |
-| No payments | Keep payments out of builder tasks and skip checkout questions. |
-| Maybe add a blog if budget allows | Ask about inclusion before asking about publishing. |
-| ASAP | Ask for a concrete delivery date. |
-
-## Run locally
-
-Open [dist/index.html](dist/index.html) in a browser, or serve the directory locally with Python 3.
-
-```sh
-python -m http.server 8080 --directory dist
-```
-
-Visit [localhost:8080](http://localhost:8080). No installation, sign-in or API key is required. To deploy, publish the contents of **dist** together on a static host.
-
-## Tests
-
-Run the regression suite from the repository root with Node.js 20 or later.
-
-```sh
-node tests.cjs
-```
-
-The suite covers 24 classification examples with source offsets and four dependency and priority checks. These are targeted regression checks. General accuracy on unseen requests remains unmeasured.
-
-## Design and limitations
-
-- [review.js](dist/review.js) splits clauses, finds known terms, inspects qualifiers and stores offsets into the original text. Required features activate follow-up rules. A fixed priority orders questions by decision key.
-- [index.html](dist/index.html) handles evidence selection, editing, copying and printing. Draft edits are labeled separately and leave the original findings unchanged.
-- The application processes text in tab memory. Copy or print your review before refreshing. The application does not send client messages to a model or backend.
-- Round 1 proposed a hybrid model. Round 2 implements the local rules fallback for reproducibility and privacy. Mixed negation, unfamiliar deliverables, complex dates and implied responsibilities may need manual correction.
+Round 1 proposed a hybrid model. This build uses the planned local rules fallback for reproducibility and privacy. It can miss implied meaning, unfamiliar deliverables, mixed negation, repeated terms, names, complex dates and previously answered questions. Verify every output. No language model runs in the app. ChatGPT/Codex assisted with planning, implementation, documentation and tests. No external UI packages or datasets.
 
 ## Round 3 commitments
 
-1. Detect cross-clause conflicts, show both quotes and provide resolution controls.
-2. Record client replies with source-linked amendments and a before/after scope comparison.
-3. Rerank eligible questions after each answer and explain blocked topics and marginal decision coverage.
+1. Cross-clause conflict review with both evidence spans and resolution controls.
+2. Client reply history with source-linked amendments and a before/after scope diff.
+3. Dependency-aware question reranking after each answer, with blocked topics and marginal coverage explanations.
 
-## Disclosure
+### Safety and regression checks
+- Contact fields do not imply permission to send email. An excluded email channel stays out of the checklist; unspecified reminder channels are asked about, not invented.
+- Client text is analyzed locally, without client-text API calls or local/session storage. Clear removes generated text and evidence from the interface. Ask for consent before using real client text in any shared demo.
+- Run the existing and new logic checks: `node --test tests.cjs audit-regressions.cjs`.
+- Browser regression: install Python Playwright and its Chromium with `playwright install chromium` (or set `CHROMIUM_PATH`); run `python audit-browser.py` from this directory.
+- Verified locally at 360px and 1280px; test the actual deployment and PDF/repo links signed out before entering them in the organizer form.
+- The rule-based classifier is intentionally conservative and cannot interpret every client request. Always review tentative classifications and the editable final brief before sharing.
 
-ChatGPT/Codex assisted with research and planning, generated the implementation and tests, performed browser checks and deployment, and drafted documentation. No external UI packages, training datasets or runtime language models are used.
+### Judge demo and repeat checks
+Choose **Clinic: email restriction** in the example selector, then click **Review request**. The preview distinguishes data collection from permission to send email. Click a finding to highlight its evidence; edit the resulting checklist and copy it. All examples are synthetic.
+
+GitHub Actions runs the logic tests and narrow/desktop Chromium tests on each push and pull request once this source tree is committed to a repository. CI requires no model API key. This package contains the workflow, but does not represent a completed GitHub run. Public app, source repository and the updated PDF are separate submission links.
+
+## Round 2 release candidate
+Run `node --test tests.cjs audit-regressions.cjs benchmark.cjs`; 109 checks cover the original suite, targeted regressions, formatting variants and boundaries. The benchmark is 12 human-reviewed synthetic scenarios, not a population accuracy claim. The release has no runtime dependencies. See `docs/BriefReady_Round2.pdf` for implementation and limitations.

@@ -1,0 +1,17 @@
+const test=require('node:test'), assert=require('node:assert/strict'), review=require('./dist/review')
+const clinic='Build a mobile-friendly appointment page for our clinic. Collect name and email. Send reminders, but never send email.'
+test('contact fields are not permission to send email',()=>{
+ const r=review(clinic)
+ assert(r.facts.some(x=>x.id==='Contact fields'&&x.kind==='Required'&&x.quote==='Collect name and email'))
+ assert(r.facts.some(x=>x.id==='Outbound email'&&x.kind==='Excluded'))
+ assert(!r.tasks.includes('Outbound email'))
+ assert(r.gaps.includes('Reminder channel'))
+ assert(r.questions[0].q.includes('channel'))
+ assert(!JSON.stringify(r).includes('SMS'))
+ for(const x of r.facts)assert.equal(clinic.slice(x.at,x.at+x.quote.length),x.quote)
+})
+test('explicit channel is not missing',()=>assert(!review('Send reminders via WhatsApp.').gaps.includes('Reminder channel')))
+test('optional reminders are not a release task',()=>assert(!review('Maybe send reminders.').tasks.includes('Reminders')))
+test('disallowed reminders stay excluded',()=>assert(review('Do not send reminders.').facts.some(x=>x.id==='Reminders'&&x.kind==='Excluded')))
+test('conflicting outbound email is not a release task',()=>assert(!review('Send confirmation emails. Never send email.').tasks.includes('Outbound email')))
+test('equivalent questions appear only once',()=>{const qs=review('Use a website, or build an app if necessary.').questions;assert.equal(qs.length,new Set(qs.map(q=>q.q)).size)})

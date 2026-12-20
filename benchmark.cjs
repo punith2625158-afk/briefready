@@ -1,0 +1,32 @@
+const assert=require('node:assert/strict'), {test}=require('node:test'), review=require('./dist/review')
+const rows=[
+ ['Build a five-page website. Do not add payments.', ['Website'], ['Payments']],
+ ['Add a contact form that collects name and email. Never send email.', ['Contact form','Contact fields'], ['Outbound email']],
+ ['Build an appointment page. Send reminders, but do not use email.', ['Booking','Reminders'], ['Outbound email'], [], 'Reminder channel'],
+ ['A blog would be nice if we have time. Build a landing page first.', ['Website'], [], ['Blog']],
+ ['We already have a website. Add a search bar.', ['Search'], [], ['Website']],
+ ['Build a three-page site. Make the site five pages.', ['Website'], [], ['Pages']],
+ ['Make a responsive website. We will provide the logo.', ['Website'], [], ['Design']],
+ ['Create a booking app for Android. No checkout. Budget ₹50,000.', ['Booking','App'], ['Payments']],
+ ['Build a dashboard with search and CSV export. Search is required.', ['Dashboard','Search','Export']],
+ ['Build a website. No login or payments.', ['Website'], ['Login','Payments']],
+ ['Make it premium and quick.', [], [], [], 'Deliverable'],
+ ['Build a website with Home, About and Pricing pages. We supply all page copy.', ['Website'], [], [], null, ['Page names','Content owner']],
+]
+const transforms=[s=>s,s=>s.toUpperCase(),s=>s.toLowerCase(),s=>'  '+s+'  ',s=>'📋 '+s,s=>s.replace(/\. /g,'.\n')]
+for(const [i,[source,required,excluded=[],notTasks=[],gap,notGaps=[]]] of rows.entries()){
+ for(const [j,transform] of transforms.entries())test(`reviewed fixture ${i+1}, presentation ${j+1}`,()=>{
+  const s=transform(source), r=review(s)
+  for(const task of required)assert.ok(r.tasks.includes(task),JSON.stringify(r))
+  for(const name of excluded){assert.ok(r.facts.some(f=>f.id===name&&f.kind==='Excluded'),JSON.stringify(r));assert.ok(!r.tasks.includes(name))}
+  for(const name of notTasks)assert.ok(!r.tasks.includes(name))
+  if(gap)assert.ok(r.gaps.includes(gap))
+  for(const name of notGaps)assert.ok(!r.gaps.includes(name))
+  assert.equal(r.tasks.length,new Set(r.tasks).size)
+  assert.equal(r.questions.length,new Set(r.questions.map(x=>x.q)).size)
+  for(const f of r.facts)assert.equal(s.slice(f.at,f.at+f.quote.length),f.quote)
+ })
+}
+test('do not re-ask specified booking hours or confirmer',()=>assert(!review('Build an appointment site. Clients can book 9 am to 5 pm; our receptionist confirms each booking.').gaps.includes('Booking flow')))
+test('reject overlength analysis while accepting the documented bound',()=>{assert.throws(()=>review('x'.repeat(8001)),RangeError);assert.ok(review('Website. '.padEnd(8000)).tasks.includes('Website'))})
+test('empty input produces no confirmed task',()=>assert.deepEqual(review('').tasks,[]))

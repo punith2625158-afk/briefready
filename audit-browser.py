@@ -1,0 +1,45 @@
+import os
+from playwright.sync_api import sync_playwright,expect
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from threading import Thread
+from functools import partial
+class Quiet(SimpleHTTPRequestHandler):
+ def log_message(self,*args):pass
+s=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory='dist'))
+Thread(target=s.serve_forever,daemon=True).start()
+url=f'http://127.0.0.1:{s.server_port}'
+with sync_playwright() as w:
+ b=w.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox'])
+ for width in (360,1280):
+  con=b.new_context(viewport={'width':width,'height':800},permissions=['clipboard-read','clipboard-write']);p=con.new_page()
+  errors=[];traffic=[];p.on('pageerror',lambda e:errors.append(str(e)));p.on('request',lambda r:traffic.append((r.method,r.url)))
+  p.goto(url);p.locator('#run').click();expect(p.locator('#msg')).to_contain_text('Enter a project request')
+  p.locator('#examples').select_option(label='Clinic: email restriction')
+  assert 'Collect name and email' in p.locator('#raw').input_value()
+  p.locator('#run').click();expect(p.locator('#facts')).to_contain_text('Contact fields · Required')
+  expect(p.locator('#facts')).to_contain_text('Outbound email · Excluded')
+  expect(p.locator('#facts')).to_contain_text('Reminder channel')
+  p.get_by_role('button',name='Contact fields · Required',exact=False).click()
+  assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')=='Collect name and email'
+  p.get_by_role('button',name='Checklist',exact=True).click();assert '[ ] Outbound email' not in p.locator('#out').input_value()
+  p.locator('#out').fill('Edited checklist for the judge')
+  p.locator('#copy').click();expect(p.locator('#status')).to_contain_text('Copied')
+  assert 'Edited checklist for the judge' in p.evaluate('navigator.clipboard.readText()')
+  p.locator('#all').click();expect(p.locator('#status')).to_contain_text('Copied')
+  assert 'Edited checklist for the judge' in p.evaluate('navigator.clipboard.readText()')
+  assert p.evaluate('document.documentElement.scrollWidth')==width
+  p.reload();assert p.locator('#raw').input_value()==''
+  assert all(method=='GET' and u.startswith(url+'/') for method,u in traffic),traffic
+  assert p.evaluate('localStorage.length + sessionStorage.length')==0
+  assert not errors,errors
+  p.locator('#examples').select_option(label='Clinic: email restriction');p.locator('#run').click()
+  p.get_by_role('button',name='Brief',exact=True).click();p.locator('#out').fill('Manual copy preserves this changed brief.')
+  p.evaluate("Object.defineProperty(navigator.clipboard,'writeText',{value:async()=>{throw Error('Denied in test')}});document.execCommand=()=>false")
+  p.locator('#all').click();expect(p.locator('#manual-copy')).to_be_visible()
+  assert 'Manual copy preserves this changed brief.' in p.locator('#manual-text').input_value()
+  p.locator('#manual-close').click();expect(p.locator('#manual-copy')).to_be_hidden()
+  if width==1280:
+   p.get_by_role('button',name='Findings',exact=True).click()
+   p.screenshot(path='briefready-judge.png',full_page=True)
+  con.close()
+ print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')
