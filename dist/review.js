@@ -50,18 +50,20 @@ function review(source) {
    if(reminderMention)add('Reminders',classify(),s,at)
 
    for(const [id,re] of terms){
-    let hit=s.match(re)
-    if(!hit||owner&&id==='Design')continue
+    for(const hit of s.matchAll(new RegExp(re.source,re.flags.replace(/g/g,'')+'g'))){
+    if(owner&&id==='Design')continue
     let before=s.slice(0,hit.index),after=s.slice(hit.index+hit[0].length)
-    let neg=excluded.test(before)||/^\s*(?:is |are )?(?:not (?:needed|required|allowed)|excluded|disabled|isn't needed)/i.test(after)
+    let localBefore=before.split(/[,;]|\b(?:but|however)\b/i).pop();
+    let neg=excluded.test(localBefore)||/^\s*(?:is |are )?(?:not (?:needed|required|allowed)|excluded|disabled|isn't needed)/i.test(after)
     let uncertain=unsure.test(before)||/^(?:\s+is)?\s*(?:if|unless|optional|later|or|depending)\b/i.test(after)||s.endsWith('?')||/\b(?:if|unless)\b/i.test(after)&&!/\band\b/i.test(after)
     if(neg && !/\b(if|maybe|unless|perhaps|optional)\b/i.test(s)&&!s.endsWith('?'))uncertain=/\band\b/i.test(before)&&excluded.test(before.split(/\band\b/i)[0])
-    if(/\bnot only\b/i.test(before)||/\b(?:may|would be nice|nice to have|considering)\b/i.test(s))uncertain=true
+    if(/\bnot only\b/i.test(before)||/\b(?:either|or)\b/i.test(s)||/\b(?:may|would be nice|nice to have|considering)\b/i.test(s))uncertain=true
     if(id==='Pages' && (s.match(/\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)[ -]pages?\b/ig)||[]).length>1)uncertain=true
     let kind=uncertain?'Unclear':neg?'Excluded':owner||/Budget|Timing|Technology|Layout|Pages/.test(id)?'Constraint':'Required'
     if(/(?:^|\s)(?:existing|already (?:have|has|built|use)(?: a| an| the)?|currently (?:have|has|use)(?: a| an| the)?|used to|previous)\s*$/i.test(before))kind='Unclear'
     let direct=kind==='Required'||kind==='Constraint'&&['Technology','Layout','Pages'].includes(id)
     add(id,kind,direct?hit[0]:s,direct?at+hit.index:at)
+    }
    }
    if(/\b(?:home|about|services|pricing)\b/i.test(s)&&/\bpages?\b/i.test(s)&&!unsure.test(s)&&!excluded.test(s))add('Page details','Constraint',s,at)
    if(start===facts.length||!terms.some(([,re])=>re.test(s))&&!owner&&!emailMention&&!reminderMention&&!collectMention&&!/^(?:need it )?(?:asap|soon|quickly)$/i.test(s))add('Review wording','Unclear',s,at)
@@ -90,11 +92,11 @@ function review(source) {
  if(active('Booking')){const slots=/\b\d{1,2}(?::\d{2})?\s*(?:am|pm)?\s*(?:to|[–-])\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)\b/i.test(source), confirms=/\b(?:receptionist|staff|admin|system|team|we)\s+(?:will\s+)?confirms?\b[^.!?]*\bbookings?\b/i.test(source);if(!slots||!confirms)missing('Booking flow',slots?'Who confirms a booking?':confirms?'Which time slots should be available?':'Which time slots are available, and who confirms a booking?',6)}
  if(active('Reminders')&&!facts.some(f=>f.id==='Reminders'&&f.kind==='Required'&&/\b(?:via|by|over)\s+(?:e-?mail|SMS|text message|WhatsApp|push notification)/i.test(f.quote)))missing('Reminder channel','Which channel is allowed for reminders?',10)
 
- if(active('Dashboard'))missing('Dashboard data','Which metrics and data sources should the dashboard use?',6)
+ if(active('Dashboard')){const metric=/\b(?:revenue|sales|profit|conversion|traffic|orders|expenses|inventory|metrics?)\b/i.test(source), data=/\b(?:from|using|import)\b[^.!?]*\b(?:CSV|Excel|database|API|spreadsheet|files?)\b/i.test(source);if(!metric||!data)missing('Dashboard data',metric?'Which data sources should the dashboard use?':data?'Which metrics should the dashboard display?':'Which metrics and data sources should the dashboard use?',6)}
  if(active('Login'))missing('Access','Who can sign in and what can each role access?',5)
  if(active('Blog'))missing('Publishing','Who should be able to publish blog posts?',4)
  if(!facts.some(f=>f.kind==='Owner'&&/copy|text|content/i.test(f.quote)))missing('Content owner','Who supplies the remaining content and assets?',4)
- if(!/acceptance criteria|done when|approved when|complete when/i.test(source))missing('Acceptance','What must pass before you approve delivery?',3)
+ if(!/acceptance criteria|done when|approved when|complete when/i.test(source))missing('Acceptance','What must pass before you approve delivery?',5)
  return {facts,gaps,tasks,questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].sort((a,b)=>b.w-a.w)}
 }
 if(typeof module!=='undefined')module.exports=review
