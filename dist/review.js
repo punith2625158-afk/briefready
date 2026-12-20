@@ -73,6 +73,13 @@ function review(source) {
  }
  const has=id=>facts.some(f=>f.id===id)
  const active=id=>facts.some(f=>f.id===id&&f.kind==='Required')
+ // Reconcile the dependent reminder-channel fact before building the checklist.
+ const emailProhibited=facts.some(f=>f.id==='Outbound email'&&f.kind==='Excluded')
+ const contradictedReminders=emailProhibited?facts.filter(f=>f.id==='Reminders'&&f.kind==='Required'&&/\b(?:via|by|over)\s+e-?mail\b/i.test(f.quote)):[]
+ if(contradictedReminders.length){
+  for(const f of contradictedReminders)f.kind='Unclear'
+  missing('Reminder channel','The request specifies and prohibits email reminders. Which channel is permitted?',11)
+ }
  for(const id of new Set(facts.map(f=>f.id))){
   const group=facts.filter(f=>f.id===id)
   if(group.some(f=>f.kind==='Excluded')&&active(id)||id==='Pages'&&new Set(group.map(f=>f.quote.match(terms.find(t=>t[0]===id)[1])?.[0].toLowerCase())).size>1){
@@ -92,7 +99,7 @@ function review(source) {
  if(active('Contact form')&&!/@|route to|send (?:to|submissions)/i.test(source))missing('Form routing','Which fields should the form collect, and where should submissions go?',5)
  if(active('Payments')){const method=/\b(?:Stripe|PayPal|UPI)\b/i.test(scope), confirmation=/\b(?:payment|checkout)\s+confirm|confirmation goes|payment receipt/i.test(source);if(!method||!confirmation)missing('Payment flow',method?'How should payment confirmation be delivered?':confirmation?'Which payment method should customers use?':'How should payments be collected and confirmed?',6)}
  if(active('Booking')){const slots=/\b\d{1,2}(?::\d{2})?\s*(?:am|pm)?\s*(?:to|[–-])\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)\b/i.test(source), confirms=/\b(?:receptionist|staff|admin|system|team|we)\s+(?:will\s+)?confirms?\b[^.!?]*\bbookings?\b/i.test(source);if(!slots||!confirms)missing('Booking flow',slots?'Who confirms a booking?':confirms?'Which time slots should be available?':'Which time slots are available, and who confirms a booking?',6)}
- if(active('Reminders')&&!facts.some(f=>f.id==='Reminders'&&f.kind==='Required'&&/\b(?:via|by|over)\s+(?:e-?mail|SMS|text message|WhatsApp|push notification)/i.test(f.quote)))missing('Reminder channel','Which channel is allowed for reminders?',10)
+ if(active('Reminders')&&!gaps.includes('Reminder channel')&&!facts.some(f=>f.id==='Reminders'&&f.kind==='Required'&&/\b(?:via|by|over)\s+(?:e-?mail|SMS|text message|WhatsApp|push notification)/i.test(f.quote)))missing('Reminder channel','Which channel is allowed for reminders?',10)
 
  if(active('Dashboard')){const metric=/\b(?:revenue|sales|profit|conversion|traffic|orders|expenses|inventory|metrics?)\b/i.test(source), data=/\b(?:from|using|import)\b[^.!?]*\b(?:CSV|Excel|database|API|spreadsheet|files?)\b/i.test(source);if(!metric||!data)missing('Dashboard data',metric?'Which data sources should the dashboard use?':data?'Which metrics should the dashboard display?':'Which metrics and data sources should the dashboard use?',6)}
  if(active('Login'))missing('Access','Who can sign in and what can each role access?',5)

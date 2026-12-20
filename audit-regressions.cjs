@@ -17,3 +17,29 @@ test('conflicting outbound email is not a release task',()=>assert(!review('Send
 test('equivalent questions appear only once',()=>{const qs=review('Use a website, or build an app if necessary.').questions;assert.equal(qs.length,new Set(qs.map(q=>q.q)).size)})
 test('negated alternatives remain explicit exclusions',()=>{const r=review('Build a website. No login or payments.');for(const k of ['Login','Payments'])assert(r.facts.some(f=>f.id===k&&f.kind==='Excluded'));assert(!r.tasks.includes('Login')&&!r.tasks.includes('Payments'))})
 test('positive alternatives are not confirmed before selection',()=>{const r=review('Build either a website or an app.');assert.ok(!r.tasks.includes('Website')&&!r.tasks.includes('App'))})
+test('contradicted reminder channel stays out of confirmed work',()=>{
+ const input='Build an appointment page. Send reminders via email. Do not send email.'
+ const r=review(input)
+ assert.ok(!r.tasks.includes('Reminders'))
+ assert.ok(!r.tasks.includes('Outbound email'))
+ assert.ok(r.gaps.includes('Reminder channel'))
+ assert.match(r.questions[0].q,/Which channel is permitted/)
+ for(const q of ['Send reminders via email','Do not send email'])
+  assert.ok(r.facts.some(f=>f.kind==='Unclear'&&f.quote===q&&input.slice(f.at,f.at+f.quote.length)===q))
+})
+test('independent reminder task survives, but the contradictory channel does not',()=>{
+ const r=review('Send reminders. Send reminders by email. Never send email.')
+ assert.ok(r.tasks.includes('Reminders'))
+ assert.ok(r.gaps.includes('Reminder channel'))
+ assert.deepEqual(r.facts.filter(f=>f.id==='Reminders'&&f.kind==='Required').map(f=>f.quote),['Send reminders'])
+})
+test('an explicitly allowed alternate channel remains confirmed',()=>{
+ const r=review('Send reminders via WhatsApp. Never send email.')
+ assert.ok(r.tasks.includes('Reminders'))
+ assert.ok(!r.gaps.includes('Reminder channel'))
+})
+test('email reminders remain confirmed when there is no prohibition',()=>{
+ const r=review('Send reminders by email.')
+ assert.ok(r.tasks.includes('Reminders'))
+ assert.ok(!r.gaps.includes('Reminder channel'))
+})

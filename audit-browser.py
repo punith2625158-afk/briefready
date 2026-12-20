@@ -68,5 +68,13 @@ with sync_playwright() as w:
   if width==1280:
    p.get_by_role('button',name='Findings',exact=True).click()
    p.screenshot(path='briefready-judge.png',full_page=True)
+  p.reload()
+  p.locator('#raw').fill('Build an appointment page. Send reminders via email. Do not send email.')
+  p.locator('#run').click()
+  expect(p.locator('#facts')).to_contain_text('Reminder channel')
+  p.get_by_role('button',name='Questions',exact=True).click()
+  assert 'Which channel is permitted?' in p.locator('#out').input_value()
+  p.get_by_role('button',name='Checklist',exact=True).click()
+  assert '[ ] Reminders' not in p.locator('#out').input_value()
   con.close()
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')
