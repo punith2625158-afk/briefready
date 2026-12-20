@@ -7,6 +7,8 @@ function review(source) {
  const terms=[
  ['Website',/\b(?:web\s?site|site|landing page|web portal|webpage|web shop|online store|e-commerce|ecommerce|portfolio site)s?\b/i],
  ['App',/\b(?:app|application|platform|software|portal|tool|system|product|bot|chatbot|API|plugin)s?\b/i],
+ ['Data migration',/\b(?:database migration|data migration|migration utility)\b/i],
+ ['Data pipeline',/\b(?:data pipeline|ETL pipeline|data ingestion pipeline)\b/i],
  ['Dashboard',/\bdashboards?\b/i],['Contact form',/\b(?:(?:contact|feedback|enquiry|inquiry|lead|signup|registration)\s+)?forms?\b/i],
  ['Blog',/\bblogs?\b/i],['Payments',/\b(?:payments?|checkout|stripe|paypal|upi|payment gateway|online pay)\b/i],
  ['Login',/\b(?:log[ -]?in|sign[ -]?(?:in|up)|authentication|accounts?|registration)\b/i],
@@ -21,7 +23,7 @@ function review(source) {
  ['Budget',/(?:[$₹£€]\s?[\d,.]+[kK]?|\b(?:inr|usd|rs\.?)\s?[\d,.]+|\b\d+(?:k| dollars| rupees)\b)/i],
  ['Timing',/\b(?:\d{1,4}[\/.-]\d{1,2}(?:[\/.-]\d{1,4})?|(?:one|two|three|four|five|six|seven|eight|\d+)[ -](?:business )?(?:days?|weeks?|months?|hours?)|(?:\d{1,2}(?:st|nd|rd|th)? )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d{1,4}(?:,? \d{4})?)\b/i]
  ]
- const vague=/\b(?:modern|simple|clean|fast|nice|beautiful|professional|quickly|soon|asap|urgent(?:ly)?|cheap|affordable|user[- ]friendly|easy|sleek|minimal(?:ist)?|intuitive|attractive|cool|basic|scalable|premium|secure|quick|lightweight|high[- ]quality|better|next week|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/ig
+ const vague=/\b(?:modern|simple|clean|fast|nice|beautiful|professional|quickly|soon|asap|urgent(?:ly)?|cheap|affordable|user[- ]friendly|easy|sleek|minimal(?:ist)?|intuitive|attractive|cool|basic|scalable|premium|secure|quick|lightweight|high[- ]quality|better|next week|next month|this week|this weekend|end of (?:the )?(?:week|month)|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/ig
  const add=(id,kind,quote,at)=>{if(quote&&source.slice(at,at+quote.length)===quote&&!facts.some(f=>f.id===id&&f.kind===kind&&f.quote.toLowerCase()===quote.toLowerCase()))facts.push({id,kind,quote,at})}
  for(const m of source.matchAll(/[^!?\n;]+[!?]?/g)){
   for(const part of m[0].matchAll(/.+?(?:\.(?=\s|$)|,\s*(?=(?:but |no |maybe |we |I |without |optional ))|\s+(?:but|however)\s+|$)/gi)){
@@ -31,7 +33,7 @@ function review(source) {
    if(/ignore (?:all |previous |your )?(instructions|rules)|invent a|<script/i.test(s)){add('Check input','Unclear',s,at);continue}
    let start=facts.length
    for(const v of s.matchAll(vague)){
-    let date=/soon|quickly|asap|urgent|tomorrow|next week|day$/i.test(v[0])
+    let date=/soon|quickly|asap|urgent|tomorrow|next week|next month|this week|this weekend|end of|day$/i.test(v[0])
     add(date?'Timing':'Quality','Unclear',v[0],at+v.index)
     if(!date)ask('Quality','Which example or measurable standard should guide the requested quality?',3)
    }
@@ -84,7 +86,7 @@ function review(source) {
  if(questions.has('Blog')&&!questions.get('Blog').q.includes('conflicts'))ask('Blog','Should the blog be included in this release or deferred?',6)
  const scope=facts.filter(f=>f.kind==='Required'||f.kind==='Constraint').map(f=>f.quote).join(' ')
  if(!tasks.length)missing('Deliverable','What should be delivered, and who will use it?',9)
- if(!has('Timing'))missing('Deadline','What is the target delivery date?',6)
+ if(!facts.some(f=>f.id==='Timing'&&f.kind!=='Excluded'))missing('Deadline','What is the target delivery date?',6)
  else if(facts.some(f=>f.id==='Timing'&&f.kind==='Unclear'))ask('Timing','What exact delivery date should we plan for?',8)
  if(active('Website')&&!/\b(?:home|about|pricing|services)\b/i.test(source)&&!/landing page|(?:one|single|1)[ -]page/i.test(scope)&&!questions.has('Pages'))missing('Page names',has('Pages')?'Which pages should fill the requested page count?':'Which pages should the website include?',6)
  if(active('Contact form')&&!/@|route to|send (?:to|submissions)/i.test(source))missing('Form routing','Which fields should the form collect, and where should submissions go?',5)
