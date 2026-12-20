@@ -1,0 +1,87 @@
+// Extraction returns offsets into the unmodified request. Rules never invent a source.
+function review(source) {
+ const facts=[], gaps=[], tasks=[], questions=new Map()
+ const ask=(id,q,w=4)=>questions.set(id,{q,w})
+ function missing(id,q,w){gaps.push(id);ask(id,q,w)}
+ const terms=[
+ ['Website',/\b(?:web\s?site|site|landing page|web portal|webpage|web shop|online store|e-commerce|ecommerce|portfolio site)s?\b/i],
+ ['App',/\b(?:app|application|platform|software|portal|tool|system|product|bot|chatbot|API|plugin)s?\b/i],
+ ['Dashboard',/\bdashboards?\b/i],['Contact form',/\b(?:(?:contact|feedback|enquiry|inquiry|lead|signup|registration)\s+)?forms?\b/i],
+ ['Blog',/\bblogs?\b/i],['Payments',/\b(?:payments?|checkout|stripe|paypal|upi|payment gateway|online pay)\b/i],
+ ['Login',/\b(?:log[ -]?in|sign[ -]?(?:in|up)|authentication|accounts?|registration)\b/i],
+ ['Booking',/\b(?:booking|appointments?|scheduling|reservations?)s?\b/i],
+ ['Store',/\b(?:shop|store|e-?commerce|shopping cart|product catalog)\b/i],
+ ['Search',/\bsearch(?: bar)?\b/i],['Chat',/\b(?:chat|messaging|live chat)\b/i],
+ ['Export',/\b(?:export|downloads?)s?\b/i],['Map',/\b(?:google )?maps?\b/i],
+ ['Design',/\b(?:logo|brochure|poster|banner|illustration|wireframes?|mockups?|brand identity|flyer|video|presentation|report|spreadsheet|script|newsletter|prototype)s?\b/i],
+ ['Layout',/\b(?:mobile[- ]friendly|responsive|mobile[- ]first|dark mode|accessible)\b/i],
+ ['Technology',/\b(?:wordpress|shopify|webflow|react|figma|android|ios|python|excel|next\.js|elementor)\b/i],
+ ['Pages',/\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|single)[ -]pages?\b/i],
+ ['Budget',/(?:[$₹£€]\s?[\d,.]+[kK]?|\b(?:inr|usd|rs\.?)\s?[\d,.]+|\b\d+(?:k| dollars| rupees)\b)/i],
+ ['Timing',/\b(?:\d{1,4}[\/.-]\d{1,2}(?:[\/.-]\d{1,4})?|(?:one|two|three|four|five|six|seven|eight|\d+)[ -](?:business )?(?:days?|weeks?|months?|hours?)|(?:\d{1,2}(?:st|nd|rd|th)? )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d{1,4}(?:,? \d{4})?)\b/i]
+ ]
+ const vague=/\b(?:modern|simple|clean|fast|nice|beautiful|professional|quickly|soon|asap|urgent(?:ly)?|cheap|affordable|user[- ]friendly|easy|sleek|minimal(?:ist)?|intuitive|attractive|cool|basic|scalable|premium|secure|quick|lightweight|high[- ]quality|better|next week|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/ig
+ const add=(id,kind,quote,at)=>facts.push({id,kind,quote,at})
+ for(const m of source.matchAll(/[^!?\n;]+[!?]?/g)){
+  for(const part of m[0].matchAll(/.+?(?:\.(?=\s|$)|,\s*(?=(?:but |no |maybe |we |I |without |optional ))|\s+(?:but|however)\s+|$)/gi)){
+   const s=part[0].trim().replace(/(?:\s+(but|however)|[.,])$/i,'').trim()
+   if(!s) continue
+   const at=m.index+part.index+part[0].indexOf(s)
+   if(/ignore (?:all |previous |your )?(instructions|rules)|invent a|<script/i.test(s)){add('Check input','Unclear',s,at);continue}
+   let start=facts.length
+   for(const v of s.matchAll(vague)){
+    let date=/soon|quickly|asap|urgent|tomorrow|next week|day$/i.test(v[0])
+    add(date?'Timing':'Quality','Unclear',v[0],at+v.index)
+    if(!date)ask('Quality','Which example or measurable standard should guide the requested quality?',3)
+   }
+   const owner=/\b(?:we|i|client|you|our team|customer)\b.{0,24}\b(?:supply|send|provide|share|write|handle|deliver|have|prepare|supplies|provides)\b|(?:provided|supplied) by/i.test(s)
+   const excluded=/\b(?:no|without|exclude[sd]?|excluding|avoid|never|not|don’t|don't|cannot|won't|isn't|isn’t)\b/i
+   const unsure=/\b(?:if|unless|maybe|might|optional(?:ly)?|perhaps|possibly|could|consider|later|or|around|about|up to|roughly|ideally|prefer|depending|potentially)\b|\?/i
+   if(owner)add('Responsibility',unsure.test(s)||excluded.test(s)?'Unclear':'Owner',s,at)
+   for(const [id,re] of terms){
+    let hit=s.match(re)
+    if(!hit||owner&&id==='Design')continue
+    let before=s.slice(0,hit.index),after=s.slice(hit.index+hit[0].length)
+    let neg=excluded.test(before)||/^\s*(?:is |are )?(?:not (?:needed|required|allowed)|excluded|disabled|isn't needed)/i.test(after)
+    let uncertain=unsure.test(before)||/^(?:\s+is)?\s*(?:if|unless|optional|later|or|depending)\b/i.test(after)||s.endsWith('?')||/\b(?:if|unless)\b/i.test(after)&&!/\band\b/i.test(after)
+    if(neg && !/\b(if|maybe|unless|perhaps|optional)\b/i.test(s)&&!s.endsWith('?'))uncertain=/\band\b/i.test(before)&&excluded.test(before.split(/\band\b/i)[0])
+    if(/\bnot only\b/i.test(before)||/\b(?:may|would be nice|nice to have|considering)\b/i.test(s))uncertain=true
+    if(id==='Pages' && (s.match(/\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)[ -]pages?\b/ig)||[]).length>1)uncertain=true
+    let kind=uncertain?'Unclear':neg?'Excluded':owner||/Budget|Timing|Technology|Layout|Pages/.test(id)?'Constraint':'Required'
+    if(/(?:^|\s)(?:existing|already have|currently have|used to|previous)\s*$/i.test(before))kind='Unclear'
+    let direct=kind==='Required'||kind==='Constraint'&&['Technology','Layout','Pages'].includes(id)
+    add(id,kind,direct?hit[0]:s,direct?at+hit.index:at)
+   }
+   if(/\b(?:home|about|services|pricing)\b/i.test(s)&&/\bpages?\b/i.test(s)&&!unsure.test(s)&&!excluded.test(s))add('Page details','Constraint',s,at)
+   if(start===facts.length||!terms.some(([,re])=>re.test(s))&&!owner&&!/^(?:need it )?(?:asap|soon|quickly)$/i.test(s))add('Review wording','Unclear',s,at)
+  }
+ }
+ const has=id=>facts.some(f=>f.id===id)
+ const active=id=>facts.some(f=>f.id===id&&f.kind==='Required')
+ for(const id of new Set(facts.map(f=>f.id))){
+  const group=facts.filter(f=>f.id===id)
+  if(group.some(f=>f.kind==='Excluded')&&active(id)||id==='Pages'&&new Set(group.map(f=>f.quote.match(terms.find(t=>t[0]===id)[1])?.[0].toLowerCase())).size>1){
+   group.forEach(f=>f.kind='Unclear');ask(id,'The request conflicts on '+id.toLowerCase()+'. Which version applies?',10)
+  }
+ }
+ for(const f of facts){
+  if(f.kind==='Required'&&!tasks.includes(f.id)) tasks.push(f.id)
+  if(f.kind==='Unclear'&&!questions.has(f.id)&&f.id!=='Timing') ask(f.id,'Can you clarify “'+f.quote.slice(0,90)+'”'+(f.id==='Review wording'?'?':' for this release?'),6)
+ }
+ if(questions.has('Blog')&&!questions.get('Blog').q.includes('conflicts'))ask('Blog','Should the blog be included in this release or deferred?',6)
+ const scope=facts.filter(f=>f.kind==='Required'||f.kind==='Constraint').map(f=>f.quote).join(' ')
+ if(!tasks.length)missing('Deliverable','What should be delivered, and who will use it?',9)
+ if(!has('Timing'))missing('Deadline','What is the target delivery date?',6)
+ else if(facts.some(f=>f.id==='Timing'&&f.kind==='Unclear'))ask('Timing','What exact delivery date should we plan for?',8)
+ if(active('Website')&&!/\b(?:home|about|pricing|services)\b/i.test(source)&&!/landing page|(?:one|single|1)[ -]page/i.test(scope)&&!questions.has('Pages'))missing('Page names',has('Pages')?'Which pages should fill the requested page count?':'Which pages should the website include?',6)
+ if(active('Contact form')&&!/@|route to|send (?:to|submissions)/i.test(source))missing('Form routing','Which fields should the form collect, and where should submissions go?',5)
+ if(active('Payments'))missing('Payment flow','How should payments be collected and confirmed?',6)
+ if(active('Booking'))missing('Booking flow','Which time slots are available, and who confirms a booking?',6)
+ if(active('Dashboard'))missing('Dashboard data','Which metrics and data sources should the dashboard use?',6)
+ if(active('Login'))missing('Access','Who can sign in and what can each role access?',5)
+ if(active('Blog'))missing('Publishing','Who should be able to publish blog posts?',4)
+ if(!facts.some(f=>f.kind==='Owner'&&/copy|text|content/i.test(f.quote)))missing('Content owner','Who supplies the remaining content and assets?',4)
+ if(!/acceptance criteria|done when|approved when|complete when/i.test(source))missing('Acceptance','What must pass before you approve delivery?',3)
+ return {facts,gaps,tasks,questions:[...questions.values()].sort((a,b)=>b.w-a.w)}
+}
+if(typeof module!=='undefined')module.exports=review
