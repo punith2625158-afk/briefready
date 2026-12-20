@@ -45,7 +45,7 @@ function render(i){
 }
 function hint(){$('hint').textContent=drafts[selected]!==originals[selected]?'Edited draft · Check changes with the client. Source findings stay unchanged.':'Editable draft · Check against the original before sharing.'}
 out.oninput=()=>{drafts[selected]=out.value;hint()}
-$('reset').onclick=()=>{if(confirm('Restore this section?')){drafts[selected]=originals[selected];render(selected)}}
+$('reset').onclick=()=>{if(!selected)return;drafts[selected]=originals[selected];render(selected);note('Original section restored')}
 $('copy').onclick=()=>copy((drafts[selected]!==originals[selected]?'Edited draft · verify with client\n':'')+drafts[selected])
 $('all').onclick=()=>copy(full())
 $('run').onclick=()=>{
