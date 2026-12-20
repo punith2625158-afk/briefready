@@ -4,11 +4,11 @@
 @media(max-width:800px){.grid{grid-template-columns:1fr}main{margin:25px auto}section{padding:17px}#raw{height:195px}.empty{padding:22px 0}header small{font-size:12px}nav{gap:1px}nav button{font-size:13px;padding:7px}}
 </style>
 <header><strong><svg width="34" height="34" viewBox="0 0 34 34"><rect width="34" height="34" rx="10" fill="#5442cf"/><path d="M9 9h16M9 16h9M9 23h5m3-2 4 4 7-9" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>BriefReady</strong><small>● &nbsp; Private · Runs in your browser</small></header>
-<main><h1>Project brief review</h1><p>Turn a client message into a clear scope, a checklist and the right follow-up questions.</p>
+<main><h1>Project brief review</h1><p>See what the client actually asked for, what’s unclear, and what you still need to ask. Click a quoted finding to see its source.</p>
 <div class=grid><div><section><div class=bar><h2><label for=raw>Client request</label></h2><select id=examples aria-label="Try an example"><option value="">Try an example</option><option>Website</option><option>Booking app</option><option>Dashboard</option><option>Clinic: email restriction</option></select></div>
 <textarea autocomplete=off maxlength=8000 id=raw placeholder="Paste a message or email here…&#10;&#10;For example, “We need a modern website with a contact form ASAP. No online payments.”"></textarea>
 <div class=bar><small id=count>0 / 8,000</small><button class=link id=clear>Clear</button></div>
-<button class=primary id=run>Review request &nbsp; →</button><div role=alert id=msg></div></section>
+<div class=bar style="justify-content:flex-start"><button class=primary id=run>Review request &nbsp; →</button><button id=quick-demo type=button>Try a 30-second example</button></div><div role=alert id=msg></div></section>
 <div class=guide>English requests only. Local rules may miss context. Review every item before sharing. Refreshing clears your work.</div></div>
 <section id=panel tabindex=-1><div class=bar><h2 id=title>Brief workspace</h2><button id=all hidden>Copy all</button></div>
 <div id=empty><div class=empty><svg viewBox="0 0 220 140" width="215" aria-hidden=true>
@@ -34,10 +34,15 @@ function count(){$('count').textContent=raw.value.length.toLocaleString()+' / 8,
 raw.oninput=count
 function restart(value){
  if(edited()&&!confirm('Discard your edited drafts?'))return
- drafts=[];originals=[];selected=0;report=undefined;out.value='';$('facts').replaceChildren();$('tabs').replaceChildren();$('printout').textContent='';raw.readOnly=false;raw.value=value;count();$('result').hidden=$('all').hidden=true;$('empty').hidden=false;$('run').textContent='Review request  →';raw.focus()
+ drafts=[];originals=[];selected=0;report=undefined;out.value='';$('facts').replaceChildren();$('tabs').replaceChildren();$('printout').textContent='';raw.readOnly=false;raw.value=value;count();$('result').hidden=$('all').hidden=true;$('empty').hidden=false;$('run').textContent='Review request  →';raw.focus();return true
 }
 $('examples').onchange=e=>{restart(examples[e.target.selectedIndex]);e.target.selectedIndex=0}
 $('clear').onclick=()=>restart('')
+$('quick-demo').onclick=()=>{
+ if(raw.value.trim()&&raw.value!==examples[4]&&!edited()&&!confirm('Replace the current request with the sample?'))return
+ if(restart(examples[4])){$('run').click();$('status').textContent='Example loaded. Select a finding to see its exact source.'}
+}
+
 function render(i){
  selected=i
  for(let [k,b] of [...$('tabs').children].entries())b.setAttribute('aria-pressed',k===i)

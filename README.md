@@ -35,3 +35,8 @@ GitHub Actions runs the logic tests and narrow/desktop Chromium tests on each pu
 
 ## Round 2 release candidate
 Run `node --test tests.cjs audit-regressions.cjs benchmark.cjs`; 111 checks cover the original suite, targeted regressions, formatting variants and boundaries. The benchmark is 12 human-reviewed synthetic scenarios, not a population accuracy claim. The release has no runtime dependencies. See `docs/BriefReady_Round2.pdf` for implementation and limitations.
+
+### Judge launch and generated audit
+Click **Try a 30-second example** to generate a working brief immediately. It asks before replacing an existing request or edited draft.
+
+Run `node --test generated-audit.cjs` for 1,000 generated cases (20 scoped scenarios × 5 context prefixes × 10 text presentations). Assertions cover evidence offsets, exclusion and ambiguity handling, task consistency, and relevant missing decisions. These are deterministic regression cases, not 1,000 independently labeled requests, a security audit, or a population accuracy estimate.
