@@ -65,7 +65,7 @@ with sync_playwright() as w:
   p.locator('#all').click();expect(p.locator('#manual-copy')).to_be_visible()
   assert 'Manual copy preserves this changed brief.' in p.locator('#manual-text').input_value()
   p.locator('#manual-close').click();expect(p.locator('#manual-copy')).to_be_hidden()
-  assert p.locator('#manual-text').input_value()==''
+  expect(p.locator('#manual-text')).to_have_value('')
   p.evaluate("window.dispatchEvent(new Event('beforeprint'))")
   assert 'Manual copy preserves this changed brief.' in p.locator('#printout').text_content()
   p.evaluate("window.dispatchEvent(new Event('afterprint'))")
