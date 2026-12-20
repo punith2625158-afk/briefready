@@ -30,7 +30,7 @@ with sync_playwright() as w:
   p.locator('#run').click();expect(p.locator('#facts')).to_contain_text('Contact fields · Required')
   expect(p.locator('#facts')).to_contain_text('Outbound email · Excluded')
   expect(p.locator('#facts')).to_contain_text('Reminder channel')
-  p.get_by_role('button',name='Contact fields · Required',exact=False).click()
+  p.get_by_role('button',name='Contact fields · Required · name',exact=False).click()
   assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')=='Collect name and email'
   p.get_by_role('button',name='Checklist',exact=True).click();assert '[ ] Outbound email' not in p.locator('#out').input_value()
   p.locator('#out').fill('Edited checklist for the judge')
@@ -65,6 +65,12 @@ with sync_playwright() as w:
   p.locator('#all').click();expect(p.locator('#manual-copy')).to_be_visible()
   assert 'Manual copy preserves this changed brief.' in p.locator('#manual-text').input_value()
   p.locator('#manual-close').click();expect(p.locator('#manual-copy')).to_be_hidden()
+  assert p.locator('#manual-text').input_value()==''
+  p.evaluate("window.dispatchEvent(new Event('beforeprint'))")
+  assert 'Manual copy preserves this changed brief.' in p.locator('#printout').text_content()
+  p.evaluate("window.dispatchEvent(new Event('afterprint'))")
+  assert p.locator('#printout').text_content()==''
+
   if width==1280:
    p.get_by_role('button',name='Findings',exact=True).click()
    p.screenshot(path='briefready-judge.png',full_page=True)
@@ -84,5 +90,21 @@ with sync_playwright() as w:
    p.reload();p.locator('#raw').fill(brief);p.locator('#run').click()
    p.get_by_role('button',name='Questions',exact=True).click()
    assert question in p.locator('#out').input_value()
+  p.reload()
+  p.locator('#raw').fill('Add a contact form. Record name. Never collect phone numbers.')
+  p.locator('#run').click()
+  expect(p.get_by_role('button',name='Contact fields · Required · name',exact=False)).to_be_visible()
+  expect(p.get_by_role('button',name='Contact fields · Excluded · phone number',exact=False)).to_be_visible()
+  if width==1280: p.screenshot(path='briefready-judge.png',full_page=True)
+  p.get_by_role('button',name='Contact fields · Excluded · phone number',exact=False).click()
+  assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')=='Never collect phone numbers'
+  p.get_by_role('button',name='Questions',exact=True).click()
+  assert 'Where should form submissions go?' in p.locator('#out').input_value()
+  assert 'conflicts' not in p.locator('#out').input_value()
+  p.get_by_role('button',name='Checklist',exact=True).click()
+  assert '[ ] Contact fields — name' in p.locator('#out').input_value()
+  assert '[ ] Contact fields — phone number' not in p.locator('#out').input_value()
+  assert p.evaluate('document.documentElement.scrollWidth')==width
+  assert not errors,errors
   con.close()
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')
