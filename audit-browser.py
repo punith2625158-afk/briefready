@@ -38,6 +38,11 @@ with sync_playwright() as w:
   assert 'Edited checklist for the judge' in p.evaluate('navigator.clipboard.readText()')
   p.locator('#all').click();expect(p.locator('#status')).to_contain_text('Copied')
   assert 'Edited checklist for the judge' in p.evaluate('navigator.clipboard.readText()')
+  p.locator('#reset').click()
+  assert 'Edited checklist for the judge' not in p.locator('#out').input_value()
+  assert '[ ]' in p.locator('#out').input_value()
+  p.locator('#copy').click()
+  assert p.evaluate('navigator.clipboard.readText()') == p.locator('#out').input_value()
   assert p.evaluate('document.documentElement.scrollWidth')==width
   p.reload()
   p.locator('#raw').fill('Build a modern website. Add a contact form and checkout. Add login, a dashboard and a blog.')
