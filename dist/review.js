@@ -59,7 +59,7 @@ function review(source) {
     if(/\bnot only\b/i.test(before)||/\b(?:may|would be nice|nice to have|considering)\b/i.test(s))uncertain=true
     if(id==='Pages' && (s.match(/\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)[ -]pages?\b/ig)||[]).length>1)uncertain=true
     let kind=uncertain?'Unclear':neg?'Excluded':owner||/Budget|Timing|Technology|Layout|Pages/.test(id)?'Constraint':'Required'
-    if(/(?:^|\s)(?:existing|already have(?: a| an| the)?|currently have(?: a| an| the)?|used to|previous)\s*$/i.test(before))kind='Unclear'
+    if(/(?:^|\s)(?:existing|already (?:have|has|built|use)(?: a| an| the)?|currently (?:have|has|use)(?: a| an| the)?|used to|previous)\s*$/i.test(before))kind='Unclear'
     let direct=kind==='Required'||kind==='Constraint'&&['Technology','Layout','Pages'].includes(id)
     add(id,kind,direct?hit[0]:s,direct?at+hit.index:at)
    }
