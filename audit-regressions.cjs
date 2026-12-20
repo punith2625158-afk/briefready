@@ -15,3 +15,5 @@ test('optional reminders are not a release task',()=>assert(!review('Maybe send 
 test('disallowed reminders stay excluded',()=>assert(review('Do not send reminders.').facts.some(x=>x.id==='Reminders'&&x.kind==='Excluded')))
 test('conflicting outbound email is not a release task',()=>assert(!review('Send confirmation emails. Never send email.').tasks.includes('Outbound email')))
 test('equivalent questions appear only once',()=>{const qs=review('Use a website, or build an app if necessary.').questions;assert.equal(qs.length,new Set(qs.map(q=>q.q)).size)})
+test('negated alternatives remain explicit exclusions',()=>{const r=review('Build a website. No login or payments.');for(const k of ['Login','Payments'])assert(r.facts.some(f=>f.id===k&&f.kind==='Excluded'));assert(!r.tasks.includes('Login')&&!r.tasks.includes('Payments'))})
+test('positive alternatives are not confirmed before selection',()=>{const r=review('Build either a website or an app.');assert.ok(!r.tasks.includes('Website')&&!r.tasks.includes('App'))})

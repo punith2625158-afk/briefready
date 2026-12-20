@@ -28,6 +28,17 @@ with sync_playwright() as w:
   p.locator('#all').click();expect(p.locator('#status')).to_contain_text('Copied')
   assert 'Edited checklist for the judge' in p.evaluate('navigator.clipboard.readText()')
   assert p.evaluate('document.documentElement.scrollWidth')==width
+  p.reload()
+  p.locator('#raw').fill('Build a modern website. Add a contact form and checkout. Add login, a dashboard and a blog.')
+  p.locator('#run').click()
+  p.get_by_role('button',name='Questions',exact=True).click()
+  questions=p.locator('#out').input_value()
+  assert len(questions.splitlines())>5,questions
+  p.locator('#out').fill(questions+'\nFinal question: confirm the handoff owner.')
+  p.locator('#all').click()
+  expect(p.locator('#status')).to_contain_text('Copied')
+  copied=p.evaluate('navigator.clipboard.readText()')
+  assert questions.splitlines()[5] in copied and 'Final question: confirm the handoff owner.' in copied
   p.reload();assert p.locator('#raw').input_value()==''
   assert all(method=='GET' and u.startswith(url+'/') for method,u in traffic),traffic
   assert p.evaluate('localStorage.length + sessionStorage.length')==0

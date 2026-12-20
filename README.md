@@ -16,9 +16,9 @@ Round 1 proposed a hybrid model. This build uses the planned local rules fallbac
 
 ## Round 3 commitments
 
-1. Cross-clause conflict review with both evidence spans and resolution controls.
-2. Client reply history with source-linked amendments and a before/after scope diff.
-3. Dependency-aware question reranking after each answer, with blocked topics and marginal coverage explanations.
+1. Clarification resolution: record client answers with separate evidence and preview checklist changes for approval.
+2. Cross-clause scope conflict graph: compare quantities, timing and exclusions, show both quotes and pause affected tasks.
+3. Explainable readiness and acceptance checks: identify missing owners, success conditions and blockers per deliverable; evaluate on unseen cases.
 
 ### Safety and regression checks
 - Contact fields do not imply permission to send email. An excluded email channel stays out of the checklist; unspecified reminder channels are asked about, not invented.
@@ -31,7 +31,7 @@ Round 1 proposed a hybrid model. This build uses the planned local rules fallbac
 ### Judge demo and repeat checks
 Choose **Clinic: email restriction** in the example selector, then click **Review request**. The preview distinguishes data collection from permission to send email. Click a finding to highlight its evidence; edit the resulting checklist and copy it. All examples are synthetic.
 
-GitHub Actions runs the logic tests and narrow/desktop Chromium tests on each push and pull request once this source tree is committed to a repository. CI requires no model API key. This package contains the workflow, but does not represent a completed GitHub run. Public app, source repository and the updated PDF are separate submission links.
+GitHub Actions runs the logic tests and narrow/desktop Chromium tests on each push and pull request once this source tree is committed to a repository. CI requires no model API key. [See GitHub Actions for this repository](https://github.com/punith2625158-afk/briefready/actions). Public app, source repository and the updated PDF are separate submission links.
 
 ## Round 2 release candidate
-Run `node --test tests.cjs audit-regressions.cjs benchmark.cjs`; 109 checks cover the original suite, targeted regressions, formatting variants and boundaries. The benchmark is 12 human-reviewed synthetic scenarios, not a population accuracy claim. The release has no runtime dependencies. See `docs/BriefReady_Round2.pdf` for implementation and limitations.
+Run `node --test tests.cjs audit-regressions.cjs benchmark.cjs`; 111 checks cover the original suite, targeted regressions, formatting variants and boundaries. The benchmark is 12 human-reviewed synthetic scenarios, not a population accuracy claim. The release has no runtime dependencies. See `docs/BriefReady_Round2.pdf` for implementation and limitations.

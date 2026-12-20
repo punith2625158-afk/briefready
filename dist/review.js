@@ -57,7 +57,7 @@ function review(source) {
     let neg=excluded.test(localBefore)||/^\s*(?:is |are )?(?:not (?:needed|required|allowed)|excluded|disabled|isn't needed)/i.test(after)
     let uncertain=unsure.test(before)||/^(?:\s+is)?\s*(?:if|unless|optional|later|or|depending)\b/i.test(after)||s.endsWith('?')||/\b(?:if|unless)\b/i.test(after)&&!/\band\b/i.test(after)
     if(neg && !/\b(if|maybe|unless|perhaps|optional)\b/i.test(s)&&!s.endsWith('?'))uncertain=/\band\b/i.test(before)&&excluded.test(before.split(/\band\b/i)[0])
-    if(/\bnot only\b/i.test(before)||/\b(?:either|or)\b/i.test(s)||/\b(?:may|would be nice|nice to have|considering)\b/i.test(s))uncertain=true
+    if(/\bnot only\b/i.test(before)||(!neg&&/\b(?:either|or)\b/i.test(s))||/\b(?:may|would be nice|nice to have|considering)\b/i.test(s))uncertain=true
     if(id==='Pages' && (s.match(/\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)[ -]pages?\b/ig)||[]).length>1)uncertain=true
     let kind=uncertain?'Unclear':neg?'Excluded':owner||/Budget|Timing|Technology|Layout|Pages/.test(id)?'Constraint':'Required'
     if(/(?:^|\s)(?:existing|already (?:have|has|built|use)(?: a| an| the)?|currently (?:have|has|use)(?: a| an| the)?|used to|previous)\s*$/i.test(before))kind='Unclear'
