@@ -40,3 +40,5 @@ Run `node --test tests.cjs audit-regressions.cjs benchmark.cjs`; 111 checks cove
 Click **Try a 30-second example** to generate a working brief immediately. It asks before replacing an existing request or edited draft.
 
 Run `node --test generated-audit.cjs` for 1,000 generated cases (20 scoped scenarios × 5 context prefixes × 10 text presentations). Assertions cover evidence offsets, exclusion and ambiguity handling, task consistency, and relevant missing decisions. These are deterministic regression cases, not 1,000 independently labeled requests, a security audit, or a population accuracy estimate.
+
+Run `node expanded-audit.cjs` to replay the 10,000-case investigation. The classifier now distinguishes positive booking availability from exclusions, identifies form fields and destinations separately, and requires usable dashboard metric and source evidence. The 10,000 executions vary 25 synthetic base scenarios; they are not a population accuracy measure. The app still runs locally and uses no hosted AI for client briefs.

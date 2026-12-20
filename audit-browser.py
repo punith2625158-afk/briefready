@@ -76,5 +76,13 @@ with sync_playwright() as w:
   assert 'Which channel is permitted?' in p.locator('#out').input_value()
   p.get_by_role('button',name='Checklist',exact=True).click()
   assert '[ ] Reminders' not in p.locator('#out').input_value()
+  for brief,question in [
+   ('Build a booking page. Do not offer slots from 9 am to 5 pm. Receptionist confirms bookings.', 'Which time slots should be available?'),
+   ('Add a contact form. For questions, contact client@example.com. Do not send submissions there.', 'where should submissions go?'),
+   ('Add a contact form. Send submissions to intake@example.com.', 'Which fields should the form collect?'),
+   ('Build a dashboard. Do not use sales numbers from CSV.', 'Which metrics and data sources should the dashboard use?')]:
+   p.reload();p.locator('#raw').fill(brief);p.locator('#run').click()
+   p.get_by_role('button',name='Questions',exact=True).click()
+   assert question in p.locator('#out').input_value()
   con.close()
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')

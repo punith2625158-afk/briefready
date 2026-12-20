@@ -1,0 +1,14 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),review=require('./dist/review')
+const fixtures=[
+ ['A prohibited booking window does not count as availability','Build a booking page. Do not offer slots from 9 am to 5 pm. Receptionist confirms bookings.',r=>r.questions.some(q=>/which time slots/i.test(q.q))],
+ ['A general contact address is not form routing','Add a contact form. For questions, contact us at client@example.com. Do not send submissions there.',r=>r.gaps.includes('Form routing')],
+ ['A confirmed destination does not imply form fields','Add a contact form. Send submissions to intake@example.com.',r=>r.gaps.includes('Form fields')&&!r.gaps.includes('Form routing')],
+ ['Excluded dashboard metrics and sources do not qualify','Build a dashboard. Do not use sales numbers from CSV.',r=>r.gaps.includes('Dashboard data')],
+ ['A permitted booking window and its owner are recognized','Build a booking page. Clients can book 9 am to 5 pm; our receptionist confirms each booking.',r=>!r.gaps.includes('Booking flow')],
+ ['A complete form specification does not provoke duplicate questions','Add a contact form that collects name and email. Send submissions to intake@example.com.',r=>!r.gaps.includes('Form routing')&&!r.gaps.includes('Form fields')&&!r.questions.some(q=>/clarify.*intake/i.test(q.q))],
+ ['An explicitly named metric and source resolve the dashboard decision','Build a dashboard for revenue using data from CSV.',r=>!r.gaps.includes('Dashboard data')],
+ ['A conditional booking window remains unconfirmed','Build a booking page. Clients can book 9 am to 5 pm if approved. Receptionist confirms bookings.',r=>r.gaps.includes('Booking flow')],
+ ['Separately revoking the destination reopens routing','Add a contact form. Send submissions to intake@example.com. Do not send submissions there.',r=>r.gaps.includes('Form routing')],
+ ['An existing metric without an authorized source prompts only for the source','Build a dashboard for revenue. Do not use CSV.',r=>r.questions.some(q=>/which data sources/i.test(q.q))],
+]
+for(const [name,input,check] of fixtures)test(name,()=>{const r=review(input);assert.ok(check(r),JSON.stringify(r));for(const f of r.facts)assert.equal(input.slice(f.at,f.at+f.quote.length),f.quote)})
