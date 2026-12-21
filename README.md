@@ -53,6 +53,8 @@ python audit-browser.py
 
 [Results and test definitions](qa/README.md) include all failures from the baseline, the release comparison and the difference between a test entry and an independently authored request. The browser script starts its own temporary local server.
 
+[Round 2 requirements, benchmark and review findings](qa/ROUND2_EVIDENCE.md)
+
 ## Data, limitations and attribution
 
 The app processes English text in memory. It has no analytics, model calls, request database or account. Keep confidential information out of inputs. Copies, downloads and printouts can contain the original message. Save work before refreshing. Request size is limited to 8,000 UTF-16 units. Very dense input is rejected before a partial checklist can be issued.

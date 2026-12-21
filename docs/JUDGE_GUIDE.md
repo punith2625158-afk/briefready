@@ -30,6 +30,8 @@ Two active tasks remain. The client owns the logo, payments are excluded and the
 
 The checklist includes the quote request page, the installer approval appears as a sourced constraint, and payments remain excluded. The rules recognize explicit named-page requests in command or “is required” form, and active or passive approval statements, but complex paraphrases still need a human review.
 
+[Release evidence and requirement checklist](../qa/ROUND2_EVIDENCE.md).
+
 ## What changed from Round 1
 
 Round 1 described a possible model-assisted verification step and a deterministic fallback. The deployed product uses the local rules path to keep requests on the device and make results reproducible. HTML, CSS and JavaScript replace the proposed full-stack framework. Questions have fixed priorities, visible reasons and dependency checks. The app has no external inference, account or persistent client history.
