@@ -153,6 +153,11 @@ with sync_playwright() as w:
   expect(strip).to_contain_text('Confirmed scope')
   expect(strip).to_contain_text('Reminder delivery')
   expect(strip).to_contain_text('Which channel is permitted?')
+  proof=strip.get_by_role('complementary',name='Scope safety summary')
+  expect(proof).to_contain_text('1 excluded')
+  expect(proof).to_contain_text('needs decision')
+  expect(proof).to_contain_text('source-linked findings')
+  expect(proof).to_contain_text('Guardrail active')
   expect(strip.get_by_role('button',name='Show source: Booking',exact=True)).to_be_visible()
   for quote in ('Send reminders via email','Do not send email'):
    strip.get_by_role('button',name='Show source: '+quote,exact=True).click()

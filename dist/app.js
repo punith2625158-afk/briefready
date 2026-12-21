@@ -162,6 +162,24 @@ function renderFirstAction(root){
   if(start>=0)out.setSelectionRange(start,start+ask.q.length)
  }
 }
+ const proof=el('aside','',strip,'judge-proof')
+ proof.setAttribute('aria-label','Scope safety summary')
+ const excluded=facts.filter(f=>f.kind==='Excluded').length
+ const unresolved=facts.filter(f=>f.kind==='Unclear'||f.held||f.conflict).length
+ const sourced=facts.filter(f=>Number.isInteger(f.at)&&source.slice(f.at,f.at+f.quote.length)===f.quote).length
+ el('b','Scope safety summary',proof)
+ el('p','What BriefReady refused to silently turn into work.',proof,'tip')
+ const metrics=el('div','',proof,'proof-metrics')
+ for(const [value,label] of [[excluded,'excluded'],[unresolved,'needs decision'],[sourced,'source-linked findings']]){
+  const metric=el('div','',metrics,'proof-metric')
+  el('strong',String(value),metric)
+  el('span',label,metric)
+ }
+ const claim=el('p','',proof,'proof-claim')
+ claim.textContent=(excluded+unresolved)
+  ?'Guardrail active: excluded or unresolved items stay outside confirmed scope until reviewed.'
+  :'No excluded or unresolved scope was detected in this request. Review the source-linked findings before sharing.'
+
 function renderFindings(){
  const root=$('facts')
  root.replaceChildren()

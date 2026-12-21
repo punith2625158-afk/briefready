@@ -236,3 +236,14 @@ summary{padding-block:8px}
 #facts,#editor,.request,.intro,.preview-row{overflow-wrap:anywhere;min-width:0}
 @media(max-width:500px){.intro{flex-wrap:wrap}.editor-buttons button{white-space:normal}.preview-row{flex-wrap:wrap}}
 @media(forced-colors:active){summary:focus-visible,a:focus-visible{outline-color:Highlight}button.chosen{border:2px solid Highlight}}
+
+/* Judge-facing proof of the product's core safety invariant. */
+.judge-proof{margin-top:.85rem;padding:.75rem;border-top:1px solid #dedbea;background:#faf9ff;border-radius:.6rem}
+.judge-proof>.tip{margin:.2rem 0 .55rem}
+.proof-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem}
+.proof-metric{border:1px solid #e1def0;background:white;border-radius:.55rem;padding:.55rem .65rem;min-width:0}
+.proof-metric strong{display:block;font-size:1.2rem;color:var(--brand);font-variant-numeric:tabular-nums}
+.proof-metric span{display:block;font-size:.78rem;color:var(--muted);overflow-wrap:anywhere}
+.proof-claim{margin:.6rem 0 0;font-size:.86rem;color:#4b5369}
+@media(max-width:500px){.proof-metrics{grid-template-columns:1fr}.proof-metric{display:flex;align-items:baseline;gap:.55rem}.proof-metric strong{min-width:1.5rem}}
+@media(forced-colors:active){.judge-proof,.proof-metric{border:1px solid CanvasText}}

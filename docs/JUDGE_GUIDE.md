@@ -9,8 +9,16 @@
 | Choose **Try a 30-second example**. | The appointment page, contact fields and reminders are required. Outbound email is excluded. The word “simple” is unclear. |
 | Select the email exclusion. | The source highlights “never send email”. The permission to collect an address is separate from sending messages. |
 | In **Start here**, select **Open client questions**. | Confirmed scope stays visible separately from the reminder delivery decision. Opening Questions takes you to the specific question about the permitted channel. Expand **Why these questions?** for the reasoning. |
+
+| Read **Scope safety summary**. | It quantifies exclusions, unresolved items and exact source-linked findings. This is the core distinction: uncertainty is shown rather than silently promoted into work. |
 | Go to **Findings** and hold Reminders. | The active checklist loses that task. The decision about including reminders comes before channel selection. Resume restores the task. |
 | Edit **Checklist** and select **Copy all**. | The copied text includes the original request, the edit marked for confirmation, the remaining sections and the exclusion. |
+
+## The judge test: can it refuse scope?
+
+The product is not scored by how much text it generates. Its useful behavior is what it **refuses to promote into confirmed work**. In the 30-second example, outbound email is excluded, reminder delivery is unresolved, and every displayed finding is tied to the original request. The **Scope safety summary** makes those guardrails visible without claiming semantic accuracy or an AI confidence score.
+
+A useful comparison is a generic generated brief that may sound polished versus BriefReady's auditable handoff: exact source evidence, explicit exclusions, unresolved decisions, and required-only tasks. This is a product behavior claim, not a benchmark claim.
 
 ## Check a vague request
 
