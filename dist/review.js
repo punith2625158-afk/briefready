@@ -268,6 +268,19 @@ function review(source,held=new Set()) {
   dated.forEach(f=>{f.kind='Unclear';f.conflict=true})
   ask('Timing','The stated delivery deadlines differ. Which final date applies?',10,'Multiple explicit delivery dates need reconciliation.')
  }
+ // Match conflicting technology constraints by named technology, not category.
+ const technologyPattern=/\b(?:wordpress|shopify|webflow|react|figma|android|ios|python|excel|next\.js|elementor|flutter|vue\.?js|wix|squarespace)\b/gi
+ const technologyNames=f=>[...f.quote.matchAll(technologyPattern)].map(m=>m[0].toLowerCase().replace(/\./g,''))
+ const technologyFacts=facts.filter(f=>f.id==='Technology')
+ const conflicts=[]
+ for(const name of new Set(technologyFacts.flatMap(technologyNames))){
+  const group=technologyFacts.filter(f=>technologyNames(f).includes(name))
+  if(group.some(f=>f.kind==='Constraint')&&group.some(f=>f.kind==='Excluded'))conflicts.push({name,group})
+ }
+ if(conflicts.length){
+  for(const {group} of conflicts)group.forEach(f=>{f.kind='Unclear';f.conflict=true})
+  ask('Technology','The request both specifies and excludes '+conflicts.map(c=>c.name).join(', ')+'. Which technology is permitted?',10,'The same named technology has incompatible constraints.')
+ }
  const counts={one:1,single:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10}
  const numberOfPages=f=>{const n=f.quote.match(pageCount)?.[0].split(/[ -]/)[0].toLowerCase();return counts[n]||Number(n)}
  for(const key of new Set(facts.map(findingKey))){
