@@ -205,5 +205,16 @@ with sync_playwright() as w:
   p.get_by_role('radio',name='Checklist',exact=True).click()
   scoped=p.locator('#out').input_value().lower()
   assert '[ ] build the website' in scoped and not any('form' in line for line in scoped.splitlines() if line.startswith('[ ]'))
+  for exclusion,conflict in [('Do not take card payments on the portal.',False),('Do not build the portal.',True)]:
+   p.reload()
+   p.locator('#raw').fill('Build a membership portal. '+exclusion)
+   p.locator('#run').click()
+   if conflict:
+    expect(p.locator('#facts')).to_contain_text('Which version applies?')
+   else:
+    expect(p.get_by_role('button',name='App · Required',exact=False)).to_be_visible()
+    expect(p.get_by_role('button',name='Payments · Excluded',exact=False)).to_be_visible()
+    p.get_by_role('radio',name='Checklist',exact=True).click()
+    assert '[ ] Build the portal' in p.locator('#out').input_value()
   con.close()
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')
