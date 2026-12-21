@@ -150,6 +150,11 @@ function review(source,held=new Set()) {
    add('Reported feedback','Unclear',s,at)
    continue
   }
+  // Explicit prerequisites are constraints, not permission to execute immediately.
+  if(/\b(?:only after|not until|conditional on|subject to|depends on)\b/i.test(words)&&/\b(?:approval|approves?|sign[ -]?off|confirmation|confirms?|permission|consent)\b/i.test(words)){
+   add('Approval dependency','Constraint',s,at)
+   ask('Approval dependency','Who provides the required approval, and how will it be recorded?',9,'Execution is conditional on an explicit approval prerequisite.')
+  }
   const routeHere=route.test(s)
   const eligible=!negative.test(words)&&!uncertainWords.test(words)&&!/\b(?:or|either)\b/i.test(words)
   const owner=owns.test(words)&&!/^.{0,40}\b(?:can|could|will|would)\s+you\b/i.test(words)
