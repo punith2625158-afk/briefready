@@ -21,3 +21,12 @@ for(const [name,input,check] of fixtures)test(name,()=>{const r=review(input);as
  const r=require('./dist/review')('Build a website. Budget ₹50k. Budget INR 50000.');
  require('node:assert/strict').ok(!r.questions.some(q=>q.id==='Budget'&&/differ/.test(q.q)));
 });
+
+test('Different explicit final delivery dates need reconciliation',()=>{
+ const r=review('Build a website. Deadline 10 January 2027. Final deadline 15 February 2027.');
+ assert.ok(r.questions.some(q=>q.id==='Timing'&&/deadlines differ/.test(q.q)));
+});
+test('Equivalent calendar dates do not conflict',()=>{
+ const r=review('Build a website. Deadline 10 January 2027. Final deadline January 10 2027.');
+ assert.ok(!r.questions.some(q=>q.id==='Timing'&&/deadlines differ/.test(q.q)));
+});
