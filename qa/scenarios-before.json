@@ -1,0 +1,215 @@
+{
+  "engine": "5bf18b75f9a0f9620fc3862739a5eedcf67f61eb0d5d753702c19be07a3b43af",
+  "fixtures": "3af6859bafa8bf1e5272f0b84132524584985a694c65c831e79da4046979bec0",
+  "cases": 48,
+  "passed": 21,
+  "checks": 180,
+  "matched": 138,
+  "quotes": 138,
+  "invalidQuotes": 0,
+  "groups": {
+    "Mixed scope": {
+      "total": 8,
+      "passed": 3
+    },
+    "Decisions": {
+      "total": 8,
+      "passed": 1
+    },
+    "Qualifiers": {
+      "total": 8,
+      "passed": 4
+    },
+    "Dates and budgets": {
+      "total": 8,
+      "passed": 4
+    },
+    "Other projects": {
+      "total": 8,
+      "passed": 2
+    },
+    "Input safety": {
+      "total": 8,
+      "passed": 7
+    }
+  },
+  "failures": [
+    {
+      "case": 1,
+      "missing": [
+        "+Menu"
+      ]
+    },
+    {
+      "case": 4,
+      "missing": [
+        "+Website"
+      ]
+    },
+    {
+      "case": 5,
+      "missing": [
+        "+Gallery"
+      ]
+    },
+    {
+      "case": 6,
+      "missing": [
+        "+Website",
+        "+Search"
+      ]
+    },
+    {
+      "case": 8,
+      "missing": [
+        "+Filters",
+        "~task:App"
+      ]
+    },
+    {
+      "case": 9,
+      "missing": [
+        "=Page details",
+        "=Timing"
+      ]
+    },
+    {
+      "case": 10,
+      "missing": [
+        "=Acceptance"
+      ]
+    },
+    {
+      "case": 11,
+      "missing": [
+        "=Form destination"
+      ]
+    },
+    {
+      "case": 12,
+      "missing": [
+        "+Contact fields",
+        "~task:Login"
+      ]
+    },
+    {
+      "case": 13,
+      "missing": [
+        "=Data source"
+      ]
+    },
+    {
+      "case": 14,
+      "missing": [
+        "=Availability",
+        "=Booking approval"
+      ]
+    },
+    {
+      "case": 16,
+      "missing": [
+        "=Access rules"
+      ]
+    },
+    {
+      "case": 17,
+      "missing": [
+        "-Payments",
+        "-Chat"
+      ]
+    },
+    {
+      "case": 19,
+      "missing": [
+        "+Website"
+      ]
+    },
+    {
+      "case": 20,
+      "missing": [
+        "?Payments",
+        "~Payment flow"
+      ]
+    },
+    {
+      "case": 22,
+      "missing": [
+        "-Contact fields:phone number"
+      ]
+    },
+    {
+      "case": 25,
+      "missing": [
+        "=Timing",
+        "~Deadline"
+      ]
+    },
+    {
+      "case": 26,
+      "missing": [
+        "+Dashboard",
+        "=Timing"
+      ]
+    },
+    {
+      "case": 31,
+      "missing": [
+        "!Deadline",
+        "~fact:Timing"
+      ]
+    },
+    {
+      "case": 32,
+      "missing": [
+        "?Timing",
+        "~confirmed:Timing"
+      ]
+    },
+    {
+      "case": 33,
+      "missing": [
+        "~Dashboard data"
+      ]
+    },
+    {
+      "case": 34,
+      "missing": [
+        "+Filters"
+      ]
+    },
+    {
+      "case": 35,
+      "missing": [
+        "+Notifications"
+      ]
+    },
+    {
+      "case": 37,
+      "missing": [
+        "+Documentation",
+        "~Content owner"
+      ]
+    },
+    {
+      "case": 38,
+      "missing": [
+        "!Migration",
+        "~Content owner"
+      ]
+    },
+    {
+      "case": 40,
+      "missing": [
+        "~task:Login",
+        "~task:Design"
+      ]
+    },
+    {
+      "case": 43,
+      "missing": [
+        "~task:Blog",
+        "~task:Login"
+      ]
+    }
+  ]
+}

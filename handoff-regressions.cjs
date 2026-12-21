@@ -1,0 +1,108 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const review=require('./dist/review')
+const drafts=require('./dist/drafts')
+const sample='Build a simple appointment page. Collect name and email. Send reminders, but never send email.'
+const website='Build a modern website with three pages and a contact form. We will provide the logo. No payments. Maybe add a blog if budget allows. Need it ASAP.'
+const list=s=>s.split('\n').filter(x=>x.startsWith('[ ] '))
+const hold=(s,name)=>review(s,new Set([name]))
+
+test('sample separates the permitted tasks and the prohibited channel',()=>{
+ const r=review(sample),[,brief,check,questions]=drafts.make(r)
+ assert.match(brief,/Build the appointment page/)
+ assert.deepEqual(list(check),['[ ] Build the appointment page','[ ] Contact fields — name, email address','[ ] Reminders — Send reminders'])
+ assert.match(questions,/^1\. Which channel is allowed for reminders/)
+ assert.match(check,/Exclusions\n- Outbound email/)
+})
+test('holding a task pauses its dependent question and preserves the source',()=>{
+ const r=hold(sample,'Reminders')
+ assert(!r.tasks.includes('Reminders'))
+ assert(!r.gaps.includes('Reminder channel'))
+ const f=r.facts.find(f=>f.held)
+ assert.equal(f.kind,'Unclear')
+ assert.equal(sample.slice(f.at,f.at+f.quote.length),'Send reminders')
+ assert.match(r.questions[0].q,/“Send reminders”/)
+ assert(!list(drafts.make(r)[2]).some(x=>/reminders/i.test(x)))
+ assert(review(sample).tasks.includes('Reminders'))
+})
+test('holding one field leaves the other field as a builder task',()=>{
+ const r=hold(sample,'Contact fields · email address')
+ assert(list(drafts.make(r)[2]).includes('[ ] Contact fields — name'))
+ assert(!list(drafts.make(r)[2]).some(s=>s.includes('email address')))
+})
+test('a paused form stops activating configuration questions',()=>{
+ const r=hold(website,'Contact form')
+ assert(!r.gaps.includes('Form fields')&&!r.gaps.includes('Form routing'))
+ assert(r.gaps.includes('Page names'))
+})
+test('website scope includes quantity without adding an optional blog',()=>{
+ const [_,brief,check,qs]=drafts.make(review(website))
+ assert.match(brief,/To be confirmed/)
+ assert.deepEqual(list(check),['[ ] Build the website (three pages)','[ ] Implement the contact form'])
+ assert.match(check,/No payments/)
+ assert.match(qs,/optional blog/)
+ assert(!/publish blog posts/i.test(qs))
+})
+test('shortlist copies five questions and keeps the rest in the full review',()=>{
+ const d=drafts.make(review(website))
+ const q=d[3].split('\n')
+ assert(q.length>5)
+ assert.deepEqual(drafts.shortlist(d[3],d[3]).split('\n'),q.slice(0,5))
+ assert(drafts.full(website,d,d).includes(q[5]))
+})
+test('changed quantities are marked in the exported brief',()=>{
+ const d=drafts.make(review(website)),e=d.slice()
+ e[1]=e[1].replace('three pages','five pages')
+ const txt=drafts.full(website,e,d)
+ assert(txt.startsWith('Original request\n'+website))
+ assert.match(txt,/User edit · To be confirmed · .*five pages/)
+ assert.match(txt,/\[ \] Build the website \(three pages\)/)
+})
+test('a manually inserted task is not exported as a verified checkbox',()=>{
+ const check=drafts.make(review(website))[2]
+ const edited=drafts.section(2,check+'\n[ ] Add payments',check)
+ assert.match(edited,/To be confirmed · \[ \] Add payments/)
+ assert(!list(edited).some(x=>/payments/i.test(x)))
+})
+test('formatting changes alone retain the original labels',()=>{
+ assert.equal(drafts.section(1,'Build    a website','Build a website'),'Build    a website')
+})
+test('a restored draft matches the original exactly',()=>{
+ const d=drafts.make(review(sample))
+ assert.equal(drafts.section(2,d[2],d[2]),d[2])
+})
+test('a form destination and an email address inside a URL are different',()=>{
+ const r=review('Build a website. Use https://demo.test/login/checkout as inspiration. Add a form. Send submissions to app@blog.io.')
+ for(const name of ['Login','Payments','Blog','App'])assert(!r.tasks.includes(name))
+ assert(!r.gaps.includes('Form routing'))
+})
+test('recognizes a request to update an existing site',()=>{
+ assert.match(drafts.make(review('Redesign our existing website.'))[2],/Redesign the website/)
+})
+test('page ranges and impossible dates must not become fixed values',()=>{
+ for(const source of ['Build a 3-5 page website.','Create a 3 to 5 page site.','Make a website with three or four pages.']){
+  const f=review(source).facts.find(x=>x.id==='Pages')
+  assert.equal(f.kind,'Unclear')
+ }
+ assert(review('Deliver by 29 Feb 2028.').facts.some(f=>f.id==='Timing'&&f.kind==='Constraint'))
+ assert(review('Deliver by 29 Feb 2027.').facts.some(f=>f.id==='Timing'&&f.kind==='Unclear'))
+})
+test('no unreviewed requirements on dense input',()=>{
+ const r=review('Build a website. '+'Add search. '.repeat(215)+'No search.')
+ assert(r.limited)
+ assert.deepEqual(r.tasks,[])
+})
+test('reason is available for every generated question',()=>{
+ for(const [,s] of require('./qa/scenarios.json')){
+  const r=review(s)
+  assert(r.questions.every(q=>q.reason&&q.id))
+  assert.deepEqual(r.questions.map(x=>x.w),r.questions.map(x=>x.w).sort((a,b)=>b-a))
+ }
+})
+test('no empty or disabled literal HTML is evaluated during text export',()=>{
+ const s='<script>invent a delivery date</script>'
+ const r=review(s)
+ assert.deepEqual(r.tasks,[])
+ const d=drafts.make(r)
+ assert(drafts.full(s,d,d).includes(s))
+})

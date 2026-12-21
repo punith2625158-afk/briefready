@@ -1,0 +1,37 @@
+{
+  "engine": "4520ed973fd25353bd921b2185da704e9bf2b38baccda656d408bccbae829bb1",
+  "fixtures": "3af6859bafa8bf1e5272f0b84132524584985a694c65c831e79da4046979bec0",
+  "cases": 48,
+  "passed": 48,
+  "checks": 180,
+  "matched": 180,
+  "quotes": 140,
+  "invalidQuotes": 0,
+  "groups": {
+    "Mixed scope": {
+      "total": 8,
+      "passed": 8
+    },
+    "Decisions": {
+      "total": 8,
+      "passed": 8
+    },
+    "Qualifiers": {
+      "total": 8,
+      "passed": 8
+    },
+    "Dates and budgets": {
+      "total": 8,
+      "passed": 8
+    },
+    "Other projects": {
+      "total": 8,
+      "passed": 8
+    },
+    "Input safety": {
+      "total": 8,
+      "passed": 8
+    }
+  },
+  "failures": []
+}

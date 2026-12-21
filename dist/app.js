@@ -1,63 +1,252 @@
-const $=id=>document.getElementById(id),raw=$('raw'),out=$('out')
-const examples=['','Build a modern website with three pages and a contact form. We will provide the logo. No payments. Maybe add a blog if budget allows. Need it ASAP.','Create a booking app for Android with login. No checkout. Budget ₹50,000. Deliver in 3 weeks.','We need a clean sales dashboard with search and CSV export. Maybe add chat. We will provide content.','Build a mobile-friendly appointment page. Collect name and email. Send reminders, but never send email.']
-let drafts=[],originals=[],selected,timer,report
-const names=['Findings','Brief','Checklist','Questions']
-function note(t){$('status').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('status').textContent='',2600)}
-function edited(){return drafts.some((s,i)=>s!==originals[i])}
-function full(){return drafts.map((v,i)=>i?names[i]+(v!==originals[i]?' (edited · verify with client)':'')+'\n'+v:'Original request\n'+raw.value).join('\n\n')}
-$('print-review').onclick=()=>window.print()
-window.onbeforeprint=()=>$('printout').textContent=full()
-window.onafterprint=()=>$('printout').textContent=''
-async function copy(s){try{await navigator.clipboard.writeText(s);note('Copied to clipboard')}catch{let t=document.createElement('textarea');document.body.append(t);t.value=s;t.select();let copied=false;try{copied=document.execCommand('copy')}catch{}finally{t.remove()}if(copied)note('Copied');else{$('manual-text').value=s;$('manual-copy').showModal();$('manual-text').focus();$('manual-text').select();note('Clipboard unavailable. Use the manual copy box.')}}}
-$('manual-close').onclick=()=>$('manual-copy').close();$('manual-copy').onclose=()=>$('manual-text').value='';
-function count(){$('count').textContent=raw.value.length.toLocaleString()+' / 8,000';$('msg').textContent=''}
-raw.oninput=count
-function restart(value){
- if(edited()&&!confirm('Discard your edited drafts?'))return
- drafts=[];originals=[];selected=0;report=undefined;out.value='';$('facts').replaceChildren();$('tabs').replaceChildren();$('printout').textContent='';raw.readOnly=false;raw.value=value;count();$('result').hidden=$('all').hidden=true;$('empty').hidden=false;$('run').textContent='Review request  →';raw.focus();return true
+'use strict'
+const $ = id => document.getElementById(id)
+const raw=$('raw'), out=$('out')
+const examples=[
+ '',
+ 'Build a modern website with three pages and a contact form. We will provide the logo. No payments. Maybe add a blog if budget allows. Need it ASAP.',
+ 'Create a booking app for Android with login. No checkout. Budget ₹50,000. Deliver in 3 weeks.',
+ 'Build a clean sales dashboard using CSV with date filters and PDF export. Maybe add chat. Due 15 May 2027.',
+ 'Build a simple appointment page. Collect name and email. Send reminders, but never send email.',
+ 'Design a brochure and a poster. We will send all copy and images. Keep it minimal. Deliver in ten days.',
+ 'Build a 3-page website with a contact form. Collect name and email. Never collect email. Make the site 5 pages. No login.'
+]
+let report,source='',originals=[],drafts=[],selected=0,timer,held=new Set(),filter='All'
+const edited=()=>drafts.some((s,i)=>s!==originals[i])
+const full=()=>Drafts.full(source,drafts,originals)
+function el(tag,value,parent,cls){
+ const item=document.createElement(tag)
+ if(cls)item.className=cls
+ item.textContent=value
+ parent.append(item)
+ return item
 }
-$('examples').onchange=e=>{restart(examples[e.target.selectedIndex]);e.target.selectedIndex=0}
-$('clear').onclick=()=>restart('')
-$('quick-demo').onclick=()=>{
- if(raw.value.trim()&&raw.value!==examples[4]&&!edited()&&!confirm('Replace the current request with the sample?'))return
- if(restart(examples[4])){$('run').click();$('status').textContent='Example loaded. Select a finding to see its exact source.'}
+function icon(id){
+ const v=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ const u=document.createElementNS(v.namespaceURI,'use')
+ u.setAttribute('href','#'+id)
+ v.setAttribute('aria-hidden','true')
+ v.append(u)
+ return v
 }
-
+function note(text){
+ clearTimeout(timer)
+ $('status').textContent=text
+ timer=setTimeout(()=>$('status').textContent='',2700)
+}
+function count(){
+ const n=raw.value.length
+ $('count').textContent=n.toLocaleString('en-US')+' / 8,000'
+ $('clear').disabled=n===0
+ $('placeholder').hidden=n>0
+ $('msg').textContent=n>8000?'The request exceeds 8,000 characters. Shorten it before reviewing.':''
+ raw.setAttribute('aria-invalid',n>8000)
+}
+function resetView(value){
+ if((edited()||held.size)&&!confirm('Replace this review? Any edits and items on hold will be cleared.'))return false
+ source='';report=null;held.clear();filter='All'
+ selected=0;drafts=[];originals=[];raw.readOnly=false;raw.value=value;out.value=''
+ for(const id of ['facts','tabs','printout','evidence','evidence-label'])$(id).replaceChildren()
+ $('reasons').querySelector('ol').replaceChildren()
+ $('source-info').hidden=$('result').hidden=$('exports').hidden=$('all').hidden=true
+ $('empty').hidden=$('reminder').hidden=false
+ $('run').replaceChildren(icon('scan'))
+ el('span','Review request',$('run'))
+ el('kbd',shortcut,$('run')).setAttribute('aria-hidden','true')
+ $('panel').classList.remove('active')
+ note('');count();raw.focus()
+ return true
+}
+function example(i,run){
+ if(!i)return
+ if(raw.value.trim()&&raw.value!==examples[i]&&!edited()&&!held.size&&!confirm('Replace the current request with this example?'))return
+ if(resetView(examples[i])&&run)generate()
+}
+function focusPanel(){
+ $('panel').focus({preventScroll:true})
+ if(innerWidth<=810||$('panel').getBoundingClientRect().top<0)$('panel').scrollIntoView({block:'start'})
+}
+function selectFact(f,b){
+ $('facts').querySelectorAll('.chosen').forEach(x=>x.classList.remove('chosen'))
+ b.classList.add('chosen')
+ $('source-info').hidden=false
+ $('evidence-label').textContent=Drafts.label(f)+' · '+(f.held?'On hold':f.kind)
+ const text=f.held?'Held for confirmation. This item is outside the task list.':
+  f.conflict?'The wording conflicts. This item needs a client decision.':
+  ({Required:'This request appears in the generated checklist.',Excluded:'The client ruled this out. It stays outside the task list.',
+   Owner:'This is a responsibility described in the original request.',Constraint:'This detail guides delivery and is recorded separately from tasks.',
+   Unclear:'Confirm the meaning with the client before committing.'})[f.kind]
+ $('evidence').textContent=text
+ raw.focus({preventScroll:true})
+ raw.setSelectionRange(f.at,f.at+f.quote.length)
+ if(innerWidth<=810||raw.getBoundingClientRect().top<0)raw.scrollIntoView({block:'center'})
+}
+function toggleHold(key){
+ if(edited()&&!confirm('Rebuild all three drafts from the original request? This clears your manual edits.'))return
+ const paused=!held.has(key)
+ if(paused)held.add(key);else held.delete(key)
+ filter='All'
+ generate()
+ note(paused?'Moved to Unclear. Checklist and questions updated.':'Restored to the checklist.')
+}
+function finding(f,root){
+ const row=el('div','',root,'row')
+ const b=el('button','',row,'fact')
+ const inner=el('span','',b)
+ el('b',f.id+' · '+(f.held?'On hold':f.kind)+(f.field?' · '+f.field:''),inner)
+ el('span','“'+f.quote+'”',inner,'quote')
+ b.append(icon('pin'))
+ b.title='Find this quote in the request'
+ b.onclick=()=>selectFact(f,b)
+ if(f.kind==='Required'||f.held){
+  const key=Drafts.label(f)
+  const hold=el('button',f.held?'Resume':'Hold',row,'minor')
+  hold.setAttribute('aria-label',(f.held?'Resume ':'Hold ')+key)
+  hold.title=f.held?'Return this item to the checklist':'Move this item to Unclear and update drafts'
+  hold.onclick=()=>toggleHold(key)
+ }
+}
+function renderFindings(){
+ const root=$('facts')
+ root.replaceChildren()
+ const {facts,gaps,questions}=report
+ const confirmed=facts.filter(f=>f.kind!=='Unclear')
+ const unclear=facts.filter(f=>f.kind==='Unclear')
+ const filters=el('div','',root,'filters')
+ for(const [name,count] of [['All',facts.length+gaps.length],['Confirmed',confirmed.length],['Unclear',unclear.length],['Missing',gaps.length]]){
+  const b=el('button',name+' ',filters,name.toLowerCase())
+  el('span',String(count),b)
+  b.setAttribute('aria-pressed',filter===name)
+  b.onclick=()=>{filter=name;renderFindings();$('facts').querySelector('[aria-pressed=true]').focus({preventScroll:true})}
+ }
+ el('p',filter==='Missing'?'These decisions need a client answer.':'Select a quote to locate it. Hold a task to ask the client first.',root,'tip')
+ const groups=[
+  ['Confirmed',confirmed.filter(f=>f.kind==='Required'),'Confirmed','ok'],
+  ['Excluded',confirmed.filter(f=>f.kind==='Excluded'),'Confirmed','ok'],
+  ['Constraints',confirmed.filter(f=>f.kind==='Constraint'),'Confirmed','ok'],
+  ['Responsibilities',confirmed.filter(f=>f.kind==='Owner'),'Confirmed','ok'],
+  ['Unclear',unclear,'Unclear','help'],['Missing',gaps,'Missing','dots']
+ ]
+ let any=false
+ for(const [name,list,category,glyph] of groups){
+  if(!list.length||filter!=='All'&&filter!==category)continue
+  any=true
+  const h=el('h3',name==='Confirmed'?'Confirmed tasks':name,root,'finding-'+name.toLowerCase())
+  h.prepend(icon(glyph))
+  el('span',String(list.length),h)
+  for(const f of list){
+   if(typeof f!=='string'){finding(f,root);continue}
+   const line=el('div','',root,'row gap')
+   el('b',f+' · To be confirmed',line)
+   const q=questions.find(item=>item.id===f)
+   el('span',q?.q||'See the question about form fields and routing.',line)
+  }
+ }
+ if(!any)el('p','No items in this group.',root,'notice')
+ const nav=el('div','',root,'actions last')
+ el('button','Open brief',nav,'primary').onclick=()=>{render(1);focusPanel()}
+ el('button','View questions',nav).onclick=()=>{render(3);focusPanel()}
+}
+function hint(){
+ const diff=Drafts.changed(out.value,originals[selected])
+ $('hint').textContent=diff?'Edited draft · Your changes are unconfirmed. Other sections keep their original scope.':
+   selected===3?'Edit one question per line. The most important decisions come first.':'Edit directly here. The original request and findings stay unchanged.'
+ $('hint').classList.toggle('warning',diff)
+ $('reset').disabled=out.value===originals[selected]
+ $('copy').disabled=$('shortlist').disabled=!out.value.trim()
+ $('shortlist').hidden=selected!==3||out.value.split('\n').filter(s=>s.trim()).length<=5
+ for(const [i,b] of [...$('tabs').children].entries()){
+  b.classList.toggle('dirty',drafts[i]!==originals[i])
+ }
+}
 function render(i){
  selected=i
- for(let [k,b] of [...$('tabs').children].entries())b.setAttribute('aria-pressed',k===i)
- $('editor').hidden=!i;$('facts').hidden=!!i;out.value=drafts[i];out.setAttribute('aria-label','Edit '+names[i]);out.setAttribute('aria-describedby','hint');hint()
+ for(const [k,b] of [...$('tabs').children].entries())b.setAttribute('aria-pressed',k===i)
+ $('editor').hidden=!i
+ $('facts').hidden=!!i
+ if(!i)return
+ out.value=drafts[i]
+ out.setAttribute('aria-label','Edit '+Drafts.titles[i])
+ $('section-title').textContent=['','Project brief','Deliverables','Client questions'][i]
+ $('reasons').hidden=i!==3
+ hint()
 }
-function hint(){$('hint').textContent=drafts[selected]!==originals[selected]?'Edited draft · Check changes with the client. Source findings stay unchanged.':'Editable draft · Check against the original before sharing.'}
+function generate(){
+ count()
+ if(raw.value.length>8000)return
+ if(!/[\p{L}\d]/u.test(raw.value)){
+  $('msg').textContent='Enter a project request first.'
+  raw.setAttribute('aria-invalid','true');raw.focus();return
+ }
+ let next
+ try{next=review(raw.value,held)}catch{
+  $('msg').textContent='Could not review this message. Check the text and try again.'
+  return
+ }
+ if(next.limited){
+  $('msg').textContent='This message is too dense to review safely. Try a shorter request with separate sentences.'
+  return
+ }
+ source=raw.value;report=next
+ originals=Drafts.make(report);drafts=originals.slice()
+ raw.readOnly=true
+ $('run').replaceChildren(icon('edit'),document.createTextNode('Edit request'))
+ $('empty').hidden=$('reminder').hidden=$('source-info').hidden=true
+ $('panel').classList.add('active')
+ $('result').hidden=$('exports').hidden=$('all').hidden=false
+ $('tabs').replaceChildren()
+ Drafts.titles.forEach((n,i)=>{el('button',n,$('tabs')).onclick=()=>render(i)})
+ const reasons=$('reasons').querySelector('ol')
+ reasons.replaceChildren()
+ for(const q of report.questions){
+  const li=el('li','',reasons)
+  el('b',q.id+' · ',li)
+  li.append(q.reason||'This decision affects the proposed scope.')
+ }
+ $('reasons').open=false
+ renderFindings()
+ render(0)
+ focusPanel()
+}
+async function copy(text){
+ try{await navigator.clipboard.writeText(text);note('Copied to clipboard');return}catch{}
+ const temp=el('textarea','',document.body,'clipboard')
+ temp.value=text;temp.select()
+ let copied=false
+ try{copied=document.execCommand('copy')}catch{}finally{temp.remove()}
+ if(copied)return note('Copied to clipboard')
+ $('manual-text').value=text
+ $('manual-copy').showModal()
+ $('manual-text').focus();$('manual-text').select()
+}
+const shortcut=/Mac|iPhone|iPad/.test(navigator.platform)?'⌘ ↵':'Ctrl ↵'
+$('run').querySelector('kbd').textContent=shortcut
+$('help-btn').onclick=()=>$('how').showModal()
+$('close-help').onclick=()=>$('how').close()
+$('manual-close').onclick=()=>$('manual-copy').close()
+$('manual-copy').onclose=()=>$('manual-text').value=''
+$('back-result').onclick=()=>{focusPanel();$('facts').querySelector('.chosen')?.focus()}
+raw.oninput=count
+raw.onkeydown=e=>{
+ if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!raw.readOnly){e.preventDefault();generate()}
+}
+$('examples').onchange=e=>{const i=e.target.selectedIndex;e.target.selectedIndex=0;example(i,false)}
+$('quick-demo').onclick=()=>example(4,true)
+$('run').onclick=()=>raw.readOnly?resetView(source):generate()
+$('clear').onclick=()=>resetView('')
 out.oninput=()=>{drafts[selected]=out.value;hint()}
-$('reset').onclick=()=>{if(!selected)return;drafts[selected]=originals[selected];render(selected);note('Original section restored')}
-$('copy').onclick=()=>copy((drafts[selected]!==originals[selected]?'Edited draft · verify with client\n':'')+drafts[selected])
+$('reset').onclick=()=>{if(selected){drafts[selected]=originals[selected];render(selected);note('Original section restored')}}
+$('copy').onclick=()=>copy(Drafts.section(selected,drafts[selected],originals[selected]))
+$('shortlist').onclick=()=>copy(Drafts.shortlist(drafts[3],originals[3]))
 $('all').onclick=()=>copy(full())
-$('run').onclick=()=>{
- if(raw.readOnly)return restart(raw.value)
- if(raw.value.length>8000)return $('msg').textContent='Keep the request under 8,000 characters.';
- if(!/[\p{L}\d]/u.test(raw.value))return $('msg').textContent='Enter a project request first.'
- try{report=review(raw.value)}catch{$('msg').textContent='Could not review the request. Shorten it and retry.';return}
- const {facts,gaps,tasks,questions}=report,confirmed=facts.filter(f=>f.kind!=='Unclear'),unclear=facts.filter(f=>f.kind==='Unclear')
- const required=confirmed.filter(f=>f.kind==='Required'), exclusions=confirmed.filter(f=>f.kind==='Excluded'), constraints=confirmed.filter(f=>!['Required','Excluded'].includes(f.kind))
- const label=f=>f.id+(f.field?' · '+f.field:'')
- const rows=arr=>arr.map(f=>'- '+label(f)+' ('+f.kind+') — “'+f.quote+'”').join('\n')||'None identified'
- const missing=gaps.map(s=>'- '+s+' — To be confirmed').join('\n')||'No additional gaps detected'
- originals=['','Confirmed requirements\n'+rows(required)+'\n\nExclusions\n'+rows(exclusions)+'\n\nConstraints and responsibilities\n'+rows(constraints)+'\n\nUnclear · To be confirmed\n'+rows(unclear)+'\n\nMissing\n'+missing,
- (tasks.map(t=>'[ ] '+t+' — '+[...new Set(confirmed.filter(f=>f.id===t&&f.kind==='Required').map(f=>f.field||f.quote))].join(', ')).join('\n')||'No clear builder tasks yet.')+'\n\nProposed scope · confirm before adding\n'+(unclear.filter(f=>!['Review wording','Timing','Quality'].includes(f.id)).map(f=>'- '+label(f)+' — “'+f.quote+'”').join('\n')||'None identified')+'\n\nConstraints, exclusions and responsibilities\n'+rows(confirmed.filter(f=>f.kind!=='Required')),
- questions.map((q,i)=>(i+1)+'. '+q.q).join('\n')||'No outstanding questions detected.']
- drafts=originals.slice()
- raw.readOnly=true;$('run').textContent='Edit request';$('empty').hidden=true;$('result').hidden=$('all').hidden=false
- $('tabs').replaceChildren();names.forEach((n,i)=>{let b=document.createElement('button');b.textContent=n;b.onclick=()=>render(i);$('tabs').append(b)})
- let root=$('facts');root.replaceChildren()
- function el(tag,t,parent=root){let x=document.createElement(tag);x.textContent=t;parent.append(x);return x}
- el('small','Select a finding to highlight its original wording.')
- for(const [name,arr] of [['Confirmed',required],...(exclusions.length?[['Excluded',exclusions]]:[]),...(constraints.length?[['Constraints',constraints]]:[]),['Unclear',unclear],['Missing',gaps]]){
- let h=el('h3',name+' ',root);h.className='finding-'+name.toLowerCase();el('span',String(arr.length),h)
- for(const f of arr){
- if(typeof f==='string'){el('div',f+' · To be confirmed').className='fact';continue}
- let b=el('button','');b.className='fact';el('b',f.id+' · '+f.kind+(f.field?' · '+f.field:''),b);b.append('“'+f.quote+'”');b.onclick=()=>{raw.focus();raw.setSelectionRange(f.at,f.at+f.quote.length);raw.scrollIntoView({block:'center'})}
- }}
- if(questions.length>5) el('p','All '+questions.length+' ranked questions can be edited in Questions and included in Copy all.');
- render(0);$('panel').focus()
+$('download').onclick=()=>{
+ const file=new Blob([full()],{type:'text/plain;charset=utf-8'})
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(file);a.download='BriefReady-review.txt'
+ document.body.append(a);a.click();a.remove()
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
+$('print-review').onclick=()=>window.print()
+window.onbeforeprint=()=>$('printout').textContent=report?full():raw.value
+window.onafterprint=()=>$('printout').textContent=''
+window.addEventListener('pageshow',count)
+count()
