@@ -1,4 +1,5 @@
 'use strict'
+;(function(root){
 // Evidence-governed requirement lifecycle. Pure and deterministic: no timestamps,
 // randomness or hidden mutation, so the same evidence always yields the same audit state.
 const STATES=Object.freeze({PROPOSED:'PROPOSED',CONFIRMED:'CONFIRMED',BLOCKED:'BLOCKED',READY:'READY',EXCLUDED:'EXCLUDED'})
@@ -35,10 +36,11 @@ function project(review,source){
   const evidence=facts.map(f=>evidenceFromFact(f,source))
   const excluded=facts.every(f=>f.kind==='Excluded')
   const contradiction=facts.some(f=>f.kind==='Required')&&facts.some(f=>f.kind==='Excluded')
-  const blocked=contradiction||facts.some(f=>f.kind==='Unclear'&&(f.dependency||f.conflict||f.held))||deps.has(facts[0].id)
+  const blocked=contradiction||facts.some(f=>f.kind==='Unclear'&&(f.dependency||f.conflict||f.held||facts.some(x=>x.kind==='Required')))||deps.has(facts[0].id)
   const confirmed=facts.some(f=>f.kind==='Required')
   const state=excluded?STATES.EXCLUDED:blocked?STATES.BLOCKED:confirmed?STATES.CONFIRMED:STATES.PROPOSED
   const blockers=(deps.get(facts[0].id)||[]).map(dep=>Object.freeze({type:'DEPENDENCY',evidence:evidenceFromFact({at:dep.at,quote:dep.prerequisite},source)}))
+  for(const f of facts.filter(f=>f.kind==='Unclear'&&(f.dependency||f.conflict||f.held||confirmed)))blockers.push(Object.freeze({type:f.held?'HOLD':f.conflict?'CONTRADICTION':'CLARIFICATION',evidence:evidenceFromFact(f,source)}))
   if(contradiction)blockers.push(Object.freeze({type:'CONTRADICTION',evidence:Object.freeze(evidence.slice())}))
   return Object.freeze({id:requirementId(label,evidence),label,state,evidence:Object.freeze(evidence),blockers:Object.freeze(blockers),history:Object.freeze([])})
  })
@@ -54,4 +56,7 @@ function transition(req,to,{evidence,reason,confirmedByHuman=false}={}){
  const event=Object.freeze({from:req.state,to,evidence:Object.freeze(added),reason:clean(reason),confirmedByHuman:Boolean(confirmedByHuman)})
  return Object.freeze({...req,state:to,evidence:Object.freeze([...(req.evidence||[]),...added]),blockers:to===STATES.READY?Object.freeze([]):req.blockers,history:Object.freeze([...(req.history||[]),event])})
 }
-module.exports={STATES,project,transition,requirementId}
+const api=Object.freeze({STATES,project,transition,requirementId})
+if(typeof module!=='undefined'&&module.exports)module.exports=api
+else root.RequirementLifecycle=api
+})(globalThis)
