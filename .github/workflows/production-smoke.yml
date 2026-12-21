@@ -36,6 +36,8 @@ jobs:
               p.locator('#run').click()
               expect(p.locator('#facts')).to_contain_text('Payments')
               expect(p.locator('#facts')).to_contain_text('Who must approve')
+              p.get_by_text('Requirement states',exact=True).click()
+              expect(p.locator('.dependency-graph').filter(has=p.get_by_text('Requirement states',exact=True))).to_contain_text('BLOCKED')
               p.get_by_role('radio',name='Checklist',exact=True).click()
               assert 'checkout' not in '\n'.join(line.lower() for line in p.locator('#out').input_value().splitlines() if line.startswith('[ ]'))
               assert p.evaluate('document.documentElement.scrollWidth')<=width
