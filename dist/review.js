@@ -300,6 +300,8 @@ function review(source,held=new Set()) {
  // Reconcile explicit final deadlines, not distinct launch or review milestones.
  const deadlines=facts.filter(f=>f.id==='Timing'&&f.kind==='Constraint'&&/\b(?:final deadline|deadline|final delivery|deliver by|due by|due)\b/i.test(f.quote)&&!/\b(?:phase|draft|review|milestone|deposit|payment|invoice|or|between|before|after)\b/i.test(f.quote))
  const deadlineKey=f=>{
+  const iso=f.quote.match(/\b([1-9]\d{3})-(\d{2})-(\d{2})\b/)?.[0]
+  if(iso){const d=launchDateKey('Launch date is '+iso);return d?d.year+'-'+launchMonths[d.month-1]+'-'+d.day:null}
   const token=f.quote.match(calendar)?.[0]
   if(!token||dateIsUncertain(token))return null
   const [day,year]=token.match(/\d+/g).map(Number)
