@@ -4,7 +4,7 @@
 const MONTH = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)'
 const DAY = '\\d{1,2}(?:st|nd|rd|th)?'
 const calendar = new RegExp('\\b(?:'+DAY+'\\s+(?:of\\s+)?'+MONTH+'|'+MONTH+'\\s+'+DAY+')(?:,?\\s+\\d{4})?\\b','i')
-const launchLabel=/^(?:(?:the|our) )?launch date (?:must be|shall be|is set for|will be|is)\s+(.+)$/i
+const launchLabel=/^(?:(?:the|our) )?(?:launch date|final launch) (?:must be|shall be|is set for|will be|is)\s+(.+)$/i
 const launchMonths=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec']
 function launchDateKey(clause){
  const token=launchLabel.exec(clause)?.[1].trim()
@@ -23,6 +23,7 @@ function launchDateKey(clause){
  if(!month||date.getUTCMonth()!==month-1||date.getUTCDate()!==day)return null
  return {year:year||null,month,day}
 }
+const requiredContentDelivery=/^(?:(?:the|our|your)\s+)?(?:we|i|(?:[a-z][a-z'-]{0,30}\s+){0,4}(?:team|client|owner|customer|editor|manager))\s+(?:will|shall|must)\s+(?:provide|deliver|supply|send|share)\s+(?:(?:the|all)\s+)?required\s+(?:(?:website|site|page|launch)\s+)?(?:copy|content|text)\s+on\s+(.+)$/i
 const namedLaunchApproval=/^(?:(?:the|our|your)\s+)?(?:[a-z][a-z'-]{0,30}\s+){0,5}(?:lead|owner|manager|director|coordinator|supervisor|reviewer|approver|client|committee|team)\s+needs? to\s+approve\s+[^!?;]+?\s+before\s+(?:the\s+)?(?:launch|release|publication|go-live|(?:it|they|invoices?)\s+(?:is|are)\s+(?:sent|issued|published))$/i
 const reportMention=/\b(?:pdf|excel|sales|weekly|monthly|daily|scheduled|automated)\s+(?:[a-z]+\s+){0,3}reports?\b/i
 const reportDelivery=/^(?:please\s+)?(?:(do not|don't|don’t|never)\s+)?(?:send|email|deliver)\s+(it|(?:the\s+)?(?:(?:pdf|sales|weekly|monthly|daily)\s+){0,3}report)\b\s+(.+)$/i
@@ -184,6 +185,12 @@ function review(source,held=new Set()) {
   }
   if(launchDateKey(words)){
    add('Launch date','Constraint',s,at)
+   continue
+  }
+  const deliveryDate=requiredContentDelivery.exec(words)
+  if(deliveryDate&&launchDateKey('Launch date is '+deliveryDate[1])?.year){
+   add('Content delivery','Constraint',s,at)
+   add('Responsibility','Owner',s,at)
    continue
   }
   if(namedLaunchApproval.test(words)&&!negative.test(words)&&!uncertainWords.test(words)){
@@ -369,6 +376,24 @@ function review(source,held=new Set()) {
  if(contradictoryLaunches.length){
   contradictoryLaunches.forEach(f=>{f.kind='Unclear';f.conflict=true})
   ask('Launch date','The stated launch dates differ. Which launch date applies?',11,'Multiple explicit dates refer to the same launch milestone.')
+ }
+ // Compare only a resolved launch with an explicit, year-qualified required
+ // content delivery date. Optional content and deadlines phrased as "by" do not qualify.
+ if(launches.length&&!contradictoryLaunches.length&&facts.some(f=>f.id==='Website'&&f.kind==='Required')){
+  const dayValue=d=>d?.year?Date.UTC(d.year,d.month-1,d.day):NaN
+  const launch=launches.find(f=>launchDateKey(f.quote)?.year)
+  const launchDay=dayValue(launch&&launchDateKey(launch.quote))
+  const late=facts.filter(f=>f.id==='Content delivery'&&f.kind==='Constraint').filter(f=>{
+   const date=requiredContentDelivery.exec(f.quote)?.[1]
+   return date&&dayValue(launchDateKey('Launch date is '+date))>launchDay
+  })
+  if(late.length){
+   for(const f of [launch,...late]){
+    add('Launch schedule','Unclear',f.quote,f.at)
+    facts[facts.length-1].conflict=true
+   }
+   ask('Launch schedule','Required content arrives after launch. Can the content arrive earlier, or should launch move?',12,'The stated launch is earlier than the delivery of required content.')
+  }
  }
  // Reconcile explicit final deadlines, not distinct launch or review milestones.
  const deadlines=facts.filter(f=>f.id==='Timing'&&f.kind==='Constraint'&&/\b(?:final deadline|deadline|final delivery|deliver by|due by|due)\b/i.test(f.quote)&&!/\b(?:phase|draft|review|milestone|deposit|payment|invoice|or|between|before|after)\b/i.test(f.quote))

@@ -16,10 +16,10 @@ with sync_playwright() as w:
   p.goto(url)
   p.locator('#raw').fill('Do not overwrite this request.')
   p.once('dialog',lambda d:d.dismiss())
-  p.get_by_role('button',name='Try a 30-second example').click()
+  p.get_by_role('button',name='Try an interactive example').click()
   assert p.locator('#raw').input_value()=='Do not overwrite this request.'
   p.reload()
-  p.get_by_role('button',name='Try a 30-second example').focus()
+  p.get_by_role('button',name='Try an interactive example').focus()
   p.keyboard.press('Enter')
   expect(p.locator('#facts')).to_contain_text('Outbound email · Excluded')
   expect(p.get_by_role('complementary',name='Scope safety summary')).to_contain_text('source-linked findings')
@@ -130,7 +130,7 @@ with sync_playwright() as w:
   assert '[ ] Build migration status page' in p.locator('#out').input_value()
   assert not errors,errors
   p.reload()
-  p.get_by_role('button',name='Try a 30-second example').click()
+  p.get_by_role('button',name='Try an interactive example').click()
   group=p.get_by_role('radiogroup',name='Review sections')
   f=group.get_by_role('radio',name='Findings')
   expect(f).to_have_attribute('aria-checked','true')
@@ -302,6 +302,19 @@ with sync_playwright() as w:
   p.get_by_role('radio',name='Checklist',exact=True).click()
   checklist=p.locator('#out').input_value()
   assert not any('checkout' in line.lower() for line in checklist.splitlines() if line.startswith('[ ]'))
+  assert not errors,errors
+  p.reload()
+  launch='Final launch is 2027-05-06'
+  copy='Our marketing team will supply required website copy on 2027-05-08'
+  p.locator('#raw').fill(f'Build a website. {launch}. {copy}.')
+  p.locator('#run').click()
+  strip=p.get_by_role('region',name='Start here')
+  expect(strip).to_contain_text('Required content arrives after launch')
+  for quote in (launch,copy):
+   strip.get_by_role('button',name='Show source: '+quote,exact=True).click()
+   assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')==quote
+  p.get_by_role('radio',name='Checklist',exact=True).click()
+  assert '[ ] Build the website' in p.locator('#out').input_value()
   assert not errors,errors
   con.close()
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')
