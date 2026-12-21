@@ -12,7 +12,8 @@ const Drafts = (() => {
   const required=ofKind('Required')
   const open=ofKind('Unclear')
   const verbs={'Custom page':'Build',Website:'Build',App:'Build',Dashboard:'Create',Booking:'Implement',Store:'Set up',Design:'Design',Documentation:'Prepare',Menu:'Include',Gallery:'Include',Blog:'Add',Login:'Implement',Payments:'Support',Chat:'Add',Export:'Support',Filters:'Include',Search:'Add',Map:'Include',Profile:'Include',Notifications:'Set up',Reviews:'Display','Data migration':'Deliver','Data pipeline':'Build','Contact form':'Implement'}
-  const scope=r.tasks.map(id=>{
+  const scope=r.tasks.flatMap(id=>{
+   if(id==='User action')return unique(required.filter(f=>f.id===id).map(f=>f.quote))
    const values=unique(required.filter(f=>f.id===id).map(f=>f.field||f.quote))
    const count=id==='Website'&&ofKind('Constraint').find(f=>f.id==='Pages')
    if(!verbs[id])return id+' — '+values.join(', ')

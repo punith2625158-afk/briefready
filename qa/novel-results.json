@@ -1,0 +1,17 @@
+{
+  "engine": "f5682784a129027667a185982766841f517c24c3202986365be5831ac9a3036b",
+  "fixtures": "f7df2ae99c6af9f2e35e311ac78d53b965f319e5738864a4799c3b1dbcf59155",
+  "cases": 12,
+  "passed": 12,
+  "checks": 42,
+  "matched": 42,
+  "quotes": 39,
+  "invalidQuotes": 0,
+  "groups": {
+    "Fresh request": {
+      "total": 12,
+      "passed": 12
+    }
+  },
+  "failures": []
+}

@@ -122,3 +122,7 @@ The app processes English text in memory. It has no analytics, model calls, requ
 English rules can miss paraphrases, complex conditions and implicit roles. Always review the scope with the client. The test fixtures are synthetic. There is no independent certification or external user study.
 
 Purushothaman R is the Team Lion participant. ChatGPT/Codex assisted with planning, implementation, test design and execution, deployment and documentation. Node.js and Python Playwright are development tools. No third-party model, dataset or UI framework is used at runtime. See the [judge guide](docs/JUDGE_GUIDE.md) for plan changes and the three Round 3 commitments.
+
+## Latest scope interpretation validation
+
+See [the targeted scope upgrade evidence](qa/SCOPE_UPGRADE.md) for the paired before/after evaluation and reproducible regression commands.

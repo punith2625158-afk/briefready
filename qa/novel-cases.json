@@ -1,0 +1,14 @@
+[
+ ["Fresh request", "We need an app on Android. Customers must track their delivery. Staff must approve refunds.", ["+App","+User action","=Technology"]],
+ ["Fresh request", "Build a website. Payments are for the next release. The client supplies the copy.", ["+Website","?Payments","@Responsibility","~Content owner"]],
+ ["Fresh request", "Build a portal. Users can reset their passwords. Do not allow file uploads.", ["+App","+Password reset","-File upload","~task:File upload"]],
+ ["Fresh request", "Create a mobile app. It must work offline. Allow customers to cancel bookings.", ["+App","=Offline","+Cancellation"]],
+ ["Fresh request", "Build an online shop and allow customers to save a wishlist. No checkout.", ["+Store","+Wishlist","-Payments"]],
+ ["Fresh request", "Build a website. Our competitors have login and payments. Include a contact form.", ["+Website","+Contact form","~task:Login","~task:Payments"]],
+ ["Fresh request", "Build a 4-page site. Home and Contact pages are required. We supply text and images.", ["+Website","=Pages","!Page names","~Content owner"]],
+ ["Fresh request", "Build a form. Collect name and message. Retain submissions for 60 days.", ["+Contact form","+Contact fields","=Retention","!Deadline"]],
+ ["Fresh request", "Add an app. Admins must approve reimbursements. Users must share receipts.", ["+App","+User action"]],
+ ["Fresh request", "Build a modern website. No login unless a manager approves it.", ["+Website","?Login","~task:Login"]],
+ ["Fresh request", "Create a booking page. Visitors can compare prices. Launch by 15 June 2027.", ["+Booking","=Visitor goal","=Timing","~Deadline"]],
+ ["Fresh request", "Build a dashboard. Use CSV as the data source. Add PDF export.", ["+Dashboard","+Export","=Data source","!Dashboard data"]]
+]

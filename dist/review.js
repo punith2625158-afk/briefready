@@ -50,6 +50,10 @@ const terms = [
  ['Menu',/\b(?:(?:food|dinner|restaurant|lunch|navigation) )?menus?\b/i],
  ['Notifications',/\b(?:push |in-app |SMS )?notifications?\b/i],
  ['Profile',/\b(?:user |member )?profiles?\b/i],
+ ['File upload',/\b(?:file uploads?|upload(?:ing)? (?:files?|documents?|resumes?|CVs?|photos?|images?|attachments?)|attachments?)\b/i],
+ ['Password reset',/\b(?:password resets?|reset (?:their |your |a |the )?passwords?|forgot(?:ten)? password)\b/i],
+ ['Cancellation',/\b(?:cancel (?:their |a |the )?(?:bookings?|appointments?|reservations?|orders?)|cancellations?)\b/i],
+ ['Wishlist',/\b(?:wish[ -]?lists?)\b/i],
  ['Reviews',/\b(?:testimonials|product reviews?|customer reviews?)\b/i],
  ['Revisions',/\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:rounds? of )?revisions?\b/i],
  ['Documentation',/\b(?:API )?documentation\b/i],
@@ -62,6 +66,8 @@ const terms = [
 ]
 const constraintIds = new Set(['Budget','Timing','Technology','Layout','Pages','Revisions'])
 const uncertainWords = /\b(?:if|unless|maybe|might|optional(?:ly)?|perhaps|possibly|could|consider(?:ing)?|later|depending|potentially|tentative(?:ly)?|ideally|prefer|nice to have|would be nice|not sure|unsure|future|TBD|to be decided|may(?=\s+(?:need|want|have|be|add|use|include|require|consider))|phase (?:2|two))\b|\?/i
+const restricted = /\b(?:except|unless|only (?:for|if|when|after)|after (?:the )?launch|in (?:the )?(?:next|second|later) (?:phase|release)|(?:for|in) phase (?:2|two)|for (?:the )?next release)\b/i
+const releaseCount = /\b(?:launch|release|ship|deliver|publish)\s+(?:only\s+)?(?:the first\s+)?(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s*(?:pages?\s+)?(?:first|initially|at launch|at first|for now)\b/i
 const negative = /\b(?:no|without|exclude[sd]?|excluding|avoid|never|not|don’t|don't|cannot|won't|won’t|isn't|isn’t|mustn't|skip|remove|omit|except)\b/i
 const postNegative = /^\s*(?:(?:is|are|will be)\s+)?(?:not (?:needed|required|allowed|included)|excluded|disabled|isn['’]t (?:needed|required)|aren['’]t (?:needed|required)|out of scope)\b/i
 const route = /\b(?:(?:send|forward|route|deliver|email)\s+(?:all\s+)?(?:form\s+)?(?:submissions|entries|responses|leads|enquir(?:y|ies))|(?:form\s+)?(?:submissions|entries|responses|leads)\s+(?:(?:should|must|will)\s+)?(?:go|are sent))\s+(?:to|into)\s+(?!(?:there|somewhere|TBD|an? inbox|the usual|someone|our email address)\b)\S+/i
@@ -128,6 +134,7 @@ function kindFor(id,hit,words,owner){
  // Prohibiting removal preserves a feature; it does not request its exclusion.
  const preserve=/\b(?:do not|don't|don’t|never|must not)\s+(?:disable|remove|delete|turn off|deactivate|drop)\s+(?:(?:the|a|an|existing)\s+)*$/i.test(left)
  const neg=(!preserve&&negative.test(left))||postNegative.test(after)
+ if(restricted.test(after)&&(!/^(?:\s+with|\s+and|\s*,)/i.test(after)||negative.test(left)))return 'Unclear'
  const possibly=uncertainWords.test(left)||/\b(?:pending|subject to|awaiting)\s+(?:(?:client|budget|management|legal|security|stakeholder|final|written)\s+){0,3}(?:approval|sign[ -]?off|confirmation)\b/i.test(words)||/^\s*(?:(?:are|is|will be)\s+)?(?:if|unless|optional|later|depending|would be nice|might|may|nice to have|only if|in phase (?:2|two))\b/i.test(after)
  const removal=/\b(?:should|must|will|needs? to)\s+be\s+(?:removed|retired|decommissioned)\b/i.exec(words)
  const alternative=/\b(?:either|or)\b/i.test(words)&&!negative.test(words)&&!/\b(?:with|including|featuring)\b.+\bor\b/i.test(after)
@@ -140,7 +147,7 @@ function kindFor(id,hit,words,owner){
   if(/\band\s+(?:a|an|the)\s*$/i.test(left)&&negative.test(left.split(/\band\b/i)[0]))return 'Unclear'
   return 'Excluded'
  }
- if(possibly||alternative||(/\b(?:if|unless)\b/i.test(after)&&!/[\s,](?:and|with|including|plus|that)\b/i.test(after)))return 'Unclear'
+ if(possibly||alternative||(/\b(?:if|unless)\b/i.test(after)&&!/[\s,](?:and|with|including|plus|that|without)\b/i.test(after)))return 'Unclear'
  if(removal&&hit.index<removal.index&&!/\b(?:add|build|create|implement)\b/i.test(words.slice(0,removal.index)))return 'Excluded'
  if(!/\b(?:redesign|refresh|rebuild|update|revamp|modernize|improve|migrate)\b/i.test(before)&&/\b(?:existing|already (?:have|has|built|use)|currently (?:have|has|use)|used to|previous)(?: an?| the)?\s*$/i.test(before) ||
    /^\s+(?:already\s+(?:exists?|works?|is\s+(?:live|built|deployed|in place|in production))|is\s+already\s+(?:live|built|deployed|in place|in production))\b/i.test(after))
@@ -223,6 +230,13 @@ function review(source,held=new Set()) {
    add('Approval dependency','Constraint',s,at)
    ask('Approval dependency','Who provides the required approval, and how will it be recorded?',9,'Execution is conditional on an explicit approval prerequisite.')
   }
+  if(/^(?:take|see|use|look at|refer to|check out)\b.*\b(?:as (?:an? )?(?:inspiration|reference|example)|for inspiration)\b/i.test(words)||/\b(?:design|build|make|style|look|behave)\s+(?:it\s+)?(?:like|similar to|inspired by)\s+(?:Amazon|Uber|Airbnb|Netflix|our competitor|the reference)\b/i.test(words)){
+   add('Reference','Unclear',s,at);continue
+  }
+  if(/^(?:our |their |a )?(?:competitors?|reference (?:site|app)|example (?:site|app))\s+(?:already )?(?:has|have|uses?|offers?|includes?|supports?)\b/i.test(words)){
+   add('Reference','Constraint',s,at);continue
+  }
+  const retention=/\b(?:retain|retention|delete|purge|erase|keep|store)\b.*\b(?:days?|weeks?|months?|years?)\b/i.test(words)&&/\b(?:records?|data|submissions?|logs?|retention|files?)\b/i.test(words)
   const routeHere=route.test(s)
   const eligible=!negative.test(words)&&!uncertainWords.test(words)&&!/\b(?:or|either)\b/i.test(words)
   const owner=owns.test(words)&&!/^.{0,40}\b(?:can|could|will|would)\s+you\b/i.test(words)
@@ -232,6 +246,12 @@ function review(source,held=new Set()) {
   decisions.push(entry)
   const context=(id)=>add(id,eligible?'Constraint':role==='Required'?'Unclear':role,s,at)
   if(owner)add('Responsibility',role==='Required'?'Owner':'Unclear',s,at)
+  if(retention)context('Retention')
+  if(/\b(?:audit logs?|audit trails?)\b/i.test(words)&&/\b(?:export|maintain|keep|record|retain|enable|track)\b/i.test(words))context('Audit log')
+  if(/\b(?:support|available in|translated into|languages?\s*:)\s+(?:English|Tamil|Hindi|French|Spanish|German|Kannada|Telugu|Malayalam|Arabic)\b/i.test(words))context('Languages')
+  if(/\b(?:work|works|operate|available|usable|function)\s+offline\b/i.test(words))context('Offline')
+  if(/\bWCAG\s+\d(?:\.\d)?(?:\s+A{1,3})?\b/i.test(words))context('Accessibility')
+  if(releaseCount.test(words))add('Pages','Unclear',s,at)
   if(routeHere)context('Form destination')
   if(approves.test(words))context('Booking approval')
   else if(humanApproval.test(words)||passiveApproval.test(words))context('Approval')
@@ -248,7 +268,9 @@ function review(source,held=new Set()) {
   if(datasets.test(words))context('Data source')
   if(criteria.test(words)&&!/\b(?:TBD|unknown|unspecified|not decided)\b/i.test(words))context('Acceptance')
   if(/\b(?:staff|admins?|members?|employees?|clients?|customers?|managers?|teachers?|students?)\b.{0,28}\b(?:sign[ -]?in|log[ -]?in|access)\b/i.test(words))context('Access rules')
-  if(/\b(?:home|about|services|pricing|faq|contact|team|gallery)\b/i.test(words) && /\b(?:pages?|website|site)\b/i.test(words) && (words.match(pageName)||[]).length>=2)context('Page details')
+  // A contact form or gallery is not automatically a named page.
+  const namedPages=words.replace(/\b(?:contact|enquiry|signup|registration|feedback) forms?\b/gi,'').replace(/\b(?:photo|image) galler(?:y|ies)\b/gi,'')
+  if(/\bpages?\b/i.test(namedPages)&&(namedPages.match(pageName)||[]).length>=2&&!/\b(?:with a|with an|form and a|a gallery)\b/i.test(words))context('Page details')
   for(const v of words.matchAll(vague)){
    const isDate=dateWord.test(v[0])
    add(isDate?'Timing':'Quality','Unclear',v[0],at+v.index)
@@ -266,7 +288,9 @@ function review(source,held=new Set()) {
   if(/\b(?:send|provide|schedule|set up|enable|add)\b[^.!?]*\breminders?\b/i.test(words))add('Reminders',role,s,at)
   for(const [id,re] of terms) {
    if(owner&&id==='Design')continue
+   if(retention&&['Timing','Store'].includes(id))continue
    if(id==='Timing'&&/\b(?:retention|delete after|keep (?:the )?(?:data|records)|retain|opening hours|open \d|warranty|free trial|per week)\b/i.test(words)&&!/\b(?:launch|deliver|due|deadline)\b/i.test(words))continue
+   if(id==='Booking'&&/\bcancel (?:their |a |the )?(?:bookings?|appointments?|reservations?)\b/i.test(words))continue
    if(id==='Booking'&&approves.test(words)&&!/\b(?:add|create|build)\b/i.test(words))continue
    for(const hit of words.matchAll(new RegExp(re.source,'gi'))){
     if(facts.length>=140){limited=true;break}
@@ -278,18 +302,27 @@ function review(source,held=new Set()) {
     if(id==='App'&&/^api$/i.test(hit[0])&&datasets.test(words))continue
     if(id==='Design'&&datasets.test(words)&&/^spreadsheet/i.test(hit[0]))continue
     if(id==='Store'&&/^store$/i.test(hit[0])&&/\bstore (?:the |all )?(?:data|personal|submissions|email|responses|files)\b/i.test(words))continue
+    if(id==='Timing'&&/\bWCAG\s*$/i.test(words.slice(0,hit.index)))continue
     if(id==='Timing'&&/[$₹£€]\s*$/.test(words.slice(0,hit.index)))continue
     if(id==='App'&&/^(?:portal|app|platform|system)$/i.test(hit[0])&&
       /\b(?:on|in|through|via)\s+(?:the|this|our|your)\s*$/i.test(words.slice(0,hit.index))&&
       /^(?:please\s+)?(?:do not|don't|don’t|never)\s+(?:take|accept|process|enable|offer|support|allow)\s+[^.;]{0,70}\b(?:payments?|checkout)\b/i.test(words))continue
     let kind=kindFor(id,hit,words,owner)
+    if(restricted.test(words.slice(hit.index+hit[0].length))&&restricted.test(words.slice(hit.index+hit[0].length).split(/\b(?:and|with|including|without)\b/i)[0]))kind='Unclear'
     if(kind==='Context'){add('Existing work','Constraint',s,at);continue}
     if(owner&&!constraintIds.has(id)&&kind==='Constraint')continue
     if(!owner && kind==='Required' && /^(?:contact|reach|send (?:it|the files)|email) (?:us|me|at)\b/i.test(words))continue
     if(id==='Login'&&kind==='Required'&&/^(?:only |the )?(?:staff|admins?|members?|employees?|clients?|customers?|managers?|teachers?|students?)\b/i.test(words))continue
     const exact=kind==='Required'||(kind==='Constraint'&&['Technology','Layout','Pages'].includes(id))
-    add(id,kind,exact?hit[0]:s,exact?at+hit.index:at)
+    const fullFeature=['File upload','Password reset','Cancellation','Wishlist'].includes(id)
+    add(id,kind,exact&&!fullFeature?hit[0]:s,exact&&!fullFeature?at+hit.index:at)
    }
+  }
+  // Preserve explicit user actions outside the predefined feature vocabulary.
+  // Only complete, positive actor/action phrases qualify. Other phrases need review.
+  if(facts.length===start&&eligible){
+   const action=/^(?:the |our )?(?:users?|visitors?|customers?|members?|applicants?|employees?|students?|staff|admins?|patients?|subscribers?|editors?)\s+(?:must|should|can|will|need to|needs to)\s+(?:be able to\s+)?(?:change|edit|update|submit|upload|view|read|download|request|compare|select|choose|track|save|share|approve|reject|manage|create|remove|delete|report|invite|join|access|print|browse)\s+\S.{0,250}$/i.test(words)
+   if(action)add('User action','Required',s,at,'Action '+(facts.filter(f=>f.id==='User action').length+1))
   }
   if(facts.length===start && !/^(\W*client (?:note|request|message|brief|email):|\W*request:)$/i.test(words))add('Review wording','Unclear',s,at)
  }
@@ -371,8 +404,13 @@ function review(source,held=new Set()) {
  const numberOfPages=f=>{const n=f.quote.match(pageCount)?.[0].split(/[ -]/)[0].toLowerCase();return counts[n]||Number(n)}
  for(const key of new Set(facts.map(findingKey))){
   const group=facts.filter(f=>findingKey(f)===key),{id,field}=group[0]
+  if(id==='Pages'&&group.some(f=>releaseCount.test(f.quote))){
+   group.forEach(f=>{f.kind='Unclear'})
+   ask(key,'How many pages are in the first delivery, and which pages are deferred?',10,'The total scope and the initial release may be different.')
+   continue
+  }
   if(group.some(f=>f.kind==='Excluded')&&group.some(f=>f.kind==='Required')||
-    id==='Pages'&&new Set(group.map(numberOfPages)).size>1){
+    id==='Pages'&&new Set(group.map(numberOfPages).filter(Number.isFinite)).size>1){
    group.forEach(f=>{f.kind='Unclear';f.conflict=true})
    if(id==='Outbound email'&&reminderOnlyEmailConflict)continue
    ask(key,'The request conflicts on '+(field||id.toLowerCase())+'. '+(field?'Which fields should be collected?':'Which version applies?'),10,'The original wording supports incompatible interpretations.')
@@ -401,16 +439,18 @@ function review(source,held=new Set()) {
  const seenUnclear=new Set()
  for(const f of facts.filter(f=>f.kind==='Unclear')){
   const key=findingKey(f)
-  if(questions.has(key)||f.id==='Outbound email'&&f.conflict&&reminderOnlyEmailConflict||f.id==='Timing'||seenUnclear.has(f.quote)&&!f.held)continue
+  const questionKey=f.id==='Quality'?key+' · '+f.quote.toLowerCase():f.id==='Review wording'?key+' · '+f.at:key
+  if(questions.has(questionKey)||f.id==='Outbound email'&&f.conflict&&reminderOnlyEmailConflict||f.id==='Timing'||seenUnclear.has(f.quote)&&!f.held)continue
   seenUnclear.add(f.quote)
-  if(f.held)ask(key,f.field?'Should the form collect the '+f.field+'?':'Should “'+f.quote.slice(0,90)+'” be part of this release?',9,'You marked this item for confirmation.')
-  else if(f.id==='Quality')ask(key,'Can you share a reference or a measurable standard for “'+f.quote+'”?',5,'A subjective description is hard to test at delivery.')
+  if(f.held)ask(key,f.field&&f.id==='Contact fields'?'Should the form collect the '+f.field+'?':'Should “'+f.quote.slice(0,90)+'” be part of this release?',9,'You marked this item for confirmation.')
+  else if(restricted.test(f.quote))ask(key,'What is the exact scope or exception for “'+f.quote.slice(0,100)+'”?',9,'A restriction or release condition needs confirmation before work is committed.')
+  else if(f.id==='Quality')ask(questionKey,'Can you share a reference or a measurable standard for “'+f.quote+'”?',5,'A subjective description is hard to test at delivery.')
   else if(f.id==='Check input')ask(key,'Which project requirements should we use for this request?',4,'The message contains instructions that need a human check.')
   else if(/\b(?:pending|subject to|awaiting)\s+(?:(?:client|budget|management|legal|security|stakeholder|final|written)\s+){0,3}(?:approval|sign[ -]?off|confirmation)\b/i.test(f.quote))ask(key,'Who must approve “'+f.quote.slice(0,90)+'”, and when is the decision due?',9,'This feature cannot be committed until its approval prerequisite is resolved.')
   else if(f.id==='Blog')ask(key,'Should the blog be included in this release or deferred?',7,'Publishing decisions depend on this choice.')
   else if(f.id==='Form destination'&&revokedRoute)continue
   else if(f.id==='Reminders'&&conflictChannel)continue
-  else ask(key,'Could you clarify “'+f.quote.slice(0,100)+'”'+(f.quote.length>100?' (excerpt)':'')+'?',6,'This wording cannot be treated as an agreed requirement.')
+  else ask(questionKey,'Could you clarify “'+f.quote.slice(0,100)+'”'+(f.quote.length>100?' (excerpt)':'')+'?',6,'This wording cannot be treated as an agreed requirement.')
  }
  const scope=facts.filter(f=>f.kind==='Required'||f.kind==='Constraint').map(f=>f.quote).join(' ')
  if(!tasks.length&&!held.size&&!conflictChannel)missing('Deliverable','What should be delivered, and who will use it?',9,'The request has no clear builder task yet.')
@@ -422,13 +462,18 @@ function review(source,held=new Set()) {
  if(active('Website')&&tasks.every(t=>['Website','Design','Documentation'].includes(t))&&!present('Visitor goal','Constraint')){
   missing('Visitor actions','What should visitors be able to do on the site?',7,'The client has named a site without specifying a visitor task.')
  }
- if(active('Website')&&!present('Page details','Constraint')&&!/landing page|home ?page|\b(?:one|single|1)[ -]page\b/i.test(scope)&&!questions.has('Pages')){
+ const listedPages=facts.filter(f=>f.id==='Page details'&&f.kind==='Constraint').flatMap(f=>f.quote.match(pageName)||[])
+ const distinctPages=new Set(listedPages.map(w=>w.toLowerCase())).size
+ if(active('Website')&&(!present('Page details','Constraint')||pages&&distinctPages<numberOfPages(pages))&&!/landing page|home ?page|\b(?:one|single|1)[ -]page\b/i.test(scope)&&!questions.has('Pages')){
   const optional=present('Blog','Unclear')&&!present('Blog','Required')&&!facts.some(f=>f.id==='Blog'&&(f.conflict||f.held))
   const count=pages?numberOfPages(pages):null
   const prompt=count?'Which '+count+' pages should the site include':optional?'Which pages should the website include':'How many pages do you need, and what should each cover'
   if(optional)questions.delete('Blog')
   missing('Page names',prompt+(optional?', and '+(count?'would the optional blog be one of them':'is the blog part of this release'):'')+'?',7,'The page list determines what the builder needs to deliver.')
  }
+ if(active('File upload')&&!confirmed(/\b(?:max(?:imum)?|up to|limit(?:ed)? to)\s*\d+\s*(?:MB|GB|KB)\b/i))missing('Upload rules','What file types and size limits should uploads support?',6,'Upload validation depends on accepted file formats and size.')
+ if(active('Password reset')&&!confirmed(/\b(?:reset link|reset code|OTP|one-time code)\b/i))missing('Reset method','How should a user verify ownership before resetting a password?',6,'Recovery requires an agreed verification method.')
+ if(active('Cancellation')&&!confirmed(/\b(?:cancel|cancellation)\b.*\b(?:before|hours?|days?|refund)\b/i))missing('Cancellation rules','When may a user cancel and are there any restrictions?',6,'Cancellation rules determine when an action is permitted.')
  if(active('Contact form')){
   const fields=active('Contact fields'),hasRoute=present('Form destination','Constraint')
   if(!hasRoute)missing('Form routing',fields?'Where should form submissions go?':'Which fields should the form collect, and where should submissions go?',7,'The form needs a destination for each submission.')

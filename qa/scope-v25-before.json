@@ -1,0 +1,202 @@
+{
+  "engine": "dd8490a496ac559b61299c35febb00d0b94333389cfb916c38f04b7e76df9538",
+  "fixtures": "44894336c072d041c1db6835f59f02d73d4170bcde9394d4572f24dac144ca4a",
+  "cases": 30,
+  "passed": 4,
+  "checks": 87,
+  "matched": 49,
+  "quotes": 66,
+  "invalidQuotes": 0,
+  "groups": {
+    "Exception": {
+      "total": 4,
+      "passed": 0
+    },
+    "Phase": {
+      "total": 4,
+      "passed": 1
+    },
+    "Explicit capability": {
+      "total": 7,
+      "passed": 1
+    },
+    "Details": {
+      "total": 8,
+      "passed": 1
+    },
+    "Scope": {
+      "total": 7,
+      "passed": 1
+    }
+  },
+  "failures": [
+    {
+      "case": 1,
+      "missing": [
+        "?Login"
+      ]
+    },
+    {
+      "case": 2,
+      "missing": [
+        "?Payments",
+        "~task:Payments"
+      ]
+    },
+    {
+      "case": 3,
+      "missing": [
+        "+App"
+      ]
+    },
+    {
+      "case": 4,
+      "missing": [
+        "?Payments"
+      ]
+    },
+    {
+      "case": 5,
+      "missing": [
+        "?Pages",
+        "~confirmed:Pages"
+      ]
+    },
+    {
+      "case": 7,
+      "missing": [
+        "?Search",
+        "~task:Search"
+      ]
+    },
+    {
+      "case": 8,
+      "missing": [
+        "?Payments",
+        "~task:Payments"
+      ]
+    },
+    {
+      "case": 9,
+      "missing": [
+        "+File upload",
+        "~Visitor actions"
+      ]
+    },
+    {
+      "case": 10,
+      "missing": [
+        "+Password reset"
+      ]
+    },
+    {
+      "case": 11,
+      "missing": [
+        "+Cancellation"
+      ]
+    },
+    {
+      "case": 12,
+      "missing": [
+        "=Audit log"
+      ]
+    },
+    {
+      "case": 14,
+      "missing": [
+        "+File upload",
+        "~Visitor actions"
+      ]
+    },
+    {
+      "case": 15,
+      "missing": [
+        "+File upload"
+      ]
+    },
+    {
+      "case": 16,
+      "missing": [
+        "!Page names"
+      ]
+    },
+    {
+      "case": 18,
+      "missing": [
+        "!Page names"
+      ]
+    },
+    {
+      "case": 19,
+      "missing": [
+        "=Retention",
+        "~task:Store",
+        "!Deadline"
+      ]
+    },
+    {
+      "case": 20,
+      "missing": [
+        "=Retention",
+        "!Deadline"
+      ]
+    },
+    {
+      "case": 21,
+      "missing": [
+        "=Languages"
+      ]
+    },
+    {
+      "case": 22,
+      "missing": [
+        "=Offline"
+      ]
+    },
+    {
+      "case": 23,
+      "missing": [
+        "=Accessibility"
+      ]
+    },
+    {
+      "case": 24,
+      "missing": [
+        "?Reference",
+        "~task:Login"
+      ]
+    },
+    {
+      "case": 25,
+      "missing": [
+        "=Reference",
+        "~task:Payments",
+        "~task:Chat"
+      ]
+    },
+    {
+      "case": 27,
+      "missing": [
+        "-File upload"
+      ]
+    },
+    {
+      "case": 28,
+      "missing": [
+        "?Wishlist"
+      ]
+    },
+    {
+      "case": 29,
+      "missing": [
+        "+Wishlist"
+      ]
+    },
+    {
+      "case": 30,
+      "missing": [
+        "?Reference"
+      ]
+    }
+  ]
+}

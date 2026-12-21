@@ -8,7 +8,8 @@ const examples=[
  'Build a clean sales dashboard using CSV with date filters and PDF export. Maybe add chat. Due 15 May 2027.',
  'Build a simple appointment page. Collect name and email. Send reminders, but never send email.',
  'Design a brochure and a poster. We will send all copy and images. Keep it minimal. Deliver in ten days.',
- 'Build a 3-page website with a contact form. Collect name and email. Never collect email. Make the site 5 pages. No login.'
+ 'Build a 3-page website with a contact form. Collect name and email. Never collect email. Make the site 5 pages. No login.',
+ 'Build a five-page recruitment site. Launch three first. Applicants must be able to upload resumes. No login except admins. We will provide the copy.'
 ]
 let report,source='',originals=[],drafts=[],selected=0,timer,held=new Set(),filter='All'
 const edited=()=>drafts.some((s,i)=>s!==originals[i])

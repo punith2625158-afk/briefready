@@ -1,0 +1,33 @@
+{
+  "engine": "f5682784a129027667a185982766841f517c24c3202986365be5831ac9a3036b",
+  "fixtures": "44894336c072d041c1db6835f59f02d73d4170bcde9394d4572f24dac144ca4a",
+  "cases": 30,
+  "passed": 30,
+  "checks": 87,
+  "matched": 87,
+  "quotes": 65,
+  "invalidQuotes": 0,
+  "groups": {
+    "Exception": {
+      "total": 4,
+      "passed": 4
+    },
+    "Phase": {
+      "total": 4,
+      "passed": 4
+    },
+    "Explicit capability": {
+      "total": 7,
+      "passed": 7
+    },
+    "Details": {
+      "total": 8,
+      "passed": 8
+    },
+    "Scope": {
+      "total": 7,
+      "passed": 7
+    }
+  },
+  "failures": []
+}
