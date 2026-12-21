@@ -55,3 +55,10 @@ test('mixed-format final deadlines reconcile without inventing dates',()=>{
  const same=review('Build a website. Final deadline is 2027-05-06. Final deadline is May 6 2027.')
  assert(!same.facts.some(f=>f.id==='Timing'&&f.conflict))
 })
+
+test('approval-dependent scope gets an actionable priority question',()=>{
+ const r=review('Build a website. Add checkout pending legal approval.')
+ const q=r.questions.find(q=>q.id==='Payments')
+ assert(q&&q.w>=9&&/Who must approve/.test(q.q))
+ assert(!r.tasks.includes('Payments'))
+})
