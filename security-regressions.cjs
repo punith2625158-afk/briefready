@@ -62,3 +62,14 @@ test('approval-dependent scope gets an actionable priority question',()=>{
  assert(q&&q.w>=9&&/Who must approve/.test(q.q))
  assert(!r.tasks.includes('Payments'))
 })
+
+test('nonprinting control characters cannot create confirmed scope',()=>{
+ for(const code of [0,1,8,11,12,14,27,31,127,133,159]){
+  const source='Build a '+String.fromCharCode(code)+'website'
+  const r=review(source)
+  assert(r.facts.some(f=>f.id==='Check input'&&f.kind==='Unclear'))
+  assert(!r.tasks.includes('Website'))
+  for(const f of r.facts)assert.equal(source.slice(f.at,f.at+f.quote.length),f.quote)
+ }
+ assert(review('Build a website.\nAdd checkout.').tasks.includes('Website'))
+})
