@@ -175,5 +175,19 @@ with sync_playwright() as w:
   expect(strip).to_contain_text('Who provides the required approval')
   strip.get_by_role('button',name='Show source: Import existing records only after approval',exact=True).click()
   assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')=='Import existing records only after approval'
+  # Fault injection: failed draft regeneration must preserve the prior review.
+  p.reload()
+  p.locator('#raw').fill('Build a website. Add a contact form.')
+  p.locator('#run').click()
+  hold=p.get_by_role('button',name='Hold Website',exact=True)
+  expect(hold).to_be_visible()
+  p.evaluate("window.savedReview=review; review=()=>{throw Error('Injected failure')}")
+  hold.click()
+  expect(p.locator('#status')).to_contain_text('previous review is unchanged')
+  expect(hold).to_be_visible()
+  p.evaluate("review=window.savedReview")
+  hold.click()
+  expect(p.get_by_role('button',name='Resume Website',exact=True)).to_be_visible()
+  assert not errors,errors
   con.close()
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')
