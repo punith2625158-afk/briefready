@@ -228,8 +228,8 @@ function generate(){
   $('msg').textContent='Enter a project request first.'
   raw.setAttribute('aria-invalid','true');raw.focus();return
  }
- let next
- try{next=review(raw.value,held)}catch{
+ let next,nextOriginals
+ try{next=review(raw.value,held);if(!next.limited)nextOriginals=Drafts.make(next)}catch{
   $('msg').textContent='Could not review this message. Check the text and try again.'
   return
  }
@@ -238,7 +238,7 @@ function generate(){
   return
  }
  source=raw.value;report=next
- originals=Drafts.make(report);drafts=originals.slice()
+ originals=nextOriginals;drafts=originals.slice()
  raw.readOnly=true
  $('run').replaceChildren(icon('edit'),document.createTextNode('Edit request'))
  $('empty').hidden=$('reminder').hidden=$('source-info').hidden=true
@@ -283,7 +283,7 @@ async function copy(text){
  try{copied=document.execCommand('copy')}catch{}finally{temp.remove()}
  if(copied)return note('Copied to clipboard')
  $('manual-text').value=text
- $('manual-copy').showModal()
+ if(!$('manual-copy').open)$('manual-copy').showModal()
  $('manual-text').focus();$('manual-text').select()
 }
 const shortcut=/Mac|iPhone|iPad/.test(navigator.platform)?'⌘ ↵':'Ctrl ↵'
