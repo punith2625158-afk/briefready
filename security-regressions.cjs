@@ -39,7 +39,7 @@ test('bidirectional control characters quarantine misleading clauses',()=>{
 })
 
 test('approval-pending scope is not a confirmed task',()=>{
- for(const phrase of ['pending client approval','subject to budget approval','awaiting management approval']){
+ for(const phrase of ['pending client approval','subject to budget approval','awaiting management approval','pending legal approval','subject to security sign-off','awaiting final written confirmation']){
   const source='Build a website. Add checkout '+phrase+'.'
   const r=review(source)
   assert(r.facts.some(f=>f.id==='Payments'&&f.kind==='Unclear'))
