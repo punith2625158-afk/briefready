@@ -25,7 +25,9 @@ function launchDateKey(clause){
 }
 const namedLaunchApproval=/^(?:(?:the|our|your)\s+)?(?:[a-z][a-z'-]{0,30}\s+){0,5}(?:lead|owner|manager|director|coordinator|supervisor|reviewer|approver|client|committee|team)\s+needs? to\s+approve\s+[^!?;]+?\s+before\s+(?:the\s+)?(?:launch|release|publication|go-live|(?:it|they|invoices?)\s+(?:is|are)\s+(?:sent|issued|published))$/i
 const reportMention=/\b(?:pdf|excel|sales|weekly|monthly|daily|scheduled|automated)\s+(?:[a-z]+\s+){0,3}reports?\b/i
-const reportDelivery=/^(?:please\s+)?(?:send|email|deliver)\s+(?:it|(?:the\s+)?(?:(?:pdf|sales|weekly|monthly|daily)\s+){0,3}report)\s+to\s+(.+?)\s+((?:every\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|day|week|month)|daily|weekly|monthly)(?:\s+at\s+(?:[01]?\d|2[0-3])(?::[0-5]\d)?(?:\s*[ap]m)?)?)$/i
+const reportDelivery=/^(?:please\s+)?(?:(do not|don't|don’t|never)\s+)?(?:send|email|deliver)\s+(it|(?:the\s+)?(?:(?:pdf|sales|weekly|monthly|daily)\s+){0,3}report)\b\s+(.+)$/i
+const reportCadence=/\b(?:every\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekday|day|week|month)|daily|weekly|monthly)(?:\s+at\s+(?:[01]?\d|2[0-3])(?::[0-5]\d)?(?:\s*[ap]m)?)?$/i
+const reportClock=/\bat\s+(?:[01]?\d|2[0-3])(?::[0-5]\d)?(?:\s*[ap]m)?\s*$/i
 const reportUploadExclusion=/^(?:do not|don't|don’t|never)\s+upload\s+(?:it|the (?:pdf )?report)\s+(?:to|onto|in)\s+(?:(?:the|our|your)\s+)?(?:client\s+)?portal$/i
 const numericDate = /\b(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[/.–-]\d{1,2}[/.–-]\d{2,4}|\d{1,2}\/\d{1,2})\b/
 const duration = /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|a|an|\d+)[ -](?:(?:business|working|calendar) )?(?:days?|weeks?|months?|hours?)\b/i
@@ -182,17 +184,27 @@ function review(source,held=new Set()) {
    continue
   }
   const priorReport=previousReport
-  previousReport=reportMention.test(words)&&!negative.test(words)&&!uncertainWords.test(words)
-  const recurring=reportDelivery.exec(words)
-  if(recurring&&(priorReport||!/^(?:please\s+)?(?:send|email|deliver)\s+it\b/i.test(words))&&!uncertainWords.test(words)&&!negative.test(words)){
-   const recipient=recurring[1]
-   if(!/^(?:someone|anyone|tbd|the right person|whoever)$/i.test(recipient)){
-    const schedule=recurring[2]
-    const scheduleAt=words.length-schedule.length
-    const recipientAt=words.lastIndexOf(recipient,scheduleAt)
-    add('Report recipient','Constraint',s.slice(recipientAt,recipientAt+recipient.length),at+recipientAt)
-    add('Report schedule','Constraint',s.slice(scheduleAt),at+scheduleAt)
-    explicitReportDelivery=true
+  previousReport=(reportMention.test(words)||/^(?:build|create|set up|generate|prepare)\s+(?:an?|the)\s+report\b/i.test(words))&&!negative.test(words)&&!uncertainWords.test(words)
+  const delivery=reportDelivery.exec(words)
+  if(delivery&&(priorReport||/^report$/i.test(delivery[2])||!/^it$/i.test(delivery[2]))&&!uncertainWords.test(words)&&(!negative.test(words)||delivery[1])){
+   const payload=delivery[3], payloadAt=words.length-payload.length
+   const cadence=reportCadence.exec(payload)
+   const beforeCadence=cadence?payload.slice(0,cadence.index).trimEnd():payload
+   const leadClock=cadence&&reportClock.exec(beforeCadence)
+   const recipientText=leadClock?beforeCadence.slice(0,leadClock.index).trimEnd():beforeCadence
+   const recipient=/^to\s+(.+)$/i.exec(recipientText)
+   const kind=delivery[1]?'Excluded':'Constraint'
+   if((cadence&&(!recipientText||recipient))||(!cadence&&recipient)){
+    if(recipient&&(!cadence||!delivery[1])&&!/^(?:someone|anyone|tbd|the right person|whoever)$/i.test(recipient[1])){
+     const recipientAt=payloadAt+recipientText.length-recipient[1].length
+     add('Report recipient',kind,s.slice(recipientAt,recipientAt+recipient[1].length),at+recipientAt)
+    }
+    if(cadence){
+     const scheduleAt=delivery[1]&&recipient?0:payloadAt+(leadClock?leadClock.index:cadence.index)
+     add('Report schedule',kind,s.slice(scheduleAt),at+scheduleAt)
+     if(!delivery[1])explicitReportDelivery=true
+    }
+    previousReport=true
     continue
    }
   }
@@ -379,7 +391,8 @@ function review(source,held=new Set()) {
  }
  const scope=facts.filter(f=>f.kind==='Required'||f.kind==='Constraint').map(f=>f.quote).join(' ')
  if(!tasks.length&&!held.size&&!conflictChannel)missing('Deliverable','What should be delivered, and who will use it?',9,'The request has no clear builder task yet.')
- if(!explicitReportDelivery&&!facts.some(f=>['Timing','Launch date'].includes(f.id)&&f.kind!=='Excluded'))missing('Deadline','What is the target delivery date?',6,'The delivery date affects the work schedule.')
+ if(explicitReportDelivery&&!present('Report recipient','Constraint'))missing('Report recipient','Who should receive the recurring report?',8,'A repeating delivery needs a confirmed recipient.')
+ if((!explicitReportDelivery||tasks.some(id=>id!=='Design')||facts.some(f=>f.id==='Design'&&f.kind==='Required'&&!/^reports?$/i.test(f.quote)))&&!facts.some(f=>['Timing','Launch date'].includes(f.id)&&f.kind!=='Excluded'))missing('Deadline','What is the target delivery date?',6,'The delivery date affects the work schedule.')
  else if(present('Timing','Unclear')&&!questions.has('Timing'))ask('Timing','What exact delivery date should we plan for?',8,'The timing needs a calendar date or clarification.')
  const pages=facts.find(f=>f.id==='Pages'&&f.kind==='Constraint')
  // Page count and visitor actions are independent decisions. Exclusions are not features.
