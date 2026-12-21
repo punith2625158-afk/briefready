@@ -69,7 +69,7 @@ const segments = /.+?(?:\.(?=\s|$)|,\s*(?=(?:but |no |maybe |we |I |without |opt
 function dateIsUncertain(token) {
  let day, month, year
  if(calendar.test(token)){
-  const m=token.match(/[a-z]{3,}/i)?.[0].slice(0,3).toLowerCase()
+  const m=token.match(new RegExp(MONTH,'i'))?.[0].slice(0,3).toLowerCase()
   month='jan feb mar apr may jun jul aug sep oct nov dec'.split(' ').indexOf(m)+1
   ;[day,year]=token.match(/\d+/g).map(Number)
  } else if(numericDate.test(token)){
