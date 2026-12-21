@@ -219,3 +219,12 @@ dialog::backdrop{background:#17163766}
 .first-action-link{display:block;text-align:left;text-decoration:underline;max-width:100%;white-space:normal;overflow-wrap:anywhere;margin:.25rem 0;min-height:44px}
 .first-action-link.chosen{outline:2px solid currentColor}
 @media(max-width:810px){.first-action-grid{grid-template-columns:1fr}}
+
+/* Accessible navigation and user motion preferences. */
+.skip-link{position:absolute;left:12px;top:8px;z-index:20;padding:12px 16px;background:#fff;color:#312078;border:2px solid currentColor;border-radius:6px;transform:translateY(-200%)}
+.skip-link:focus{transform:none;outline:3px solid #312078;outline-offset:3px}
+#panel:focus-visible,#raw:focus-visible{outline:3px solid #5942c7;outline-offset:3px}
+@media(pointer:coarse){button,select,.filters button,nav button{min-height:44px;min-width:44px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}button:active:not(:disabled){transform:none}}
+@media(forced-colors:active){button:focus-visible,select:focus-visible,textarea:focus-visible,#panel:focus-visible{outline:3px solid Highlight}nav button[aria-checked=true],.filters button[aria-pressed=true]{border:2px solid Highlight}}
+@media print{.skip-link{display:none}}
