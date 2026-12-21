@@ -451,7 +451,8 @@ function review(source,held=new Set()) {
  ))
  if(hasReport&&!reportSource)
   missing('Report data source','Which data source should the report use?',7,'Confirm the source data before building the report.')
- if((otherDesign||['Website','Store','Blog','Menu','Gallery','App'].some(active))&&!/\b(?:REST )?API\b/i.test(scope)&&!facts.some(f=>f.kind==='Owner'&&/\b(?:copy|text|content)\b/i.test(f.quote))){
+ const contentApp=facts.some(f=>f.id==='App'&&f.kind==='Required'&&!/^(?:REST )?APIs?$/i.test(f.quote))
+ if((otherDesign||contentApp||['Website','Store','Blog','Menu','Gallery'].some(active))&&!facts.some(f=>f.kind==='Owner'&&/\b(?:copy|text|content)\b/i.test(f.quote))){
   const partial=facts.some(f=>f.kind==='Owner'&&/\b(?:logos?|photos?|images?|assets?|graphics?|videos?)\b/i.test(f.quote))
   missing('Content owner',partial?'Who supplies the remaining content and assets?':'Who will provide the text, images and other content?',5,'Unassigned content can hold up delivery.')
  }
