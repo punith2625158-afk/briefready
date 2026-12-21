@@ -16,10 +16,10 @@ with sync_playwright() as w:
   p.goto(url)
   p.locator('#raw').fill('Do not overwrite this request.')
   p.once('dialog',lambda d:d.dismiss())
-  p.get_by_role('button',name='Try a 30-second example').click()
+  p.get_by_role('button',name='Try an interactive example').click()
   assert p.locator('#raw').input_value()=='Do not overwrite this request.'
   p.reload()
-  p.get_by_role('button',name='Try a 30-second example').focus()
+  p.get_by_role('button',name='Try an interactive example').focus()
   p.keyboard.press('Enter')
   expect(p.locator('#facts')).to_contain_text('Outbound email · Excluded')
   expect(p.get_by_role('complementary',name='Scope safety summary')).to_contain_text('source-linked findings')
@@ -130,7 +130,7 @@ with sync_playwright() as w:
   assert '[ ] Build migration status page' in p.locator('#out').input_value()
   assert not errors,errors
   p.reload()
-  p.get_by_role('button',name='Try a 30-second example').click()
+  p.get_by_role('button',name='Try an interactive example').click()
   group=p.get_by_role('radiogroup',name='Review sections')
   f=group.get_by_role('radio',name='Findings')
   expect(f).to_have_attribute('aria-checked','true')
