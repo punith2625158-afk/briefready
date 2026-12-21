@@ -35,3 +35,8 @@ If candidate validation fails, restore the previous known-good hosting version a
 ## Status
 
 Source changes committed; core and security CI passed. Publishing, candidate-specific live testing and independent accessibility validation remain outstanding.
+
+
+## Alternative production deployment — 22 December 2026
+
+Vercel production URL: https://briefready-team-lion.vercel.app/ . Deployment `dpl_6XHMBxqHsJLVD8oZpca7NqxfVGE3` reported READY. All six application routes returned HTTP 200 through the authenticated Vercel fetch connector, and their complete decoded text matched GitHub commit `d31a3e5053686f0b2ce49b96f0d9d6d7ae62b92d` exactly. This includes the revised stylesheet. The original Sites URL remains unchanged and its earlier mismatch is unresolved. Anonymous access, live security headers, interactive browser accessibility and automatic Git deployment remain unverified; the Git integration was rejected because a GitHub login connection is missing. This is a manually transferred release snapshot, not automatic synchronization.
