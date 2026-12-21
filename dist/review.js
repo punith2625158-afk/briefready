@@ -125,6 +125,8 @@ function kindFor(id,hit,words,owner){
 function findingKey(f) {return f.id+(f.field?' · '+f.field:'')}
 
 function review(source,held=new Set()) {
+ // Enforce the same resource boundary for direct engine callers as the UI.
+ if(typeof source!=='string'||source.length>8000)return {limited:true,facts:[],gaps:['Shorter request'],tasks:[],questions:[],choices:[]}
  if(typeof source!=='string'||source.length>8000)throw new RangeError('Enter a request of at most 8,000 characters.')
  const facts=[],gaps=[],questions=new Map(),seen=new Set(),decisions=[]
  const ask=(id,q,w=4,reason='')=>questions.set(id,{id,q,w,reason})
@@ -355,6 +357,10 @@ function review(source,held=new Set()) {
   missing('Content owner',partial?'Who supplies the remaining content and assets?':'Who will provide the text, images and other content?',5,'Unassigned content can hold up delivery.')
  }
  if(tasks.length&&!present('Acceptance','Constraint'))missing('Acceptance','What must pass before you approve delivery?',5,'A shared definition of done avoids an open-ended handoff.')
+ // Fail closed if a future extractor produces evidence that is not in the source.
+ if(facts.some(f=>!Number.isInteger(f.at)||f.at<0||!f.quote||source.slice(f.at,f.at+f.quote.length)!==f.quote)){
+  return {limited:true,facts:[],gaps:['Verify source evidence'],tasks:[],questions:[],choices:[]}
+ }
  const requestAction=facts.filter(f=>f.id==='Website'&&f.kind==='Required').map(f=>source.slice(Math.max(0,f.at-80),f.at+f.quote.length).split(/[.?!;\n]/).pop()).join('\n').match(/\b(redesign|revamp|rebuild)\s+(?:(?:a|an|the|my|our|existing|current|wordpress)\s+){0,4}(?:website|site)\b/i)?.[1]
  return {facts,gaps,tasks,choices,requestAction:requestAction?requestAction[0].toUpperCase()+requestAction.slice(1).toLowerCase():'',questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].sort((a,b)=>b.w-a.w)}
 }
