@@ -174,6 +174,23 @@ function renderFirstAction(root){
    el('span',d.prerequisite,row,'dependency-evidence')
   }
  }
+ const lifecycle=el('details','',strip,'dependency-graph')
+ el('summary','Requirement states',lifecycle)
+ el('p','Confirmed means detected in the request. Client approval is still needed before implementation.',lifecycle,'tip')
+ try{
+  const states=RequirementLifecycle.project(report,source)
+  for(const r of states){
+   const row=el('div','',lifecycle,'dependency-row')
+   el('strong',r.label,row)
+   el('span',r.state,row,'dependency-state')
+   const f=facts.find(f=>Drafts.label(f)===r.label&&r.evidence.some(e=>e.sourceStart===f.at&&e.quote===f.quote))
+   if(f)link('Show evidence',f,row)
+  }
+  if(!states.length)el('p','No requirement states detected.',lifecycle)
+ }catch{
+  el('p','Requirement states could not be verified. Review the original findings before proceeding.',lifecycle)
+ }
+
  const proof=el('aside','',strip,'judge-proof')
  proof.setAttribute('aria-label','Scope safety summary')
  const excluded=facts.filter(f=>f.kind==='Excluded').length
