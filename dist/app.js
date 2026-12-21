@@ -25,6 +25,7 @@ function icon(id){
  const u=document.createElementNS(v.namespaceURI,'use')
  u.setAttribute('href','#'+id)
  v.setAttribute('aria-hidden','true')
+ v.setAttribute('focusable','false')
  v.append(u)
  return v
 }
@@ -209,7 +210,9 @@ function hint(){
  $('copy').disabled=$('shortlist').disabled=!out.value.trim()
  $('shortlist').hidden=selected!==3||out.value.split('\n').filter(s=>s.trim()).length<=5
  for(const [i,b] of [...$('tabs').children].entries()){
-  b.classList.toggle('dirty',drafts[i]!==originals[i])
+  const dirty=drafts[i]!==originals[i]
+  b.classList.toggle('dirty',dirty)
+  b.setAttribute('aria-label',Drafts.titles[i]+(dirty?' (edited draft)':''))
  }
 }
 function render(i){
@@ -229,7 +232,7 @@ function render(i){
 }
 function generate(){
  count()
- if(raw.value.length>8000)return
+ if(raw.value.length>8000){raw.focus();return}
  if(!/[\p{L}\d]/u.test(raw.value)){
   $('msg').textContent='Enter a project request first.'
   raw.setAttribute('aria-invalid','true');raw.focus();return
@@ -241,6 +244,7 @@ function generate(){
  }
  if(next.limited){
   $('msg').textContent='This message is too dense to review safely. Try a shorter request with separate sentences.'
+  raw.setAttribute('aria-invalid','true');raw.focus()
   return
  }
  source=raw.value;report=next
