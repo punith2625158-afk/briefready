@@ -164,3 +164,11 @@ test('preserves clocks before cadence, and a separate build deadline prompt',()=
  assert(!r.facts.some(f=>f.id==='Login'))
  assert(r.questions.some(q=>q.id==='Deadline'))
 })
+test('a coordinated cadence cannot be consumed as part of the recipient',()=>{
+ const source='Create a PDF report. Send it to the operations team every Tuesday at 10:45 am and Thursday at 14:30.'
+ const r=review(source)
+ assert(!r.facts.some(f=>['Report recipient','Report schedule'].includes(f.id)&&f.kind==='Constraint'))
+ const f=r.facts.find(f=>f.id==='Report delivery'&&f.kind==='Unclear')
+ assert(f); assert.equal(source.slice(f.at,f.at+f.quote.length),f.quote)
+ assert(r.questions.some(q=>q.id==='Report delivery'))
+})
