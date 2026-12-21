@@ -51,3 +51,9 @@ test('Distinct technology choices do not create a false conflict',()=>{
  const r=review('Build a website. Use React. Do not use WordPress.');
  assert.ok(!r.questions.some(q=>q.id==='Technology'&&/both specifies and excludes/.test(q.q)),JSON.stringify(r));
 });
+
+test('Engine rejects oversized and non-string inputs safely',()=>{
+ for(const input of ['a'.repeat(8001),null,42,{}]){
+  const r=review(input);assert.equal(r.limited,true);assert.deepEqual(r.tasks,[]);assert.deepEqual(r.facts,[]);
+ }
+});
