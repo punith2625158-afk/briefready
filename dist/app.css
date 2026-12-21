@@ -228,3 +228,11 @@ dialog::backdrop{background:#17163766}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}button:active:not(:disabled){transform:none}}
 @media(forced-colors:active){button:focus-visible,select:focus-visible,textarea:focus-visible,#panel:focus-visible{outline:3px solid Highlight}nav button[aria-checked=true],.filters button[aria-pressed=true]{border:2px solid Highlight}}
 @media print{.skip-link{display:none}}
+
+/* Keyboard visibility, target sizing and reflow safeguards. */
+button:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #312078;outline-offset:2px}
+button,select,summary{min-height:24px;min-width:24px}
+summary{padding-block:8px}
+#facts,#editor,.request,.intro,.preview-row{overflow-wrap:anywhere;min-width:0}
+@media(max-width:500px){.intro{flex-wrap:wrap}.editor-buttons button{white-space:normal}.preview-row{flex-wrap:wrap}}
+@media(forced-colors:active){summary:focus-visible,a:focus-visible{outline-color:Highlight}button.chosen{border:2px solid Highlight}}
