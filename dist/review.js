@@ -6,7 +6,7 @@ const DAY = '\\d{1,2}(?:st|nd|rd|th)?'
 const calendar = new RegExp('\\b(?:'+DAY+'\\s+(?:of\\s+)?'+MONTH+'|'+MONTH+'\\s+'+DAY+')(?:,?\\s+\\d{4})?\\b','i')
 const numericDate = /\b(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[/.–-]\d{1,2}[/.–-]\d{2,4}|\d{1,2}\/\d{1,2})\b/
 const duration = /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|a|an|\d+)[ -](?:(?:business|working|calendar) )?(?:days?|weeks?|months?|hours?)\b/i
-const pageCount = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|single)[ -]pages?\b/i
+const pageCount = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|zero|single)[ -]pages?\b/i
 const terms = [
  ['Website',/\b(?:web\s?site|site|landing page|home ?page|web portal|webpage|web shop|portfolio site)s?\b/i],
  ['App',/\b(?:mobile app|web app|app|application|platform|software|portal|tool|system|bot|chatbot|(?:REST )?API|plugin)s?\b/i],
@@ -174,7 +174,7 @@ function review(source,held=new Set()) {
   }
   const collect=/\b(?:collects?|captures?|asks? for|records?|fields?\s*(?:include|are|:))\s*(.*)/i.exec(words)
   const inline=/\b(?:forms?\s+(?:with|requiring)|include)\s+(.+?)\s+fields?\b/i.exec(words)
-  const shorthand=fieldContext && /^(?:no|not|never|without|exclude|except)\s+(?:an? |the )?(?:phone|mobile|e-?mails?|names?|messages?|company)\b/i.test(words)
+  const shorthand=fieldContext && /^(?:no|not|never|without|exclude|except)\s+(?:an? |the )?(?:phone|mobile|e-?mails?|names?|messages?|company|(?:home |postal |shipping )?address(?:es)?|(?:credit |debit )?card numbers?)\b/i.test(words)
   const collection=(collect?.[1]||inline?.[1]||(shorthand?words:'')).split(/\b(?:and )?(?:send|use|route|forward|deliver|email to|enable|add|display|show|or send)\b/i)[0]
   const names=fieldNames.filter(([,re])=>re.test(collection))
   for(const [field] of names)add('Contact fields',role,s,at,field)
