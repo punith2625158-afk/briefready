@@ -1,43 +1,35 @@
-# BriefReady · Team Lion · Round 2
+# Team Lion · BriefReady · Round 2
 
-## Submission links
+[Open the website](https://briefready-team-lion.fitpeacock64.chatgpt.site/) · [Source](https://github.com/punith2625158-afk/briefready) · [Updated report](BriefReady_Round2.pdf)
 
-| Item | Link |
+## A one-minute check
+
+| Action | Expected result |
 |---|---|
-| Working project | [BriefReady](https://briefready-team-lion.fitpeacock64.chatgpt.site/) |
-| Source code | [GitHub](https://github.com/punith2625158-afk/briefready) |
-| Updated report | [BriefReady PDF](https://briefready-team-lion.fitpeacock64.chatgpt.site/BriefReady_Round2.pdf) |
+| Choose **Try a 30-second example**. | The appointment page, contact fields and reminders are required. Outbound email is excluded. The word “simple” is unclear. |
+| Select the email exclusion. | The source highlights “never send email”. The permission to collect an address is separate from sending messages. |
+| Select **Questions**. | The first question asks which reminder channel the client permits. Expand **Why these questions?** to see what each decision affects. |
+| Go to **Findings** and hold Reminders. | The active checklist loses that task. The decision about including reminders comes before channel selection. Resume restores the task. |
+| Edit **Checklist** and select **Copy all**. | The copied text includes the original request, the edit marked for confirmation, the remaining sections and the exclusion. |
 
-## A one-minute judging script
+## Try a second client
 
-Paste `Add a contact form. Record name. Never collect phone numbers.` and click **Review request**. Check these outcomes:
+> Build a modern website with three pages and a contact form. We will provide the logo. No payments. Maybe add a blog if budget allows. Need it ASAP.
 
-| What to inspect | What the app should show |
-|---|---|
-| Source and confirmed scope | Contact form is required; clicking the name finding highlights **Record name** in the unchanged original. |
-| Exclusion | Phone collection is excluded, not treated as a conflict with name, and not listed as a build task. |
-| Open decision | **Questions** asks where submissions should go. |
-| Edit and copy | In **Checklist**, add “Verify the form with the client.” Click **Copy all** and paste into a scratch pad. Your edit and the original request should both appear. If clipboard permission is blocked, use the manual copy dialog. |
+Two active tasks remain. The client owns the logo, payments are excluded and the blog is conditional. The first question asks for an exact date. The next checks whether the blog would count toward the three pages. **Copy top 5** copies a short list while **Copy all** retains every open question.
 
-Try `Collect email addresses. Never collect email addresses.` for a real same-field conflict. It remains unresolved and does not become a confirmed task. To see ambiguous wording, try an unfamiliar request that includes “modern” or “ASAP.”
+## What changed from Round 1
 
-## Completed features and implementation
+Round 1 described a possible model-assisted verification step and a deterministic fallback. The deployed product uses the local rules path to keep requests on the device and make results reproducible. HTML, CSS and JavaScript replace the proposed full-stack framework. Questions have fixed priorities, visible reasons and dependency checks. The app has no external inference, account or persistent client history.
 
-The app accepts a pasted request, generates a structured brief, separates evidence-backed findings from ambiguity and missing decisions, links evidence to exact source characters, builds a deliverables checklist, and prioritizes questions. Users can add, remove or change lines across the editable brief, checklist and questions, then copy the edited version. Modern browsers load the interface as static HTML, CSS and JavaScript; a deterministic classifier runs in the tab. No login, server-side storage, model API or key is required. The app does not transmit client requests. If you refresh the page, your edits are not saved.
+[See the source and measured results](../qa/README.md). The reviewer can set work aside but cannot turn a missing item into a client-confirmed fact. Editing a draft leaves the findings and other drafts intact. Check the wording manually before sending.
 
-The Round 1 plan included a model-assisted evidence gate. Round 2 ships the deterministic path first so the flow stays reproducible and does not send client text to a provider. Broader semantic or model-assisted evaluation remains unverified.
+## The three Round 3 commitments
 
-## Verification and known limits
+1. **Client replies with approval.** Save an answer as separate evidence, show a before-and-after checklist, and apply the change only after review. Test “three pages” changing to “five” without overwriting the request.
+2. **Cross-clause conflict review.** Link conflicting quantities, dates and dependencies to both quotes. Pause the affected work until resolved. Test a deadline that precedes delivery of required content.
+3. **Readiness by deliverable.** Show who owns inputs and what will count as acceptance for each task. Reorder follow-up questions as replies arrive. Test on previously unseen briefs and report remaining errors.
 
-- Before the fix, **980,000 of 1,000,000** generated runs passed. The 20,000 failures all came from one scenario that confused required name collection with excluded phone collection.
-- After the fix, **1,000,000 of 1,000,000** passed over 50 synthetic base scenarios. These are generated case, spacing and context variants, not independently authored briefs. The [runner](../million-audit.cjs) and [raw counts](../qa/million-case-results.json) are included.
-- The [10,000-case suite](../qa/expanded-case-results.json) passed, and the standard Node suite reported **1,107 passing test entries**. A separate reviewer wrote six fresh briefs, testing 16 expectations. Fourteen matched on the first candidate; focused regressions now cover both mismatches, as well as an email address being mistaken for a feature. This is not a broad accuracy estimate.
-- Chromium at 360 and 1280 px exercised input and generation, exact evidence selection, editable sections and clipboard, manual copy fallback, print-buffer cleanup, reload and the earlier regression scenarios. The source review found no application network calls for pasted text. The Content Security Policy restricts app scripts and styles to same-origin sources and disallows outgoing fetch connections.
+## Team and disclosure
 
-The browser checks cover the app workflow, not every combination, browser or assistive technology. The defensive review is not a penetration test or security certification. AI tools assisted with engineering, tests and documentation; no model runs in the product.
-
-## Exactly three Round 3 improvements
-
-1. **Resolve clarifications interactively.** Record client answers as separate evidence and show the proposed checklist changes for approval.
-2. **Detect cross-clause scope conflicts.** Compare dependencies, quantities and deadlines, then surface both source quotes and pause affected tasks.
-3. **Explain brief readiness.** Show missing owners and acceptance checks per deliverable, and benchmark the results against unseen requests.
+Purushothaman R · Team Lion · VIT Vellore. ChatGPT/Codex assisted with design, code, tests, deployment and report preparation. There is no runtime language model. No external user study or independent security audit has been conducted.

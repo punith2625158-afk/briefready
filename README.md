@@ -1,27 +1,49 @@
-# BriefReady · Team Lion
+# BriefReady
 
-**Turn a vague client message into a brief you can verify.** CodeUnited India 2026 · Round 2.
+**[Try BriefReady](https://briefready-team-lion.fitpeacock64.chatgpt.site/)** · [Build report](docs/BriefReady_Round2.pdf) · [One-minute review](docs/JUDGE_GUIDE.md) · [Test cases](qa/scenarios.json)
 
-[Open the live app](https://briefready-team-lion.fitpeacock64.chatgpt.site/) · [Round 2 report (PDF)](docs/BriefReady_Round2.pdf) · [Judge walkthrough and submission details](docs/JUDGE_GUIDE.md) · [CI runs](https://github.com/punith2625158-afk/briefready/actions)
+Team Lion · CodeUnited India 2026 · Round 2
 
-## See what makes it different
+Freelancers can check a client message before agreeing to a scope of work. BriefReady separates required work from exclusions, unclear phrases and missing decisions. Every quoted finding links back to the exact text in the original message.
 
-1. Click **Try a 30-second example**, or paste: `Add a contact form. Record name. Never collect phone numbers.`
-2. In **Findings**, check that name is required and phone collection is excluded. Click either finding to highlight its exact wording.
-3. Open **Questions**: BriefReady asks where submissions go, not which field to collect. Open **Checklist**, change a line, then **Copy all**. The paste includes the edited draft and unchanged original.
+## Try a tricky request
 
-The app runs without login or an API key. Open `dist/index.html` or serve `dist/` with a static server. Copy your work before refreshing.
+> Build a simple appointment page. Collect name and email. Send reminders, but never send email.
 
-## What ships
+Select **Try a 30-second example** or paste the text and press **Review request**. The first question asks which channel is allowed for reminders. The client asked to collect an address and explicitly ruled out outbound email.
 
-HTML, CSS and plain JavaScript. The browser-side rules classify evidence by source offsets, reconcile recognized field conflicts, distinguish collection from permission to send email, and use confirmed scope to rank clarification questions. Brief, checklist and questions remain editable; findings still quote the original. Copy has a manual fallback, and printing clears its temporary text buffer afterward. The app does not send project text to a server or retain it in browser storage.
+1. Select **Outbound email · Excluded** to highlight the exact phrase.
+2. Click **Hold** beside **Reminders**. The task moves to **Unclear** and leaves the generated checklist. The first question now checks whether reminders belong in scope. **Resume** reverses the decision.
+3. Edit **Brief**, **Checklist** or **Questions**. Changes persist while you switch sections. Copy one section, the top five questions when there are more than five, or the whole review. Print and plain-text export include the unchanged request.
 
-The classifier uses a limited set of English patterns. It can miss unusual wording, implicit requirements and complex conflicts. Human review remains necessary. No runtime language model, independent penetration-test certification, or broad accuracy estimate is claimed. AI tools assisted with implementation, testing and documentation.
+## Run the project
 
-## Reproduce the checks
+Open `dist/index.html` in a browser or serve the folder locally.
 
 ```sh
-node --test tests.cjs audit-regressions.cjs benchmark.cjs generated-audit.cjs decision-regressions.cjs contact-field-regressions.cjs
+python -m http.server 8080 --directory dist
+```
+
+Visit [localhost:8080](http://localhost:8080). No account, runtime packages, backend, API key or build step is needed. The five application files under `dist/` can be published together on a static host.
+
+## How a finding becomes a task
+
+| File | Responsibility |
+|---|---|
+| [review.js](dist/review.js) | Separate clauses, mask URLs and email addresses during matching, verify quotes against UTF-16 offsets, check polarity and uncertainty, and rank open decisions. |
+| [drafts.js](dist/drafts.js) | Build a brief, task list, questions and export text from the same records. Mark manual edits separately. |
+| [app.js](dist/app.js) | Coordinate evidence selection, holds, draft state, clipboard fallback, text download and print. |
+| [index.html](dist/index.html) and [app.css](dist/app.css) | Provide labeled controls, keyboard navigation, mobile layout and print styling. |
+
+Only required items become generated checkboxes. Confirmed exclusions, responsibilities and constraints are separate. A held item keeps its quote and is temporarily removed from active work. Holds operate on a category or individual contact field. They rebuild all three drafts, with a confirmation before discarding manual edits. Free-text edits affect just one draft. The original message and findings stay unchanged. Edited exports include a verification label.
+
+## Reproduce the tests
+
+Use Node.js 20 or later. The Python browser suite needs the packages listed in [requirements-test.txt](requirements-test.txt).
+
+```sh
+node --test tests.cjs audit-regressions.cjs benchmark.cjs generated-audit.cjs decision-regressions.cjs contact-field-regressions.cjs handoff-regressions.cjs
+node scenario-audit.cjs
 node expanded-audit.cjs
 node million-audit.cjs
 python -m pip install -r requirements-test.txt
@@ -29,4 +51,12 @@ python -m playwright install chromium
 python audit-browser.py
 ```
 
-The million-run suite is 50 synthetic scenarios expanded with text-format variants. It is not a million independently authored cases or a security test. See the [judge guide](docs/JUDGE_GUIDE.md) for measured results and scope.
+[Results and test definitions](qa/README.md) include all failures from the baseline, the release comparison and the difference between a test entry and an independently authored request. The browser script starts its own temporary local server.
+
+## Data, limitations and attribution
+
+The app processes English text in memory. It has no analytics, model calls, request database or account. Keep confidential information out of inputs. Copies, downloads and printouts can contain the original message. Save work before refreshing. Request size is limited to 8,000 UTF-16 units. Very dense input is rejected before a partial checklist can be issued.
+
+English rules can miss paraphrases, complex conditions and implicit roles. Always review the scope with the client. The test fixtures are synthetic. There is no independent certification or external user study.
+
+Purushothaman R is the Team Lion participant. ChatGPT/Codex assisted with planning, implementation, test design and execution, deployment and documentation. Node.js and Python Playwright are development tools. No third-party model, dataset or UI framework is used at runtime. See the [judge guide](docs/JUDGE_GUIDE.md) for plan changes and the three Round 3 commitments.
