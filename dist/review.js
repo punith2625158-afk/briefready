@@ -239,6 +239,9 @@ function review(source,held=new Set()) {
     if(id==='Design'&&datasets.test(words)&&/^spreadsheet/i.test(hit[0]))continue
     if(id==='Store'&&/^store$/i.test(hit[0])&&/\bstore (?:the |all )?(?:data|personal|submissions|email|responses|files)\b/i.test(words))continue
     if(id==='Timing'&&/[$₹£€]\s*$/.test(words.slice(0,hit.index)))continue
+    if(id==='App'&&/^(?:portal|app|platform|system)$/i.test(hit[0])&&
+      /\b(?:on|in|through|via)\s+(?:the|this|our|your)\s*$/i.test(words.slice(0,hit.index))&&
+      /^(?:please\s+)?(?:do not|don't|don’t|never)\s+(?:take|accept|process|enable|offer|support|allow)\s+[^.;]{0,70}\b(?:payments?|checkout)\b/i.test(words))continue
     let kind=kindFor(id,hit,words,owner)
     if(kind==='Context'){add('Existing work','Constraint',s,at);continue}
     if(owner&&!constraintIds.has(id)&&kind==='Constraint')continue
