@@ -162,6 +162,19 @@ function renderFirstAction(root){
   if(start>=0)out.setSelectionRange(start,start+ask.q.length)
  }
 }
+ if(report.dependencies?.length){
+  const graph=el('aside','',strip,'dependency-graph')
+  graph.setAttribute('aria-label','Blocked dependency graph')
+  el('b','Blocked dependency graph',graph)
+  el('p','Confirmed work is separated from work that depends on unresolved approval.',graph,'tip')
+  for(const d of report.dependencies){
+   const row=el('div','',graph,'dependency-row')
+   el('strong',d.task,row)
+   el('span','BLOCKED',row,'dependency-state')
+   el('span','→',row,'dependency-arrow')
+   el('span',d.prerequisite,row,'dependency-evidence')
+  }
+ }
  const proof=el('aside','',strip,'judge-proof')
  proof.setAttribute('aria-label','Scope safety summary')
  const excluded=facts.filter(f=>f.kind==='Excluded').length

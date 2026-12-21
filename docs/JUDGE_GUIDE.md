@@ -40,6 +40,10 @@ The checklist includes the quote request page, the installer approval appears as
 
 [Release evidence and requirement checklist](../qa/ROUND2_EVIDENCE.md).
 
+## Judge test: cross-clause dependency reasoning
+
+Paste **Build a website. Add checkout. Checkout only after legal approval.** The website stays confirmed, but checkout is removed from executable scope. BriefReady displays a **Blocked dependency graph** linking Payments to the exact approval clause, asks who must approve it, and exports the prerequisite with its source position. This is deliberately different from merely summarizing each sentence independently.
+
 ## Try conflicting launch dates
 
 Paste **Build a website. Launch date must be May 6. Launch date must be May 23.** Start here asks which launch date applies and links both claims to their exact wording. The website remains confirmed; the date does not. A separate delivery deadline is not treated as a conflicting launch date.

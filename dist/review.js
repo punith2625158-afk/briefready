@@ -378,6 +378,23 @@ function review(source,held=new Set()) {
    ask(key,'The request conflicts on '+(field||id.toLowerCase())+'. '+(field?'Which fields should be collected?':'Which version applies?'),10,'The original wording supports incompatible interpretations.')
   }
  }
+ // Evidence-backed cross-clause dependency graph. A separately requested task
+ // cannot remain confirmed when another clause explicitly gates that same task.
+ const dependencyFacts=[]
+ const dependencyPattern=/^(?:please\s+)?(.+?)\s+(?:only after|not until|subject to|conditional on|depends on)\s+(.+)$/i
+ for(const c of decisions){
+  const m=dependencyPattern.exec(c.words)
+  if(!m||!/(?:approval|approves?|sign[ -]?off|confirmation|confirms?|permission|consent)/i.test(m[2]))continue
+  for(const [id,re] of terms){
+   if(constraintIds.has(id)||!re.test(m[1]))continue
+   const affected=facts.filter(f=>f.id===id&&f.kind==='Required')
+   if(!affected.length)continue
+   affected.forEach(f=>{f.kind='Unclear';f.dependency=true})
+   const dep=facts.find(f=>f.id==='Approval dependency'&&f.quote===c.s)
+   if(dep&&!dependencyFacts.some(d=>d.task===id&&d.prerequisite===dep.quote))dependencyFacts.push({task:id,prerequisite:dep.quote,at:dep.at})
+   ask(id,'Who must approve '+id.toLowerCase()+' before it becomes committed scope?',10,'A separate clause makes this task conditional on approval.')
+  }
+ }
  const choices=[...new Set(facts.filter(f=>f.kind==='Required').map(findingKey))]
  for(const f of facts)if(f.kind==='Required'&&held.has(findingKey(f))){f.held=true;f.kind='Unclear'}
  const tasks=[...new Set(facts.filter(f=>f.kind==='Required').map(f=>f.id))]
@@ -461,6 +478,6 @@ function review(source,held=new Set()) {
   return {limited:true,facts:[],gaps:['Verify source evidence'],tasks:[],questions:[],choices:[]}
  }
  const requestAction=facts.filter(f=>f.id==='Website'&&f.kind==='Required').map(f=>source.slice(Math.max(0,f.at-80),f.at+f.quote.length).split(/[.?!;\n]/).pop()).join('\n').match(/\b(redesign|revamp|rebuild)\s+(?:(?:a|an|the|my|our|existing|current|wordpress)\s+){0,4}(?:website|site)\b/i)?.[1]
- return {facts,gaps,tasks,choices,requestAction:requestAction?requestAction[0].toUpperCase()+requestAction.slice(1).toLowerCase():'',questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].sort((a,b)=>b.w-a.w)}
+ return {facts,gaps,tasks,choices,dependencies:dependencyFacts,requestAction:requestAction?requestAction[0].toUpperCase()+requestAction.slice(1).toLowerCase():'',questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].sort((a,b)=>b.w-a.w)}
 }
 if(typeof module!=='undefined')module.exports=review

@@ -73,3 +73,22 @@ test('Approval prerequisite export includes exact evidence and source position',
 test('Plain text checklist additions cannot appear as confirmed scope',()=>{
  const d=require('./dist/drafts');assert.match(d.section(2,'[ ] Build website\nAdd payments','[ ] Build website'),/To be confirmed · Add payments/);
 });
+
+
+test('cross-clause approval dependency blocks a separately requested task',()=>{
+ const source='Build a website. Add checkout. Checkout only after legal approval.'
+ const r=review(source)
+ assert(!r.tasks.includes('Payments'),JSON.stringify(r))
+ assert(r.facts.some(f=>f.id==='Payments'&&f.kind==='Unclear'&&f.dependency),JSON.stringify(r))
+ assert(r.dependencies.some(d=>d.task==='Payments'&&d.prerequisite==='Checkout only after legal approval'),JSON.stringify(r))
+ assert(r.questions.some(q=>q.id==='Payments'&&/Who must approve payments/i.test(q.q)),JSON.stringify(r))
+})
+test('dependency blocks only the referenced task',()=>{
+ const r=review('Build a website. Add checkout. Checkout only after legal approval.')
+ assert(r.tasks.includes('Website'));assert(!r.tasks.includes('Payments'))
+})
+test('dependency evidence is exported in the brief',()=>{
+ const source='Build a website. Add checkout. Checkout only after legal approval.'
+ const r=review(source),brief=require('./dist/drafts').make(r)[1]
+ assert.match(brief,/Blocked task: Payments/);assert.match(brief,/Checkout only after legal approval/)
+})

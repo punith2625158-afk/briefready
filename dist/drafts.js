@@ -43,7 +43,10 @@ const Drafts = (() => {
    '- Critical decisions: '+blockers.length+'; total open questions: '+r.questions.length,
    ...blockers.map(q=>'- Resolve '+q.id+': '+q.q)
   ])
-  const dependencies=block('Execution prerequisites',ofKind('Constraint').filter(f=>f.id==='Approval dependency').map(f=>'- Approval prerequisite — “'+f.quote+'” (source character '+(f.at+1)+'); resolve approval authority before the conditional action.'))
+  const dependencies=block('Execution prerequisites',[
+   ...ofKind('Constraint').filter(f=>f.id==='Approval dependency').map(f=>'- Approval prerequisite — “'+f.quote+'” (source character '+(f.at+1)+'); resolve approval authority before the conditional action.'),
+   ...(r.dependencies||[]).map(d=>'- Blocked task: '+d.task+' — depends on “'+d.prerequisite+'” (source character '+(d.at+1)+').')
+  ])
   const brief=combine([
    block('Confirmed requirements',scope.length?scope.map(s=>'- '+s):['No agreed builder tasks identified.']),
    readiness,dependencies,constraints,owners,exclusions,unclear,missing
