@@ -39,3 +39,9 @@ test('A form routing email address is not a feature mention',()=>{
  assert(!r.facts.some(f=>f.id==='Booking'));
  assert(!r.gaps.includes('Form routing'));
 });
+
+check('Sensitive card collection is explicitly excluded', 'Collect name. No card number.', [['name','Required'],['card number','Excluded']]);
+test('Written zero page count requires clarification',()=>{
+ const r=review('Build a website with zero pages.');
+ assert(r.facts.some(f=>f.id==='Pages'&&f.kind==='Unclear'));
+});
