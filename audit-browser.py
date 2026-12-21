@@ -189,5 +189,21 @@ with sync_playwright() as w:
   hold.click()
   expect(p.get_by_role('button',name='Resume Website',exact=True)).to_be_visible()
   assert not errors,errors
+  p.reload()
+  p.locator('#raw').fill('Build a website. Launch date must be May 6. Launch date must be May 23.')
+  p.locator('#run').click()
+  strip=p.get_by_role('region',name='Start here')
+  expect(strip).to_contain_text('Which launch date applies?')
+  expect(strip.get_by_role('button',name='Show source: Website',exact=True)).to_be_visible()
+  for q in ('Launch date must be May 6','Launch date must be May 23'):
+   strip.get_by_role('button',name='Show source: '+q,exact=True).click()
+   assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')==q
+  p.reload()
+  p.locator('#raw').fill('Build a website. The compliance lead needs to approve the form before launch.')
+  p.locator('#run').click()
+  expect(p.get_by_role('button',name='Approval · Constraint',exact=False)).to_be_visible()
+  p.get_by_role('radio',name='Checklist',exact=True).click()
+  scoped=p.locator('#out').input_value().lower()
+  assert '[ ] build the website' in scoped and not any('form' in line for line in scoped.splitlines() if line.startswith('[ ]'))
   con.close()
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')

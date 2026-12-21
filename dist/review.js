@@ -4,6 +4,26 @@
 const MONTH = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)'
 const DAY = '\\d{1,2}(?:st|nd|rd|th)?'
 const calendar = new RegExp('\\b(?:'+DAY+'\\s+(?:of\\s+)?'+MONTH+'|'+MONTH+'\\s+'+DAY+')(?:,?\\s+\\d{4})?\\b','i')
+const launchLabel=/^(?:(?:the|our) )?launch date (?:must be|shall be|is set for|will be|is)\s+(.+)$/i
+const launchMonths=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec']
+function launchDateKey(clause){
+ const token=launchLabel.exec(clause)?.[1].trim()
+ if(!token)return null
+ const iso=/^([1-9]\d{3})-(\d{2})-(\d{2})$/.exec(token)
+ let year,month,day
+ if(iso){[,year,month,day]=iso.map(Number)}
+ else{
+  const parsed=calendar.exec(token)
+  if(!parsed||parsed[0]!==token)return null
+  const monthText=token.match(new RegExp(MONTH,'i'))?.[0].slice(0,3).toLowerCase()
+  month=launchMonths.indexOf(monthText)+1
+  ;[day,year]=token.match(/\d+/g).map(Number)
+ }
+ const date=new Date(Date.UTC(year||2000,month-1,day))
+ if(!month||date.getUTCMonth()!==month-1||date.getUTCDate()!==day)return null
+ return {year:year||null,month,day}
+}
+const namedLaunchApproval=/^(?:(?:the|our|your)\s+)?(?:[a-z][a-z'-]{0,30}\s+){0,5}(?:lead|owner|manager|director|coordinator|supervisor|reviewer|approver|client|committee|team)\s+needs? to\s+approve\s+[^!?;]+?\s+before\s+(?:the\s+)?(?:launch|release|publication|go-live)$/i
 const numericDate = /\b(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[/.–-]\d{1,2}[/.–-]\d{2,4}|\d{1,2}\/\d{1,2})\b/
 const duration = /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|a|an|\d+)[ -](?:(?:business|working|calendar) )?(?:days?|weeks?|months?|hours?)\b/i
 const pageCount = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|zero|single)[ -]pages?\b/i
@@ -150,6 +170,14 @@ function review(source,held=new Set()) {
    add('Reported feedback','Unclear',s,at)
    continue
   }
+  if(launchDateKey(words)){
+   add('Launch date','Constraint',s,at)
+   continue
+  }
+  if(namedLaunchApproval.test(words)&&!negative.test(words)&&!uncertainWords.test(words)){
+   add('Approval','Constraint',s,at)
+   continue
+  }
   // Explicit prerequisites are constraints, not permission to execute immediately.
   if(/\b(?:only after|not until|conditional on|subject to|depends on)\b/i.test(words)&&/\b(?:approval|approves?|sign[ -]?off|confirmation|confirms?|permission|consent)\b/i.test(words)){
    add('Approval dependency','Constraint',s,at)
@@ -253,6 +281,19 @@ function review(source,held=new Set()) {
    ask('Budget','The stated budget amounts differ. Which total budget applies?',10,'Multiple amounts in the same currency need reconciliation.')
   }
  }
+ // Compare only equivalent launch milestones with comparable dates.
+ const launches=facts.filter(f=>f.id==='Launch date'&&f.kind==='Constraint')
+ const contradictoryLaunches=launches.filter(f=>{
+  const a=launchDateKey(f.quote)
+  return launches.some(g=>{
+   const b=launchDateKey(g.quote)
+   return a&&b&&(a.month!==b.month||a.day!==b.day||a.year!==null&&b.year!==null&&a.year!==b.year)
+  })
+ })
+ if(contradictoryLaunches.length){
+  contradictoryLaunches.forEach(f=>{f.kind='Unclear';f.conflict=true})
+  ask('Launch date','The stated launch dates differ. Which launch date applies?',11,'Multiple explicit dates refer to the same launch milestone.')
+ }
  // Reconcile explicit final deadlines, not distinct launch or review milestones.
  const deadlines=facts.filter(f=>f.id==='Timing'&&f.kind==='Constraint'&&/\b(?:final deadline|deadline|final delivery|deliver by|due by|due)\b/i.test(f.quote)&&!/\b(?:phase|draft|review|milestone|deposit|payment|invoice|or|between|before|after)\b/i.test(f.quote))
  const deadlineKey=f=>{
@@ -310,7 +351,7 @@ function review(source,held=new Set()) {
  }
  const scope=facts.filter(f=>f.kind==='Required'||f.kind==='Constraint').map(f=>f.quote).join(' ')
  if(!tasks.length&&!held.size&&!conflictChannel)missing('Deliverable','What should be delivered, and who will use it?',9,'The request has no clear builder task yet.')
- if(!facts.some(f=>f.id==='Timing'&&f.kind!=='Excluded'))missing('Deadline','What is the target delivery date?',6,'The delivery date affects the work schedule.')
+ if(!facts.some(f=>['Timing','Launch date'].includes(f.id)&&f.kind!=='Excluded'))missing('Deadline','What is the target delivery date?',6,'The delivery date affects the work schedule.')
  else if(present('Timing','Unclear')&&!questions.has('Timing'))ask('Timing','What exact delivery date should we plan for?',8,'The timing needs a calendar date or clarification.')
  const pages=facts.find(f=>f.id==='Pages'&&f.kind==='Constraint')
  // Page count and visitor actions are independent decisions. Exclusions are not features.
