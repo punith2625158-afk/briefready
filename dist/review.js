@@ -100,7 +100,9 @@ function *clauses(source) {
 function kindFor(id,hit,words,owner){
  const before=words.slice(0,hit.index),after=words.slice(hit.index+hit[0].length)
  const left=before.split(/\b(?:then|also|plus|and (?:add|build|include|create|enable))\b/i).pop()
- const neg=negative.test(left)||postNegative.test(after)
+ // Prohibiting removal preserves a feature; it does not request its exclusion.
+ const preserve=/\b(?:do not|don't|don’t|never|must not)\s+(?:disable|remove|delete|turn off|deactivate|drop)\s+(?:(?:the|a|an|existing)\s+)*$/i.test(left)
+ const neg=(!preserve&&negative.test(left))||postNegative.test(after)
  const possibly=uncertainWords.test(left)||/^\s*(?:(?:are|is|will be)\s+)?(?:if|unless|optional|later|depending|would be nice|might|may|nice to have|only if|in phase (?:2|two))\b/i.test(after)
  const removal=/\b(?:should|must|will|needs? to)\s+be\s+(?:removed|retired|decommissioned)\b/i.exec(words)
  const alternative=/\b(?:either|or)\b/i.test(words)&&!negative.test(words)&&!/\b(?:with|including|featuring)\b.+\bor\b/i.test(after)
