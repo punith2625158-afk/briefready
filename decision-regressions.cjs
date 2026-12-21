@@ -12,3 +12,12 @@ const fixtures=[
  ['An existing metric without an authorized source prompts only for the source','Build a dashboard for revenue. Do not use CSV.',r=>r.questions.some(q=>/which data sources/i.test(q.q))],
 ]
 for(const [name,input,check] of fixtures)test(name,()=>{const r=review(input);assert.ok(check(r),JSON.stringify(r));for(const f of r.facts)assert.equal(input.slice(f.at,f.at+f.quote.length),f.quote)})
+
+;require('node:test')('Different explicit budgets require reconciliation',()=>{
+ const r=require('./dist/review')('Build a website. Budget ₹50,000. Maximum budget ₹30,000.');
+ require('node:assert/strict').ok(r.questions.some(q=>q.id==='Budget'&&/differ/.test(q.q)));
+});
+;require('node:test')('Equivalent budget amounts do not conflict',()=>{
+ const r=require('./dist/review')('Build a website. Budget ₹50k. Budget INR 50000.');
+ require('node:assert/strict').ok(!r.questions.some(q=>q.id==='Budget'&&/differ/.test(q.q)));
+});
