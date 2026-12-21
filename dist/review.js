@@ -438,7 +438,10 @@ function review(source,held=new Set()) {
  if(active('Blog')&&!confirmed(/\b(?:team|staff|admins?|editors?|we) (?:can |will )?publish\b/i))missing('Publishing','Who should be able to publish blog posts?',4,'Publishing permissions determine the editing workflow.')
  if(active('Data migration')&&!confirmed(/\bfrom .{1,50} to .+/i))missing('Migration','Which source and destination systems are involved, and what must be transferred?',7,'Migration depends on source and destination formats.')
  if(active('Data pipeline')&&!confirmed(/\bfrom .{1,50} (?:to|into) .+/i))missing('Pipeline','Which inputs, outputs and refresh schedule should the pipeline support?',7,'Data sources, destination and frequency shape the pipeline.')
- if(['Website','Design','Store','Blog','Menu','Gallery','App'].some(active)&&!/\b(?:REST )?API\b/i.test(scope)&&!facts.some(f=>f.kind==='Owner'&&/\b(?:copy|text|content)\b/i.test(f.quote))){
+ const reportOnly=tasks.length===1&&tasks[0]==='Design'&&facts.filter(f=>f.id==='Design'&&f.kind==='Required').every(f=>/^reports?$/i.test(f.quote))
+ if(reportOnly&&!present('Data source','Constraint'))
+  missing('Report data source','Which data source should the report use?',7,'Confirm the source data before building the report.')
+ if(!reportOnly&&['Website','Design','Store','Blog','Menu','Gallery','App'].some(active)&&!/\b(?:REST )?API\b/i.test(scope)&&!facts.some(f=>f.kind==='Owner'&&/\b(?:copy|text|content)\b/i.test(f.quote))){
   const partial=facts.some(f=>f.kind==='Owner'&&/\b(?:logos?|photos?|images?|assets?|graphics?|videos?)\b/i.test(f.quote))
   missing('Content owner',partial?'Who supplies the remaining content and assets?':'Who will provide the text, images and other content?',5,'Unassigned content can hold up delivery.')
  }

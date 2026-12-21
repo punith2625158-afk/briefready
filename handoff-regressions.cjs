@@ -172,3 +172,18 @@ test('a coordinated cadence cannot be consumed as part of the recipient',()=>{
  assert(f); assert.equal(source.slice(f.at,f.at+f.quote.length),f.quote)
  assert(r.questions.some(q=>q.id==='Report delivery'))
 })
+
+test('report questions ask for missing data but do not repeat known data or ask for website assets',()=>{
+ const excel='Set up a weekly PDF report from our Excel sales sheet. Send it to the finance team every Monday at 9 am. The controller must approve the report before it is sent. Do not upload it to the client portal.'
+ const known=review(excel)
+ assert(known.facts.some(f=>f.id==='Data source'&&f.kind==='Constraint'))
+ assert(known.facts.some(f=>f.id==='Report schedule'&&f.quote==='every Monday at 9 am'))
+ assert(!known.questions.some(q=>['Content owner','Report data source'].includes(q.id)))
+ const unknown=review('Create a weekly PDF report. Send it to finance every Monday at 9 am.')
+ assert(unknown.questions.some(q=>q.id==='Report data source'&&q.q==='Which data source should the report use?'))
+ assert(!unknown.questions.some(q=>q.id==='Content owner'))
+})
+test('website and mixed report/visual design still ask who provides content',()=>{
+ for(const q of ['Build a website.','Build a website. Generate a PDF report from our Excel sales sheet.','Generate a PDF report from our Excel sales sheet. Design a brochure.'])
+  assert(review(q).questions.some(q=>q.id==='Content owner'))
+})
