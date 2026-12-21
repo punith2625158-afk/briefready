@@ -42,7 +42,7 @@ Only required items become generated checkboxes. Confirmed exclusions, responsib
 Use Node.js 20 or later. The Python browser suite needs the packages listed in [requirements-test.txt](requirements-test.txt).
 
 ```sh
-node --test tests.cjs audit-regressions.cjs benchmark.cjs generated-audit.cjs decision-regressions.cjs contact-field-regressions.cjs handoff-regressions.cjs
+node --test security-regressions.cjs tests.cjs audit-regressions.cjs benchmark.cjs generated-audit.cjs decision-regressions.cjs contact-field-regressions.cjs handoff-regressions.cjs
 node scenario-audit.cjs
 node expanded-audit.cjs
 node million-audit.cjs
@@ -54,6 +54,42 @@ python audit-browser.py
 [Results and test definitions](qa/README.md) include all failures from the baseline, the release comparison and the difference between a test entry and an independently authored request. The browser script starts its own temporary local server.
 
 [Round 2 requirements, benchmark and review findings](qa/ROUND2_EVIDENCE.md)
+
+## Architecture and safety invariants
+
+```text
+Client request -> clause analysis -> evidence-backed findings
+                                  -> conflicts and open decisions
+                                  -> required-only tasks
+                                  -> editable brief / checklist / questions
+```
+
+The original request is the source of truth. Evidence offsets must reproduce the exact quoted substring. Unclear or excluded requirements must not silently become tasks. Approval-dependent features remain unclear until the client resolves the prerequisite. Oversized or excessively dense requests fail closed. Suspicious markup, instruction overrides and selected invisible control characters are quarantined for review; legitimate multilingual input may also trigger this safeguard.
+
+## Release verification
+
+| Check | Evidence |
+|---|---|
+| Full repository validation | [GitHub Actions](https://github.com/punith2625158-afk/briefready/actions) |
+| Security and deterministic stress tests | [security-regressions.cjs](security-regressions.cjs) |
+| Production browser smoke | [Successful live run](https://github.com/punith2625158-afk/briefready/actions/runs/50810153659) |
+| Deployment integrity and HTTP headers | [Release gate](.github/workflows/live-verification.yml) |
+
+The seeded stress test covers 5,000 generated mixed requests, each evaluated twice for deterministic output, exact evidence, task uniqueness and other structural invariants. It is not a measure of human-rated semantic accuracy.
+
+Production browser checks cover 320, 360 and 1280 pixel viewports. Automated keyboard checks do not establish WCAG conformance or replace manual screen-reader testing.
+
+**Known release limitations (21 December 2026):** the live JavaScript and CSS matched the repository, but HTML differed and five expected HTTP security headers were missing. The existing host must be configured to supply those headers. The repository includes a Vercel configuration for compatible hosting, but that configuration does not control the existing host. Do not treat a passing browser smoke test as proof of full production security.
+
+## Troubleshooting
+
+| Symptom | Action |
+|---|---|
+| Blank or unresponsive page | Serve the complete dist directory; inspect browser console and asset requests. |
+| Request rejected | Reduce length or split dense requests into smaller, coherent scopes. |
+| Feature absent from checklist | Inspect exclusions, unclear findings and held items before editing manually. |
+| Clipboard unavailable | Use text download or select and copy the draft manually. |
+| Live release gate fails | Inspect asset differences and HTTP headers in the workflow logs; correct the hosting configuration before declaring the release verified. |
 
 ## Data, limitations and attribution
 
