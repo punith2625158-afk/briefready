@@ -44,9 +44,11 @@ const windowRule = /\b(?:book\w*|slots?|available|appointments?|hours)\b/i
 const hours = /\b\d{1,2}(?::\d{2})?\s*(?:am|pm)?\s*(?:to|[–-])\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)\b/i
 const approves = /\b(?:receptionist|front[ -]desk|staff|admin|system|team|we)\s+(?:will\s+)?confirms?\b[^.!?]*\b(?:bookings?|appointments?)\b/i
 // A named, explicitly commissioned page is a task even outside the fixed vocabulary.
-const namedPage = /^(?:please\s+)?(?:build|create|add|design|make)\s+(?:an? |the )?((?:[a-z][a-z'-]{0,28}\s+){1,7}page)\b/i
+const namedPage = /^(?:please\s+)?(?:build|create|add|design|make|we need|we require)\s+(?:an? |the )?((?:[a-z][a-z'-]{0,28}\s+){1,7}page)\b/i
+const requiredNamedPage = /^(?:an? |the )((?:[a-z][a-z'-]{0,28}\s+){1,7}page)\s+(?:is\s+(?:not\s+)?required|must\s+(?:not\s+)?be\s+(?:built|added|created|included))\b/i
 const knownPage = /\b(?:landing|home|booking|appointment|reservation|blog) page\b|^home\s?page$/i
 const humanApproval = /(?:^|,\s+)(?:(?:the|our|your)\s+)?(?:[a-z][a-z'-]{0,30}\s+){1,7}(?:must|shall|is required to)\s+(?:approve\s+\S|sign\s+off\b)/i
+const passiveApproval = /(?:^|,\s+)(?:the|a|an|our|your)\s+(?:[a-z][a-z'-]{0,30}\s+){1,7}(?:must|shall|is required to)\s+be\s+approved\s+by\s+(?:the |our |your )?(?:[a-z][a-z'-]{0,30}\s+){0,4}(?:client|owner|lead|coordinator|manager|director|installer|curator|team|committee|reviewer|editor|supervisor|board|principal|administrator|admin)\b/i
 const datasets = /\b(?:(?:from|using|import|source(?: data)?(?: is)?|use|via)\s+(?:(?:our|the|a|an|existing|uploaded|daily|company|sales|Google)\s+){0,3}(?:csv|excel|database|api|sheets|spreadsheet|files?|mysql|postgresql)|(?:csv|excel|database|spreadsheet|api)\s+(?:is|as)\s+the\s+(?:data\s+)?source)\b/i
 const metrics = /\b(?:revenue|sales|profit|conversion|traffic|orders|expenses|inventory|signups|churn|retention|visitors)\b/i
 const criteria = /\b(?:acceptance criteria|done when|approved when|complete when|approve (?:it |delivery )?(?:if|when)|sign off (?:if|when))\b/i
@@ -151,8 +153,8 @@ function review(source,held=new Set()) {
   if(owner)add('Responsibility',role==='Required'?'Owner':'Unclear',s,at)
   if(routeHere)context('Form destination')
   if(approves.test(words))context('Booking approval')
-  else if(humanApproval.test(words))context('Approval')
-  const page=namedPage.exec(words)
+  else if(humanApproval.test(words)||passiveApproval.test(words))context('Approval')
+  const page=namedPage.exec(words)||requiredNamedPage.exec(words)
   const custom=page&&!knownPage.test(page[1])&&!pageCount.test(page[1])
   const pageStart=custom?page[0].lastIndexOf(page[1]):-1
   const pageEnd=custom?pageStart+page[1].length:-1

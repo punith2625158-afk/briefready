@@ -121,5 +121,12 @@ with sync_playwright() as w:
   copied=p.evaluate('navigator.clipboard.readText()')
   assert brief in copied and '[ ] Finalize pricing with client' in copied
   assert not errors,errors
+  p.reload()
+  p.locator('#raw').fill('A migration status page is required. The draft must be approved by the release coordinator before publication.')
+  p.locator('#run').click()
+  expect(p.get_by_role('button',name='Approval · Constraint',exact=False)).to_be_visible()
+  p.get_by_role('button',name='Checklist',exact=True).click()
+  assert '[ ] Build migration status page' in p.locator('#out').input_value()
+  assert not errors,errors
   con.close()
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')

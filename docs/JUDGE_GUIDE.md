@@ -28,7 +28,7 @@ Two active tasks remain. The client owns the logo, payments are excluded and the
 
 > Build a quote request page for solar installation. The installer must approve quotes before they reach the customer. Do not accept payments.
 
-The checklist includes the quote request page, the installer approval appears as a sourced constraint, and payments remain excluded. The rules recognize explicit named-page requests and approval statements, but complex paraphrases still need a human review.
+The checklist includes the quote request page, the installer approval appears as a sourced constraint, and payments remain excluded. The rules recognize explicit named-page requests in command or “is required” form, and active or passive approval statements, but complex paraphrases still need a human review.
 
 ## What changed from Round 1
 

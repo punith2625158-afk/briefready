@@ -31,3 +31,21 @@ test('conditional or alternative page is not confirmed',()=>{
 test('do not duplicate established page categories',()=>{
  for(const source of ['Build a landing page.','Build a booking page.','Add a blog page.'])assert.ok(!review(source).tasks.includes('Custom page'))
 })
+test('a required page and passive approval still have exact source evidence',()=>{
+ check('A migration status page is required. The draft must be approved by the release coordinator before publication.','migration status page','The draft must be approved by the release coordinator before publication')
+})
+test('we need a named page without commissioning a new site',()=>{
+ const s='We need a volunteer eligibility page on our existing site.'
+ const r=review(s)
+ assert.ok(r.facts.some(f=>f.id==='Custom page'&&f.kind==='Required'&&f.quote==='volunteer eligibility page'))
+ assert.ok(!r.tasks.includes('Website'))
+})
+test('negative and conditional passive statements never become confirmed',()=>{
+ for(const s of ['A migration status page is not required.','A migration status page is required if we get budget.','The page may be approved by the curator.','The draft must not be approved by the coordinator.']){
+  const r=review(s)
+  assert.ok(!r.facts.some(f=>f.id==='Custom page'&&f.kind==='Required'||f.id==='Approval'&&f.kind==='Constraint'))
+ }
+})
+test('a by-date is not treated as a named approver',()=>{
+ assert.ok(!review('The draft must be approved by Friday.').facts.some(f=>f.id==='Approval'&&f.kind==='Constraint'))
+})
