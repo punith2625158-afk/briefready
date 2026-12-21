@@ -125,8 +125,6 @@ function kindFor(id,hit,words,owner){
 function findingKey(f) {return f.id+(f.field?' · '+f.field:'')}
 
 function review(source,held=new Set()) {
- // Enforce the same resource boundary for direct engine callers as the UI.
- if(typeof source!=='string'||source.length>8000)return {limited:true,facts:[],gaps:['Shorter request'],tasks:[],questions:[],choices:[]}
  if(typeof source!=='string'||source.length>8000)throw new RangeError('Enter a request of at most 8,000 characters.')
  const facts=[],gaps=[],questions=new Map(),seen=new Set(),decisions=[]
  const ask=(id,q,w=4,reason='')=>questions.set(id,{id,q,w,reason})
