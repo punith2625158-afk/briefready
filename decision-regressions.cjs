@@ -30,3 +30,9 @@ test('Equivalent calendar dates do not conflict',()=>{
  const r=review('Build a website. Deadline 10 January 2027. Final deadline January 10 2027.');
  assert.ok(!r.questions.some(q=>q.id==='Timing'&&/deadlines differ/.test(q.q)));
 });
+
+test('Prohibiting login removal preserves login',()=>{
+ const r=review('Build a website. Do not disable login.');
+ assert.ok(r.facts.some(f=>f.id==='Login'&&f.kind==='Required'));
+ assert.ok(!r.facts.some(f=>f.id==='Login'&&f.kind==='Excluded'));
+});
