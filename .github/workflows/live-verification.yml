@@ -28,6 +28,9 @@ jobs:
                 echo "$file matches"
               else
                 echo "::error::$file differs from repository"
+                if [ "$file" = index.html ]; then
+                  diff -u "dist/$file" "$tmp/$file" | cut -c1-300 | head -n 100 || true
+                fi
                 mismatch=1
               fi
             else
@@ -38,7 +41,8 @@ jobs:
           curl --fail --silent --show-error --max-time 20 -D "$tmp/headers" -o /dev/null "$base/"
           for header in content-security-policy x-content-type-options x-frame-options referrer-policy permissions-policy; do
             if ! grep -qi "^$header:" "$tmp/headers"; then
-              echo "::warning::Missing $header"
+              echo "::error::Missing $header"
+              mismatch=1
             fi
           done
           exit "$mismatch"
