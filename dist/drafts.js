@@ -11,7 +11,7 @@ const Drafts = (() => {
   const ofKind=kind=>r.facts.filter(f=>f.kind===kind)
   const required=ofKind('Required')
   const open=ofKind('Unclear')
-  const verbs={Website:'Build',App:'Build',Dashboard:'Create',Booking:'Implement',Store:'Set up',Design:'Design',Documentation:'Prepare',Menu:'Include',Gallery:'Include',Blog:'Add',Login:'Implement',Payments:'Support',Chat:'Add',Export:'Support',Filters:'Include',Search:'Add',Map:'Include',Profile:'Include',Notifications:'Set up',Reviews:'Display','Data migration':'Deliver','Data pipeline':'Build','Contact form':'Implement'}
+  const verbs={'Custom page':'Build',Website:'Build',App:'Build',Dashboard:'Create',Booking:'Implement',Store:'Set up',Design:'Design',Documentation:'Prepare',Menu:'Include',Gallery:'Include',Blog:'Add',Login:'Implement',Payments:'Support',Chat:'Add',Export:'Support',Filters:'Include',Search:'Add',Map:'Include',Profile:'Include',Notifications:'Set up',Reviews:'Display','Data migration':'Deliver','Data pipeline':'Build','Contact form':'Implement'}
   const scope=r.tasks.map(id=>{
    const values=unique(required.filter(f=>f.id===id).map(f=>f.field||f.quote))
    const count=id==='Website'&&ofKind('Constraint').find(f=>f.id==='Pages')

@@ -18,7 +18,7 @@ jobs:
           node-version: '22'
       - name: Run logic tests
         run: |
-          node --test tests.cjs audit-regressions.cjs benchmark.cjs generated-audit.cjs decision-regressions.cjs contact-field-regressions.cjs
+          node --test tests.cjs audit-regressions.cjs benchmark.cjs generated-audit.cjs decision-regressions.cjs contact-field-regressions.cjs named-page-regressions.cjs
           node expanded-audit.cjs
       - uses: actions/setup-python@v5
         with:

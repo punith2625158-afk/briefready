@@ -43,6 +43,10 @@ const route = /\b(?:(?:send|forward|route|deliver|email)\s+(?:all\s+)?(?:form\s+
 const windowRule = /\b(?:book\w*|slots?|available|appointments?|hours)\b/i
 const hours = /\b\d{1,2}(?::\d{2})?\s*(?:am|pm)?\s*(?:to|[–-])\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)\b/i
 const approves = /\b(?:receptionist|front[ -]desk|staff|admin|system|team|we)\s+(?:will\s+)?confirms?\b[^.!?]*\b(?:bookings?|appointments?)\b/i
+// A named, explicitly commissioned page is a task even outside the fixed vocabulary.
+const namedPage = /^(?:please\s+)?(?:build|create|add|design|make)\s+(?:an? |the )?((?:[a-z][a-z'-]{0,28}\s+){1,7}page)\b/i
+const knownPage = /\b(?:landing|home|booking|appointment|reservation|blog) page\b|^home\s?page$/i
+const humanApproval = /(?:^|,\s+)(?:(?:the|our|your)\s+)?(?:[a-z][a-z'-]{0,30}\s+){1,7}(?:must|shall|is required to)\s+(?:approve\s+\S|sign\s+off\b)/i
 const datasets = /\b(?:(?:from|using|import|source(?: data)?(?: is)?|use|via)\s+(?:(?:our|the|a|an|existing|uploaded|daily|company|sales|Google)\s+){0,3}(?:csv|excel|database|api|sheets|spreadsheet|files?|mysql|postgresql)|(?:csv|excel|database|spreadsheet|api)\s+(?:is|as)\s+the\s+(?:data\s+)?source)\b/i
 const metrics = /\b(?:revenue|sales|profit|conversion|traffic|orders|expenses|inventory|signups|churn|retention|visitors)\b/i
 const criteria = /\b(?:acceptance criteria|done when|approved when|complete when|approve (?:it |delivery )?(?:if|when)|sign off (?:if|when))\b/i
@@ -147,6 +151,15 @@ function review(source,held=new Set()) {
   if(owner)add('Responsibility',role==='Required'?'Owner':'Unclear',s,at)
   if(routeHere)context('Form destination')
   if(approves.test(words))context('Booking approval')
+  else if(humanApproval.test(words))context('Approval')
+  const page=namedPage.exec(words)
+  const custom=page&&!knownPage.test(page[1])&&!pageCount.test(page[1])
+  const pageStart=custom?page[0].lastIndexOf(page[1]):-1
+  const pageEnd=custom?pageStart+page[1].length:-1
+  if(custom){
+   const label=role==='Required'&&/\b(?:already exists?|is already (?:live|built))\b/i.test(words.slice(pageEnd))?'Unclear':role
+   add('Custom page',label,label==='Required'?s.slice(pageStart,pageEnd):s,at+(label==='Required'?pageStart:0))
+  }
   if(eligible&&!words.endsWith('?')&&/\bvisitors? (?:can|must|should|will|need to|needs to) (?:be able to )?(?:see|view|read|browse|compare|find|learn|check|explore|request|submit|contact|watch|join|apply|register|buy|order|sign|book|reserve|download)\b/i.test(words))context('Visitor goal')
   if(windowRule.test(words)&&hours.test(words))context('Availability')
   if(datasets.test(words))context('Data source')
@@ -173,6 +186,7 @@ function review(source,held=new Set()) {
    if(id==='Booking'&&approves.test(words)&&!/\b(?:add|create|build)\b/i.test(words))continue
    for(const hit of words.matchAll(new RegExp(re.source,'gi'))){
     if(facts.length>=140){limited=true;break}
+    if(custom&&hit.index>=pageStart&&hit.index+hit[0].length<=pageEnd&&!constraintIds.has(id))continue
     if(id==='Store'&&/^e-?commerce$/i.test(hit[0])&&/\bstore\b/i.test(words))continue
     if(id==='App'&&/^system$/i.test(hit[0])&&approves.test(words))continue
     if(id==='App'&&/^api$/i.test(hit[0])&&datasets.test(words))continue

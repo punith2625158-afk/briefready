@@ -106,5 +106,20 @@ with sync_playwright() as w:
   assert '[ ] Contact fields — phone number' not in p.locator('#out').input_value()
   assert p.evaluate('document.documentElement.scrollWidth')==width
   assert not errors,errors
+  p.reload()
+  brief='Build a quote request page for solar installation. The installer must approve quotes before they reach the customer. Do not accept payments.'
+  p.locator('#raw').fill(brief)
+  p.locator('#run').click()
+  p.get_by_role('button',name='Approval · Constraint',exact=False).click()
+  assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')=='The installer must approve quotes before they reach the customer'
+  p.get_by_role('button',name='Checklist',exact=True).click()
+  checklist=p.locator('#out').input_value()
+  assert '[ ] Build quote request page' in checklist and '[ ] Support payments' not in checklist
+  p.locator('#out').fill(checklist+'\n[ ] Finalize pricing with client')
+  p.locator('#all').click()
+  expect(p.locator('#status')).to_contain_text('Copied')
+  copied=p.evaluate('navigator.clipboard.readText()')
+  assert brief in copied and '[ ] Finalize pricing with client' in copied
+  assert not errors,errors
   con.close()
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')

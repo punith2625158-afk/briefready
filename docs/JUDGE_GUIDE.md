@@ -24,6 +24,12 @@ Try **Build a website. Visitors should be able to compare our plans.** The secon
 
 Two active tasks remain. The client owns the logo, payments are excluded and the blog is conditional. The first question asks for an exact date. The next checks whether the blog would count toward the three pages. **Copy top 5** copies a short list while **Copy all** retains every open question.
 
+## Try a brief outside the demo
+
+> Build a quote request page for solar installation. The installer must approve quotes before they reach the customer. Do not accept payments.
+
+The checklist includes the quote request page, the installer approval appears as a sourced constraint, and payments remain excluded. The rules recognize explicit named-page requests and approval statements, but complex paraphrases still need a human review.
+
 ## What changed from Round 1
 
 Round 1 described a possible model-assisted verification step and a deterministic fallback. The deployed product uses the local rules path to keep requests on the device and make results reproducible. HTML, CSS and JavaScript replace the proposed full-stack framework. Questions have fixed priorities, visible reasons and dependency checks. The app has no external inference, account or persistent client history.
