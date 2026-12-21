@@ -303,5 +303,18 @@ with sync_playwright() as w:
   checklist=p.locator('#out').input_value()
   assert not any('checkout' in line.lower() for line in checklist.splitlines() if line.startswith('[ ]'))
   assert not errors,errors
+  p.reload()
+  launch='Final launch is 2027-05-06'
+  copy='Our marketing team will supply required website copy on 2027-05-08'
+  p.locator('#raw').fill(f'Build a website. {launch}. {copy}.')
+  p.locator('#run').click()
+  strip=p.get_by_role('region',name='Start here')
+  expect(strip).to_contain_text('Required content arrives after launch')
+  for quote in (launch,copy):
+   strip.get_by_role('button',name='Show source: '+quote,exact=True).click()
+   assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')==quote
+  p.get_by_role('radio',name='Checklist',exact=True).click()
+  assert '[ ] Build the website' in p.locator('#out').input_value()
+  assert not errors,errors
   con.close()
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')
