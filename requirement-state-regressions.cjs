@@ -52,3 +52,9 @@ test('all established scenarios produce source-grounded lifecycle projections',(
   for(const r of Lifecycle.project(result,source))for(const e of r.evidence)assert.equal(source.slice(e.sourceStart,e.sourceEnd),e.quote)
  }
 })
+test('inline approval prerequisite is BLOCKED in the browser projection',()=>{
+ const source='Build a website. Add checkout pending legal approval.'
+ const row=Lifecycle.project(review(source),source).find(r=>r.label==='Payments')
+ assert.equal(row.state,'BLOCKED')
+ assert.ok(row.blockers.some(b=>b.type==='APPROVAL'))
+})
