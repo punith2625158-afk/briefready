@@ -231,6 +231,21 @@ function review(source,held=new Set()) {
   for(const f of facts)if(f.id==='Reminders'&&f.kind==='Required'&&/\b(?:via|by|over)\s+e-?mail\b/i.test(f.quote))f.kind='Unclear'
   missing('Reminder channel','The request specifies and prohibits email reminders. Which channel is permitted?',11,'One channel is both requested and excluded.')
  }
+ // Compare only explicitly stated total budgets in the same currency.
+ const totalBudgets=facts.filter(f=>f.id==='Budget'&&f.kind==='Constraint'&&/\b(?:total budget|overall budget|maximum budget|budget)\b/i.test(f.quote)&&!/\b(?:per|monthly|annual|phase|deposit|remaining|minimum|range|between|from|or)\b/i.test(f.quote))
+ const budgetValue=f=>{
+  const m=f.quote.match(/(₹|\$|£|€|\bINR|\bUSD|\bRs\.?)\s*(\d[\d,]*(?:\.\d+)?)(k)?/i)
+  if(!m)return null
+  const currency= /^(?:₹|inr|rs\.?)/i.test(m[1])?'INR':/^(?:\$|usd)/i.test(m[1])?'USD':m[1]
+  return {currency,value:Number(m[2].replace(/,/g,''))*(m[3]?1000:1)}
+ }
+ for(const currency of new Set(totalBudgets.map(f=>budgetValue(f)?.currency).filter(Boolean))){
+  const group=totalBudgets.filter(f=>budgetValue(f)?.currency===currency)
+  if(new Set(group.map(f=>budgetValue(f).value)).size>1){
+   group.forEach(f=>{f.kind='Unclear';f.conflict=true})
+   ask('Budget','The stated budget amounts differ. Which total budget applies?',10,'Multiple amounts in the same currency need reconciliation.')
+  }
+ }
  const counts={one:1,single:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10}
  const numberOfPages=f=>{const n=f.quote.match(pageCount)?.[0].split(/[ -]/)[0].toLowerCase();return counts[n]||Number(n)}
  for(const key of new Set(facts.map(findingKey))){
