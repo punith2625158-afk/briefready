@@ -61,3 +61,7 @@ Reviewers scored **v14**, not the patched replay. The strict judge gave 90/100 u
 ## Final application revision — 22 December 2026
 
 The [verified engine](https://github.com/punith2625158-afk/briefready/tree/ee7b4dbe69410b104fbe148003dbdbe2c0690126) passed all four GitHub workflows after the deployment integrity gate was rerun against Version 28. The current submission report and judge guide consolidate these results. See [Scope upgrade](SCOPE_UPGRADE.md) for 1,234 Node test entries, 30/30 targeted cases, 48/48 established cases, 12/12 follow-up cases and 244/244 evidence citations. No population-level accuracy estimate or independent security certification is claimed.
+
+### Final approval-question patch
+
+The merged approval-question improvement was locally replayed with 1,237/1,237 Node test entries and all 90 curated, targeted and follow-up scenarios. All 244 source spans matched. The [engineering reference](../docs/ENGINEERING.md) includes the reproducible performance sample and release procedure.

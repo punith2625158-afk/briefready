@@ -1,10 +1,10 @@
 # BriefReady
 
-**[Try BriefReady](https://briefready-team-lion.fitpeacock64.chatgpt.site/)** · [Submission report](docs/BriefReady_Round2.pdf) · [One-minute review](docs/JUDGE_GUIDE.md) · [Test cases](qa/scenarios.json)
+**[Try BriefReady](https://briefready-team-lion.fitpeacock64.chatgpt.site/)** · [Submission report](docs/BriefReady_Round2.pdf) · [One-minute review](docs/JUDGE_GUIDE.md) · [Test cases](qa/scenarios.json) · [Engineering reference](docs/ENGINEERING.md)
 
 Team Lion · CodeUnited India 2026 · Round 2
 
-**Submission release · 22 December 2026.** The tested application source is pinned at [ee7b4db](https://github.com/punith2625158-afk/briefready/tree/ee7b4dbe69410b104fbe148003dbdbe2c0690126). Start with the [one-minute judge guide](docs/JUDGE_GUIDE.md), which includes a reproducible approval-blocking example and the final evidence links.
+**Submission release · 22 December 2026.** The final application candidate is pinned at [b714c0a](https://github.com/punith2625158-afk/briefready/tree/b714c0a487ca85d2cbc393ff3da5b4d3633d872e). Start with the [one-minute judge guide](docs/JUDGE_GUIDE.md), which includes a reproducible approval-blocking example and the final evidence links.
 
 Freelancers can check a client message before agreeing to a scope of work. BriefReady separates required work from exclusions, unclear phrases and missing decisions. Every quoted finding links back to the exact text in the original message. The result screen also shows a **Scope safety summary**: how many items were excluded, how many still need a decision, and how many findings can be traced to exact source text. It deliberately avoids invented confidence scores.
 
@@ -100,7 +100,7 @@ Production browser checks cover 320, 360 and 1280 pixel viewports. Automated key
 
 ### Verified application release
 
-The engine revision `ee7b4dbe69410b104fbe148003dbdbe2c0690126` passed all four GitHub workflows, including [logic and browser regressions](https://github.com/punith2625158-afk/briefready/actions/runs/50903554673) and [security regressions](https://github.com/punith2625158-afk/briefready/actions/runs/50903554635). Deployment verification matched all six application assets and checked required response security headers after Version 28 was published. The final documentation-only update preserves that application code. A Cloudflare Worker serves these assets and two public downloads; client analysis takes place in the browser.
+The engine revision `ee7b4dbe69410b104fbe148003dbdbe2c0690126` passed all four GitHub workflows, including [logic and browser regressions](https://github.com/punith2625158-afk/briefready/actions/runs/50903554673) and [security regressions](https://github.com/punith2625158-afk/briefready/actions/runs/50903554635). Deployment verification matched all six application assets and checked required response security headers after Version 28 was published. The subsequent approval-question patch consolidates duplicate approval clarifications. Its fresh local replay passed 1,237 Node entries and the same 90 scenario requests; deployment verification should be run against the current source. A Cloudflare Worker serves these assets and two public downloads; client analysis takes place in the browser.
 
 The [scope evaluation](qa/SCOPE_UPGRADE.md) records 1,234 passing Node test entries, 30/30 targeted requests (previously 4/30), 48/48 original scenarios, 12/12 additional follow-up scenarios and 244/244 source spans. These synthetic cases overlap and do not estimate population-level accuracy.
 

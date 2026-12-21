@@ -1,0 +1,10 @@
+{
+  "node": "v24.24.0",
+  "platform": "linux",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "inputs": 90,
+  "samples": 900,
+  "p50_ms": 0.284,
+  "p95_ms": 2.798,
+  "max_ms": 12.575
+}

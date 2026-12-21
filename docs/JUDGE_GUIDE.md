@@ -1,6 +1,6 @@
 # Team Lion · BriefReady · Round 2
 
-[Open the live app](https://briefready-team-lion.fitpeacock64.chatgpt.site/) · [Verified application source](https://github.com/punith2625158-afk/briefready/tree/ee7b4dbe69410b104fbe148003dbdbe2c0690126) · [Round 2 PDF](https://briefready-team-lion.fitpeacock64.chatgpt.site/BriefReady_Round2.pdf)
+[Open the live app](https://briefready-team-lion.fitpeacock64.chatgpt.site/) · [Verified application source](https://github.com/punith2625158-afk/briefready/tree/b714c0a487ca85d2cbc393ff3da5b4d3633d872e) · [Round 2 PDF](https://briefready-team-lion.fitpeacock64.chatgpt.site/BriefReady_Round2.pdf)
 
 **BriefReady keeps a vague client message from becoming an overpromised project.** It shows which work is confirmed, which work is ruled out or on hold, and which questions still need answers. Findings link to the original words. You can edit and copy the handoff without changing that evidence.
 
@@ -16,18 +16,20 @@ Open the live app, paste this request and select **Review request**:
 
 The replay was checked against the analyzer and export code for the linked release. [Live browser checks](https://github.com/punith2625158-afk/briefready/actions/runs/50903554617) separately passed at 320, 360 and 1280 px. These are tested examples, not an accuracy guarantee for every brief.
 
+[Engineering reference](ENGINEERING.md) provides architecture, module contracts, security trade-offs, performance measurements and operations.
+
 ## Final release evidence
 
 | Check | Verified result |
 |---|---:|
-| Node test entries | 1,234/1,234 |
+| Node test entries | 1,237/1,237 |
 | Targeted regression requests | 30/30 (earlier 4/30) |
 | Original curated requests | 48/48 |
 | Follow-up requests | 12/12 |
 | Exact source spans | 244/244 |
-| GitHub workflow checks | 4/4 |
+| Previous verified release workflows | 4/4 |
 
-[Targeted benchmark and limitations](../qa/SCOPE_UPGRADE.md) · [Deployment asset and security header verification](https://github.com/punith2625158-afk/briefready/actions/runs/50903554659). Counts reflect overlapping synthetic cases and tests. The app's six files are unchanged in the documentation-only update.
+[Targeted benchmark and limitations](../qa/SCOPE_UPGRADE.md) · [Deployment asset and security header verification](https://github.com/punith2625158-afk/briefready/actions/runs/50903554659). Counts reflect overlapping synthetic cases and tests. The approval-question patch was replayed locally against all 90 scenario requests.
 
 ## A one-minute check
 
