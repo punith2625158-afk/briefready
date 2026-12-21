@@ -1,0 +1,44 @@
+name: Existing deployment verification
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify deployed assets and headers
+        shell: bash
+        run: |
+          set -eu
+          base=https://briefready-team-lion.fitpeacock64.chatgpt.site
+          tmp=$(mktemp -d)
+          mismatch=0
+          for file in index.html app.js review.js drafts.js app.css; do
+            route="$file"
+            if [ "$file" = index.html ]; then route=""; fi
+            if curl --fail --silent --show-error --location --max-time 20 --proto '=https' --proto-redir '=https' "$base/$route" -o "$tmp/$file"; then
+              if cmp -s "dist/$file" "$tmp/$file"; then
+                echo "$file matches"
+              else
+                echo "::error::$file differs from repository"
+                mismatch=1
+              fi
+            else
+              echo "::error::$file could not be fetched"
+              mismatch=1
+            fi
+          done
+          curl --fail --silent --show-error --max-time 20 -D "$tmp/headers" -o /dev/null "$base/"
+          for header in content-security-policy x-content-type-options x-frame-options referrer-policy permissions-policy; do
+            if ! grep -qi "^$header:" "$tmp/headers"; then
+              echo "::warning::Missing $header"
+            fi
+          done
+          exit "$mismatch"
