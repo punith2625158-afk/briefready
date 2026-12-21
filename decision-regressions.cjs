@@ -92,3 +92,25 @@ test('dependency evidence is exported in the brief',()=>{
  const r=review(source),brief=require('./dist/drafts').make(r)[1]
  assert.match(brief,/Blocked task: Payments/);assert.match(brief,/Checkout only after legal approval/)
 })
+
+test('one task-specific approval question replaces generic rephrasing in a mixed brief',()=>{
+ const source='Build a website. Add checkout. Checkout only after legal approval. Create a weekly PDF report. No login.'
+ const r=review(source)
+ const approval=r.questions.filter(q=>q.id==='Payments'||q.id==='Approval dependency'||q.q.includes('Checkout only after legal approval'))
+ assert.deepEqual(approval.map(q=>q.id),['Payments'])
+ assert.match(approval[0].q,/recorded/i)
+ assert(r.gaps.includes('Report data source'))
+ assert(!r.tasks.includes('Payments'))
+ assert(r.dependencies.some(d=>d.task==='Payments'&&source.slice(d.at,d.at+d.prerequisite.length)===d.prerequisite))
+})
+test('a standalone approval stays visible alongside a separate checkout approval',()=>{
+ const r=review('Build a website. Add checkout. Checkout only after legal approval. Launch only after design approval.')
+ assert.deepEqual(r.questions.filter(q=>q.id==='Payments'||q.id==='Approval dependency').map(q=>q.id),['Payments','Approval dependency'])
+ assert(!r.questions.some(q=>q.q.includes('Could you clarify “Launch only after design approval”')))
+})
+test('different approval-gated tasks keep separate owner questions',()=>{
+ const r=review('Build a website. Add checkout. Add login. Checkout only after legal approval. Login only after security approval.')
+ const approval=r.questions.filter(q=>['Payments','Login','Approval dependency'].includes(q.id))
+ assert.deepEqual(approval.map(q=>q.id),['Payments','Login'])
+ assert(!r.tasks.includes('Payments')&&!r.tasks.includes('Login'))
+})
