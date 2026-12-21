@@ -238,5 +238,19 @@ with sync_playwright() as w:
   assert p.locator('#copy').evaluate("(el)=>parseFloat(getComputedStyle(el).outlineWidth)>=2")
   assert p.evaluate('document.documentElement.scrollWidth')==width
   assert not errors,errors
+  p.reload()
+  p.locator('#raw').fill('Set up a weekly PDF report from our Excel sales sheet. Send it to the finance team every Monday at 9 am. The controller must approve the report before it is sent. Do not upload it to the client portal.')
+  p.locator('#run').click()
+  for label,quote in [('Report recipient','the finance team'),('Report schedule','every Monday at 9 am')]:
+   p.get_by_role('button',name=label+' · Constraint',exact=False).click()
+   assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')==quote
+  p.get_by_role('radio',name='Questions',exact=True).click()
+  assert 'delivery date' not in p.locator('#out').input_value()
+  p.get_by_role('radio',name='Checklist',exact=True).click()
+  for quote in ('the finance team','every Monday at 9 am'):
+   assert quote in p.locator('#out').input_value()
+  p.locator('#all').click()
+  expect(p.locator('#status')).to_contain_text('Copied')
+  assert 'every Monday at 9 am' in p.evaluate('navigator.clipboard.readText()')
   con.close()
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')

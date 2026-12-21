@@ -122,3 +122,53 @@ test('no empty or disabled literal HTML is evaluated during text export',()=>{
  const d=drafts.make(r)
  assert(drafts.full(s,d,d).includes(s))
 })
+
+const source='Set up a weekly PDF report from our Excel sales sheet. Send it to the finance team every Monday at 9 am. The controller must approve the report before it is sent. Do not upload it to the client portal.'
+test('recurring delivery retains exact recipient and calendar evidence without inventing a one-off date',()=>{
+ const r=review(source);
+ for(const [id,expected] of [['Report recipient','the finance team'],['Report schedule','every Monday at 9 am']]){
+  const f=r.facts.find(f=>f.id===id&&f.kind==='Constraint')
+  assert(f); assert.equal(f.quote,expected);assert.equal(source.slice(f.at,f.at+f.quote.length),expected)
+ }
+ assert(r.tasks.includes('Design'))
+ assert(!r.facts.some(f=>f.id==='App'))
+ assert(r.facts.some(f=>f.id==='Approval'&&f.kind==='Constraint'))
+ assert(!r.questions.some(q=>q.id==='Timing'||q.id==='Deadline'))
+})
+test('single or conditional schedules are not treated as standing report delivery',()=>{
+ for(const tail of ['Send it to finance on Monday.','Send it to finance every Monday if approved.','Update the website every Monday.']){
+  const r=review('Set up a PDF report. '+tail)
+  assert(!r.facts.some(f=>f.id==='Report schedule'&&f.kind==='Constraint'))
+  assert(r.questions.some(q=>q.id==='Timing'||q.id==='Deadline'))
+ }
+})
+test('explicit invoice approval is a named constraint, not an invoice system',()=>{
+ const r=review('Build a membership portal. The finance lead needs to approve invoices before they are issued.')
+ assert(r.facts.some(f=>f.id==='Approval'&&f.kind==='Constraint'&&f.quote==='The finance lead needs to approve invoices before they are issued'))
+ assert.deepEqual(r.tasks,['App'])
+ assert(!r.questions.some(q=>/who .*approv/i.test(q.q)))
+})
+
+test('recognizes scheduling without a recipient and preserves the excluded scope',()=>{
+ const absent=review('Create a PDF report. Send it every Thursday at 14:30.')
+ assert(absent.facts.some(f=>f.id==='Report schedule'&&f.quote==='every Thursday at 14:30'&&f.kind==='Constraint'))
+ assert(absent.questions.some(q=>q.id==='Report recipient'))
+ const excluded=review('Create a PDF report. Never send it to the operations team every Thursday at 10:45 am.')
+ assert(excluded.facts.some(f=>f.id==='Report schedule'&&f.kind==='Excluded'))
+ assert(!excluded.facts.some(f=>f.id==='Report recipient'||f.id==='Timing'))
+})
+test('preserves clocks before cadence, and a separate build deadline prompt',()=>{
+ const r=review('Build a website. Create a PDF report. Send it to Accounts at 14:30 every Thursday.')
+ assert(r.facts.some(f=>f.id==='Report recipient'&&f.quote==='Accounts'))
+ assert(r.facts.some(f=>f.id==='Report schedule'&&f.quote==='at 14:30 every Thursday'))
+ assert(!r.facts.some(f=>f.id==='Login'))
+ assert(r.questions.some(q=>q.id==='Deadline'))
+})
+test('a coordinated cadence cannot be consumed as part of the recipient',()=>{
+ const source='Create a PDF report. Send it to the operations team every Tuesday at 10:45 am and Thursday at 14:30.'
+ const r=review(source)
+ assert(!r.facts.some(f=>['Report recipient','Report schedule'].includes(f.id)&&f.kind==='Constraint'))
+ const f=r.facts.find(f=>f.id==='Report delivery'&&f.kind==='Unclear')
+ assert(f); assert.equal(source.slice(f.at,f.at+f.quote.length),f.quote)
+ assert(r.questions.some(q=>q.id==='Report delivery'))
+})
