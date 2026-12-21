@@ -210,3 +210,28 @@ test('extra horizontal spaces stay harmless alongside new tasks',()=>{
  assert(result.includes('\n[ ] Build   website\n'))
  assert(result.endsWith('To be confirmed · [ ] Add payments'))
 })
+
+test('a mixed website and report request asks independently for site content and report data',()=>{
+ const r=review('Build a website. Create a weekly PDF report.')
+ assert(r.gaps.includes('Content owner'))
+ assert(r.gaps.includes('Report data source'))
+ assert.equal(r.questions.filter(q=>q.id==='Report data source').length,1)
+})
+test('a dashboard source does not silently answer a separate report source question',()=>{
+ const r=review('Build an inventory dashboard using Excel. Create a weekly PDF report.')
+ assert(r.gaps.includes('Report data source'))
+ assert(!r.gaps.includes('Content owner'))
+})
+test('an explicitly named report source remains answered in mixed work',()=>{
+ const r=review('Build an inventory dashboard using Excel. Create a weekly PDF report from our CSV.')
+ assert(!r.gaps.includes('Report data source'))
+ assert(r.facts.some(f=>f.id==='Data source'&&f.quote==='Create a weekly PDF report from our CSV'))
+})
+test('a website does not make a separately stated source disappear',()=>{
+ const r=review('Build a website. Create a weekly PDF report. Use our Excel sales sheet.')
+ assert(r.gaps.includes('Content owner'))
+ assert(!r.gaps.includes('Report data source'))
+})
+test('an optional report does not create a required data decision',()=>{
+ assert(!review('Build a website. Maybe create a weekly PDF report.').gaps.includes('Report data source'))
+})
