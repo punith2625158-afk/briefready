@@ -36,3 +36,9 @@ test('Prohibiting login removal preserves login',()=>{
  assert.ok(r.facts.some(f=>f.id==='Login'&&f.kind==='Required'));
  assert.ok(!r.facts.some(f=>f.id==='Login'&&f.kind==='Excluded'));
 });
+
+test('Explicit approval prerequisite is preserved as a constraint',()=>{
+ const r=review('Build a website. Launch only after design approval.');
+ assert.ok(r.facts.some(f=>f.id==='Approval dependency'&&f.kind==='Constraint'&&f.quote.includes('design approval')));
+ assert.ok(r.questions.some(q=>q.id==='Approval dependency'));
+});
