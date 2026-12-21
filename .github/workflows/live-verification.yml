@@ -20,7 +20,7 @@ jobs:
           base=https://briefready-team-lion.fitpeacock64.chatgpt.site
           tmp=$(mktemp -d)
           mismatch=0
-          for file in index.html app.js review.js drafts.js app.css; do
+          for file in index.html app.js review.js drafts.js app.css requirement-state.js; do
             route="$file"
             if [ "$file" = index.html ]; then route=""; fi
             if curl --fail --silent --show-error --location --max-time 20 --proto '=https' --proto-redir '=https' "$base/$route" -o "$tmp/$file"; then
