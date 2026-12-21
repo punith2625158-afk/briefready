@@ -161,7 +161,6 @@ function renderFirstAction(root){
   const start=out.value.indexOf(ask.q)
   if(start>=0)out.setSelectionRange(start,start+ask.q.length)
  }
-}
  const proof=el('aside','',strip,'judge-proof')
  proof.setAttribute('aria-label','Scope safety summary')
  const excluded=facts.filter(f=>f.kind==='Excluded').length
@@ -179,6 +178,7 @@ function renderFirstAction(root){
  claim.textContent=(excluded+unresolved)
   ?'Guardrail active: excluded or unresolved items stay outside confirmed scope until reviewed.'
   :'No excluded or unresolved scope was detected in this request. Review the source-linked findings before sharing.'
+}
 
 function renderFindings(){
  const root=$('facts')

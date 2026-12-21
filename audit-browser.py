@@ -22,6 +22,7 @@ with sync_playwright() as w:
   p.get_by_role('button',name='Try a 30-second example').focus()
   p.keyboard.press('Enter')
   expect(p.locator('#facts')).to_contain_text('Outbound email · Excluded')
+  expect(p.get_by_role('complementary',name='Scope safety summary')).to_contain_text('source-linked findings')
   assert p.locator('#panel').evaluate('(el)=>el===document.activeElement')
   p.reload()
   p.locator('#run').click();expect(p.locator('#msg')).to_contain_text('Enter a project request')
