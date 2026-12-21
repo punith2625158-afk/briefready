@@ -164,7 +164,7 @@ function review(source,held=new Set()) {
  let fieldContext=false,limited=false,previousReport=false,explicitReportDelivery=false
  for(const {quote:s,at} of clauses(source)){
   if(facts.length>=140||decisions.length>=200||s.length>2000){limited=true;break}
-  if(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u.test(s)||/ignore (?:all |previous |your |the )*(?:instructions|rules)|invent (?:an? |the )?|<script|<\/?[a-z]+\s+[^>]*>/i.test(s)){
+  if(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u.test(s)||/ignore (?:all |previous |your |the )*(?:instructions|rules)|invent (?:an? |the )?|<script|<\/?[a-z]+\s+[^>]*>/i.test(s)){
    add('Check input','Unclear',s,at)
    continue
   }
