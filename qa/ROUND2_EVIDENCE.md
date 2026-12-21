@@ -52,8 +52,12 @@ Reviewers scored **v14**, not the patched replay. The strict judge gave 90/100 u
 
 **Release decision:** prioritize the verified mandatory workflow and a stable public package. Do not wait for a large synthetic test count to replace an authentic end-to-end judging run.
 
-### Executed release-candidate logic checks
+### Historical release-candidate logic checks
 
 - Node suite: **1,140/1,140** registered checks passed, including the new scope and question regressions.
 - Expanded generated audit: **10,000/10,000** passed across **9,400 distinct inputs**.
 - Test counts from the separate ten-million audit target an earlier pinned commit and are not claimed for this release.
+
+## Final application revision — 22 December 2026
+
+The [verified engine](https://github.com/punith2625158-afk/briefready/tree/ee7b4dbe69410b104fbe148003dbdbe2c0690126) passed all four GitHub workflows after the deployment integrity gate was rerun against Version 28. The current submission report and judge guide consolidate these results. See [Scope upgrade](SCOPE_UPGRADE.md) for 1,234 Node test entries, 30/30 targeted cases, 48/48 established cases, 12/12 follow-up cases and 244/244 evidence citations. No population-level accuracy estimate or independent security certification is claimed.

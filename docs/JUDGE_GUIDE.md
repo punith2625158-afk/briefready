@@ -1,6 +1,6 @@
 # Team Lion · BriefReady · Round 2
 
-[Open the live app](https://briefready-team-lion.fitpeacock64.chatgpt.site/) · [Exact source for the live build](https://github.com/punith2625158-afk/briefready/tree/de6aa8d4071df4981c74d92512ccbcb8c45203c7) · [Round 2 PDF](https://briefready-team-lion.fitpeacock64.chatgpt.site/BriefReady_Round2.pdf)
+[Open the live app](https://briefready-team-lion.fitpeacock64.chatgpt.site/) · [Verified application source](https://github.com/punith2625158-afk/briefready/tree/ee7b4dbe69410b104fbe148003dbdbe2c0690126) · [Round 2 PDF](https://briefready-team-lion.fitpeacock64.chatgpt.site/BriefReady_Round2.pdf)
 
 **BriefReady keeps a vague client message from becoming an overpromised project.** It shows which work is confirmed, which work is ruled out or on hold, and which questions still need answers. Findings link to the original words. You can edit and copy the handoff without changing that evidence.
 
@@ -10,11 +10,24 @@ Open the live app, paste this request and select **Review request**:
 
 > Build a website. Add checkout. Checkout only after legal approval. Create a weekly PDF report. Send the report to finance every Monday at 9 am. No login.
 
-1. **Check what stayed out of scope.** Open **Checklist**. The website and report are active; checkout is on hold, and login is excluded. Select the approval finding to highlight “Checkout only after legal approval”.
+1. **Check what stayed out of scope.** Open **Checklist**. The website and report are active; checkout is on hold, and login is excluded. Open **Findings**, expand **Requirement states** and verify Payments is BLOCKED. Select the approval finding to highlight “Checkout only after legal approval”.
 2. **Check what the app did not guess.** Open **Questions**. “Which data source should the report use?” is still open, even though the recipient and schedule are already stated. The constraints preserve “finance” and “every Monday at 9 am”.
 3. **Edit and hand off.** In **Checklist**, add a line such as `[ ] Confirm report timezone` and select **Copy all**. The export keeps the unchanged request and marks the new line **To be confirmed**. The edit does not become client-authorized work.
 
-The replay was checked against the analyzer and export code for the linked release. [Live browser checks](https://github.com/punith2625158-afk/briefready/actions/runs/50832472376) separately passed at 320, 360 and 1280 px. These are tested examples, not an accuracy guarantee for every brief.
+The replay was checked against the analyzer and export code for the linked release. [Live browser checks](https://github.com/punith2625158-afk/briefready/actions/runs/50903554617) separately passed at 320, 360 and 1280 px. These are tested examples, not an accuracy guarantee for every brief.
+
+## Final release evidence
+
+| Check | Verified result |
+|---|---:|
+| Node test entries | 1,234/1,234 |
+| Targeted regression requests | 30/30 (earlier 4/30) |
+| Original curated requests | 48/48 |
+| Follow-up requests | 12/12 |
+| Exact source spans | 244/244 |
+| GitHub workflow checks | 4/4 |
+
+[Targeted benchmark and limitations](../qa/SCOPE_UPGRADE.md) · [Deployment asset and security header verification](https://github.com/punith2625158-afk/briefready/actions/runs/50903554659). Counts reflect overlapping synthetic cases and tests. The app's six files are unchanged in the documentation-only update.
 
 ## A one-minute check
 
@@ -32,6 +45,10 @@ The replay was checked against the analyzer and export code for the linked relea
 The product is not scored by how much text it generates. Its useful behavior is what it **refuses to promote into confirmed work**. In the 30-second example, outbound email is excluded, reminder delivery is unresolved, and every displayed finding is tied to the original request. The **Scope safety summary** makes those guardrails visible without claiming semantic accuracy or an AI confidence score.
 
 A useful comparison is a generic generated brief that may sound polished versus BriefReady's auditable handoff: exact source evidence, explicit exclusions, unresolved decisions, and required-only tasks. This is a product behavior claim, not a benchmark claim.
+
+## Try phased recruitment scope
+
+Choose **Recruitment: phased release** in Examples. The request specifies five total pages, three for launch, resume uploads, an admin-only login exception and client-provided copy. The generated checklist contains website and resume upload work. Pages and the login exception remain decisions, the provided copy is a responsibility, and file types and size limits are missing. Open Brief to inspect the critical decisions.
 
 ## Check a vague request
 

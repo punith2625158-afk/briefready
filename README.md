@@ -1,8 +1,10 @@
 # BriefReady
 
-**[Try BriefReady](https://briefready-team-lion.fitpeacock64.chatgpt.site/)** · [Build report](docs/BriefReady_Round2.pdf) · [One-minute review](docs/JUDGE_GUIDE.md) · [Test cases](qa/scenarios.json)
+**[Try BriefReady](https://briefready-team-lion.fitpeacock64.chatgpt.site/)** · [Submission report](docs/BriefReady_Round2.pdf) · [One-minute review](docs/JUDGE_GUIDE.md) · [Test cases](qa/scenarios.json)
 
 Team Lion · CodeUnited India 2026 · Round 2
+
+**Submission release · 22 December 2026.** The tested application source is pinned at [ee7b4db](https://github.com/punith2625158-afk/briefready/tree/ee7b4dbe69410b104fbe148003dbdbe2c0690126). Start with the [one-minute judge guide](docs/JUDGE_GUIDE.md), which includes a reproducible approval-blocking example and the final evidence links.
 
 Freelancers can check a client message before agreeing to a scope of work. BriefReady separates required work from exclusions, unclear phrases and missing decisions. Every quoted finding links back to the exact text in the original message. The result screen also shows a **Scope safety summary**: how many items were excluded, how many still need a decision, and how many findings can be traced to exact source text. It deliberately avoids invented confidence scores.
 
@@ -35,6 +37,7 @@ Visit [localhost:8080](http://localhost:8080). No account, runtime packages, bac
 | File | Responsibility |
 |---|---|
 | [review.js](dist/review.js) | Separate clauses, mask URLs and email addresses during matching, verify quotes against UTF-16 offsets, check polarity and uncertainty, and rank open decisions. |
+| [requirement-state.js](dist/requirement-state.js) | Project source-linked requirement states, preserve blockers and prevent unsupported readiness transitions. Browser projection is read-only. |
 | [drafts.js](dist/drafts.js) | Build a brief, task list, questions and export text from the same records. Mark manual edits separately. |
 | [app.js](dist/app.js) | Coordinate evidence selection, holds, draft state, clipboard fallback, text download and print. |
 | [index.html](dist/index.html) and [app.css](dist/app.css) | Provide labeled controls, keyboard navigation, mobile layout and print styling. |
@@ -46,7 +49,9 @@ Only required items become generated checkboxes. Confirmed exclusions, responsib
 Use Node.js 20 or later. The Python browser suite needs the packages listed in [requirements-test.txt](requirements-test.txt).
 
 ```sh
-node --test security-regressions.cjs tests.cjs audit-regressions.cjs benchmark.cjs generated-audit.cjs decision-regressions.cjs contact-field-regressions.cjs handoff-regressions.cjs requirement-state-regressions.cjs
+node --test *regressions.cjs tests.cjs benchmark.cjs generated-audit.cjs
+node scope-audit.cjs
+node novel-audit.cjs
 node scenario-audit.cjs
 node expanded-audit.cjs
 node million-audit.cjs
@@ -67,6 +72,7 @@ flowchart TD
   B --> C[Required work]
   B --> D[Exclusions and constraints]
   B --> E[Unclear or missing decisions]
+  B --> J[Requirement states]
   C --> F[Active checklist]
   C -->|Hold| E
   C --> G[Brief]
@@ -85,18 +91,18 @@ The original request is the source of truth. Evidence offsets must reproduce the
 |---|---|
 | Full repository validation | [GitHub Actions](https://github.com/punith2625158-afk/briefready/actions) |
 | Security and deterministic stress tests | [security-regressions.cjs](security-regressions.cjs) |
-| Production browser smoke | [Successful live run](https://github.com/punith2625158-afk/briefready/actions/runs/50810153659) |
-| Deployment integrity and HTTP headers | [Release gate](.github/workflows/live-verification.yml) |
+| Production browser smoke | [Passing production smoke](https://github.com/punith2625158-afk/briefready/actions/runs/50903554617) |
+| Deployment integrity and HTTP headers | [Passing release gate](https://github.com/punith2625158-afk/briefready/actions/runs/50903554659) |
 
 The seeded stress test covers 5,000 generated mixed requests, each evaluated twice for deterministic output, exact evidence, task uniqueness and other structural invariants. It is not a measure of human-rated semantic accuracy.
 
 Production browser checks cover 320, 360 and 1280 pixel viewports. Automated keyboard checks do not establish WCAG conformance or replace manual screen-reader testing.
 
-### Previous deployment verified on 21 December 2026
+### Verified application release
 
-Version 23 serves the same browser app through a Cloudflare Worker on the original public URL. The Worker serves only the five app files and two public downloads. Request analysis stays in the browser. The hosting source revision is `23312f12d90f615a8e0f3b824f746db889b172af` in the separate Sites repository.
+The engine revision `ee7b4dbe69410b104fbe148003dbdbe2c0690126` passed all four GitHub workflows, including [logic and browser regressions](https://github.com/punith2625158-afk/briefready/actions/runs/50903554673) and [security regressions](https://github.com/punith2625158-afk/briefready/actions/runs/50903554635). Deployment verification matched all six application assets and checked required response security headers after Version 28 was published. The final documentation-only update preserves that application code. A Cloudflare Worker serves these assets and two public downloads; client analysis takes place in the browser.
 
-The previous host response added a challenge script to the HTML. A direct HTTPS check after deployment found byte-for-byte matches for all five application files and both downloads. The root response included Content-Security-Policy with frame-ancestors set to 'none', X-Content-Type-Options set to nosniff, X-Frame-Options set to DENY, Referrer-Policy set to no-referrer and Permissions-Policy disabling camera, microphone and geolocation.
+The [scope evaluation](qa/SCOPE_UPGRADE.md) records 1,234 passing Node test entries, 30/30 targeted requests (previously 4/30), 48/48 original scenarios, 12/12 additional follow-up scenarios and 244/244 source spans. These synthetic cases overlap and do not estimate population-level accuracy.
 
 ### Release procedure
 
