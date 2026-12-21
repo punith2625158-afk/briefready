@@ -1,6 +1,20 @@
 # Team Lion · BriefReady · Round 2
 
-[Open the website](https://briefready-team-lion.fitpeacock64.chatgpt.site/) · [Source](https://github.com/punith2625158-afk/briefready) · [Updated report](BriefReady_Round2.pdf)
+[Open the live app](https://briefready-team-lion.fitpeacock64.chatgpt.site/) · [Exact source for the live build](https://github.com/punith2625158-afk/briefready/tree/de6aa8d4071df4981c74d92512ccbcb8c45203c7) · [Round 2 PDF](https://briefready-team-lion.fitpeacock64.chatgpt.site/BriefReady_Round2.pdf)
+
+**BriefReady keeps a vague client message from becoming an overpromised project.** It shows which work is confirmed, which work is ruled out or on hold, and which questions still need answers. Findings link to the original words. You can edit and copy the handoff without changing that evidence.
+
+## Judge replay: one request, three decisions
+
+Open the live app, paste this request and select **Review request**:
+
+> Build a website. Add checkout. Checkout only after legal approval. Create a weekly PDF report. Send the report to finance every Monday at 9 am. No login.
+
+1. **Check what stayed out of scope.** Open **Checklist**. The website and report are active; checkout is on hold, and login is excluded. Select the approval finding to highlight “Checkout only after legal approval”.
+2. **Check what the app did not guess.** Open **Questions**. “Which data source should the report use?” is still open, even though the recipient and schedule are already stated. The constraints preserve “finance” and “every Monday at 9 am”.
+3. **Edit and hand off.** In **Checklist**, add a line such as `[ ] Confirm report timezone` and select **Copy all**. The export keeps the unchanged request and marks the new line **To be confirmed**. The edit does not become client-authorized work.
+
+The replay was checked against the analyzer and export code for the linked release. [Live browser checks](https://github.com/punith2625158-afk/briefready/actions/runs/50832472376) separately passed at 320, 360 and 1280 px. These are tested examples, not an accuracy guarantee for every brief.
 
 ## A one-minute check
 
@@ -9,7 +23,6 @@
 | Choose **Try a 30-second example**. | The appointment page, contact fields and reminders are required. Outbound email is excluded. The word “simple” is unclear. |
 | Select the email exclusion. | The source highlights “never send email”. The permission to collect an address is separate from sending messages. |
 | In **Start here**, select **Open client questions**. | Confirmed scope stays visible separately from the reminder delivery decision. Opening Questions takes you to the specific question about the permitted channel. Expand **Why these questions?** for the reasoning. |
-
 | Read **Scope safety summary**. | It quantifies exclusions, unresolved items and exact source-linked findings. This is the core distinction: uncertainty is shown rather than silently promoted into work. |
 | Go to **Findings** and hold Reminders. | The active checklist loses that task. The decision about including reminders comes before channel selection. Resume restores the task. |
 | Edit **Checklist** and select **Copy all**. | The copied text includes the original request, the edit marked for confirmation, the remaining sections and the exclusion. |
