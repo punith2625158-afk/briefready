@@ -193,6 +193,12 @@ function review(source,held=new Set()) {
    const leadClock=cadence&&reportClock.exec(beforeCadence)
    const recipientText=leadClock?beforeCadence.slice(0,leadClock.index).trimEnd():beforeCadence
    const recipient=/^to\s+(.+)$/i.exec(recipientText)
+   if(recipient&&/\b(?:every|daily|weekly|monthly|at\s+\d)\b/i.test(recipient[1])){
+    add('Report delivery','Unclear',s,at)
+    ask('Report delivery','What is the report schedule for each recipient?',8,'The delivery wording could describe multiple schedules.')
+    previousReport=true
+    continue
+   }
    const kind=delivery[1]?'Excluded':'Constraint'
    if((cadence&&(!recipientText||recipient))||(!cadence&&recipient)){
     if(recipient&&(!cadence||!delivery[1])&&!/^(?:someone|anyone|tbd|the right person|whoever)$/i.test(recipient[1])){
