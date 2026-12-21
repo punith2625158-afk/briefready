@@ -265,5 +265,13 @@ with sync_playwright() as w:
   expect(p.locator('#out')).to_be_focused()
   assert 'Who must approve' in p.locator('#out').input_value()
   assert not errors,errors
+  # WCAG reflow proxy: 320 CSS pixels, including generated results.
+  p.set_viewport_size({'width':320,'height':800})
+  assert p.evaluate('document.documentElement.scrollWidth')<=320
+  p.locator('#help-btn').click()
+  expect(p.get_by_role('dialog',name='How it works')).to_be_visible()
+  p.keyboard.press('Escape')
+  expect(p.get_by_role('dialog',name='How it works')).not_to_be_visible()
+  expect(p.locator('#help-btn')).to_be_focused()
   con.close()
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')
