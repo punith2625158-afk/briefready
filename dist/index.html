@@ -11,6 +11,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235340cc'/%3E%3Cpath stroke='white' fill='none' stroke-width='2.4' stroke-linecap='round' d='M8 9h16M8 15h10M8 21h5m3 0 3 3 6-8'/%3E%3C/svg%3E">
 </head>
 <body>
+<a class="skip-link" href="#raw">Skip to client request</a>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
  <symbol id="msg-icon" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z M8 9h8m-8 4h5"/></symbol>
  <symbol id="shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5zm-4 9 3 3 5-5"/></symbol>
@@ -31,8 +32,8 @@
  <div class="wrap bar">
   <div class="brand"><svg class="logo" aria-hidden="true" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#5842dc"/><path stroke="white" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M9 10h18M9 17h10M9 24h5m4-1 4 4 7-10"/></svg>BriefReady</div>
   <div class="bar top-links">
-   <span class="secure"><svg><use href="#shield"/></svg>Runs in your browser</span>
-   <button class="plain" id="help-btn"><svg><use href="#help"/></svg>How it works</button>
+   <span class="secure"><svg aria-hidden="true" focusable="false"><use href="#shield"/></svg>Runs in your browser</span>
+   <button class="plain" id="help-btn"><svg aria-hidden="true" focusable="false"><use href="#help"/></svg>How it works</button>
   </div>
  </div>
 </header>
@@ -41,15 +42,15 @@
   <div><h1>Project brief review</h1>
   <p>Turn a client message into a clear scope, a checklist and questions to ask.</p></div>
   <div class="actions" id="exports" hidden>
-   <button class="plain" id="print-review"><svg><use href="#print-icon"/></svg>Print</button>
-   <button id="download"><svg><use href="#doc"/></svg>Save as text</button>
-   <button id="all" class="primary" hidden><svg><use href="#copy-icon"/></svg>Copy all</button>
+   <button class="plain" id="print-review"><svg aria-hidden="true" focusable="false"><use href="#print-icon"/></svg>Print</button>
+   <button id="download"><svg aria-hidden="true" focusable="false"><use href="#doc"/></svg>Save as text</button>
+   <button id="all" class="primary" hidden><svg aria-hidden="true" focusable="false"><use href="#copy-icon"/></svg>Copy all</button>
   </div>
  </div>
  <div class="grid">
   <section class="request">
    <div class="bar">
-    <h2><svg><use href="#msg-icon"/></svg><label for="raw">Client request</label></h2>
+    <h2><svg aria-hidden="true" focusable="false"><use href="#msg-icon"/></svg><label for="raw">Client request</label></h2>
     <div class="picker">
      <select id="examples" aria-label="Try an example">
       <option value="">Examples</option><option>Website</option><option>Booking app</option><option>Dashboard</option><option>Clinic: email restriction</option><option>Design project</option><option>Conflicting scope</option>
@@ -57,7 +58,7 @@
     </div>
    </div>
    <div class="writing">
-    <textarea id="raw" autocomplete="off" spellcheck="false" aria-describedby="msg count" placeholder="Paste a client email or chat message here…"></textarea>
+    <textarea id="raw" autocomplete="off" spellcheck="false" aria-describedby="msg count reminder" placeholder="Paste a client email or chat message here…"></textarea>
     <div id="placeholder" aria-hidden="true">For example, “We need a modern website with a contact form ASAP. Maybe add a blog, but no payments.”</div>
     <div class="bar writing-foot">
      <small id="count">0 / 8,000</small>
@@ -65,8 +66,8 @@
     </div>
    </div>
    <div id="msg" role="alert"></div>
-   <button class="primary" id="run"><svg><use href="#scan"/></svg><span>Review request</span><kbd aria-hidden="true">Ctrl ↵</kbd></button>
-   <p class="privacy" id="reminder"><svg><use href="#shield"/></svg><span>Processed locally. Remove sensitive details before pasting.</span></p>
+   <button class="primary" id="run"><svg aria-hidden="true" focusable="false"><use href="#scan"/></svg><span>Review request</span><kbd aria-hidden="true">Ctrl ↵</kbd></button>
+   <p class="privacy" id="reminder"><svg aria-hidden="true" focusable="false"><use href="#shield"/></svg><span>Processed locally. Remove sensitive details before pasting.</span></p>
    <div id="source-info" hidden>
     <div class="bar"><strong id="evidence-label"></strong><button class="plain" id="back-result">Back to review</button></div>
     <p id="evidence"></p>
@@ -77,11 +78,11 @@
     <div class="sample-head"><span>Example review</span></div>
     <div class="paper">
      <blockquote>“Build a <mark class="unclear">simple</mark> <mark class="confirmed">appointment page</mark>. Collect name and email. Send reminders, but never send email.”</blockquote>
-     <div class="preview-row"><b class="confirmed"><svg><use href="#ok"/></svg>Confirmed</b><span>Build an appointment page</span></div>
-     <div class="preview-row"><b class="unclear"><svg><use href="#help"/></svg>Unclear</b><span>What does “simple” mean?</span></div>
-     <div class="preview-row"><b class="missing"><svg><use href="#dots"/></svg>Missing</b><span>Which reminder channel is allowed?</span></div>
+     <div class="preview-row"><b class="confirmed"><svg aria-hidden="true" focusable="false"><use href="#ok"/></svg>Confirmed</b><span>Build an appointment page</span></div>
+     <div class="preview-row"><b class="unclear"><svg aria-hidden="true" focusable="false"><use href="#help"/></svg>Unclear</b><span>What does “simple” mean?</span></div>
+     <div class="preview-row"><b class="missing"><svg aria-hidden="true" focusable="false"><use href="#dots"/></svg>Missing</b><span>Which reminder channel is allowed?</span></div>
     </div>
-    <button id="quick-demo"><svg><use href="#book"/></svg>Try a 30-second example</button>
+    <button id="quick-demo"><svg aria-hidden="true" focusable="false"><use href="#book"/></svg>Try a 30-second example</button>
    </div>
    <div id="result" hidden>
     <nav id="tabs" role="radiogroup" aria-label="Review sections"></nav>
@@ -91,7 +92,7 @@
      <small id="hint"></small>
      <textarea id="out" maxlength="262144" aria-label="Edit selected output" aria-describedby="hint" autocomplete="off" spellcheck="false"></textarea>
      <div class="bar editor-buttons">
-      <button id="copy" class="primary"><svg><use href="#copy-icon"/></svg>Copy section</button>
+      <button id="copy" class="primary"><svg aria-hidden="true" focusable="false"><use href="#copy-icon"/></svg>Copy section</button>
       <button id="shortlist" hidden>Copy top 5</button>
      </div>
      <details id="reasons" hidden><summary>Why these questions?</summary><ol></ol></details>
@@ -109,7 +110,7 @@
  <button id="manual-close">Close</button>
 </dialog>
 <dialog id="how" aria-labelledby="how-title">
- <div class="bar"><h2 id="how-title">How it works</h2><button class="plain" aria-label="Close help" id="close-help"><svg><use href="#close"/></svg></button></div>
+ <div class="bar"><h2 id="how-title">How it works</h2><button class="plain" aria-label="Close help" id="close-help"><svg aria-hidden="true" focusable="false"><use href="#close"/></svg></button></div>
  <h3>Start with a message</h3><p>Paste one English request, or try a sample. BriefReady uses local rules to find common website, app and design requirements. It can miss context or unfamiliar wording.</p>
  <h3>Check the evidence</h3><p>Choose any quoted finding to locate the original text. Use Hold if a task needs confirmation. It moves out of the generated checklist until you restore it. Exclusions stay separate.</p>
  <h3>Prepare the handoff</h3><p>Edit the brief, checklist or questions. Copy a section, copy the first five questions, or save the whole review with its source. Edits to one draft leave other sections unchanged.</p>
