@@ -42,3 +42,12 @@ test('Explicit approval prerequisite is preserved as a constraint',()=>{
  assert.ok(r.facts.some(f=>f.id==='Approval dependency'&&f.kind==='Constraint'&&f.quote.includes('design approval')));
  assert.ok(r.questions.some(q=>q.id==='Approval dependency'));
 });
+
+test('Same technology requested and excluded needs reconciliation',()=>{
+ const r=review('Build a website. Use WordPress. Do not use WordPress.');
+ assert.ok(r.questions.some(q=>q.id==='Technology'&&/both specifies and excludes/.test(q.q)),JSON.stringify(r));
+});
+test('Distinct technology choices do not create a false conflict',()=>{
+ const r=review('Build a website. Use React. Do not use WordPress.');
+ assert.ok(!r.questions.some(q=>q.id==='Technology'&&/both specifies and excludes/.test(q.q)),JSON.stringify(r));
+});
