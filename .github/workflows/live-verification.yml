@@ -45,4 +45,20 @@ jobs:
               mismatch=1
             fi
           done
+          # Reject empty or ineffective values even when the header exists.
+          require_policy() {
+            if ! tr -d '\r' < "$tmp/headers" | grep -Ei "$1" > /dev/null; then
+              echo "::error::Unexpected policy for $2"
+              mismatch=1
+            fi
+          }
+          require_policy "^x-content-type-options:[[:space:]]*nosniff[[:space:]]*$" nosniff
+          require_policy "^x-frame-options:[[:space:]]*DENY[[:space:]]*$" framing
+          require_policy "^referrer-policy:[[:space:]]*no-referrer[[:space:]]*$" referrer
+          for directive in frame-ancestors object-src connect-src base-uri form-action; do
+            require_policy "^content-security-policy:(.*;)?[[:space:]]*$directive[[:space:]]+'none'[[:space:]]*(;|$)" "$directive"
+          done
+          for feature in camera microphone geolocation; do
+            require_policy "^permissions-policy:(.*,)?[[:space:]]*$feature=\(\)[[:space:]]*(,|$)" "$feature"
+          done
           exit "$mismatch"
