@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Turn a client request into a source-linked project brief, a deliverables checklist and questions. Review and edit privately in your browser.">
   <title>BriefReady · Project brief review</title>
@@ -88,7 +89,7 @@
     <div id="editor" hidden>
      <div class="bar"><h2 id="section-title"></h2><button id="reset" class="plain">Restore original</button></div>
      <small id="hint"></small>
-     <textarea id="out" aria-label="Edit selected output" aria-describedby="hint" autocomplete="off" spellcheck="false"></textarea>
+     <textarea id="out" maxlength="262144" aria-label="Edit selected output" aria-describedby="hint" autocomplete="off" spellcheck="false"></textarea>
      <div class="bar editor-buttons">
       <button id="copy" class="primary"><svg><use href="#copy-icon"/></svg>Copy section</button>
       <button id="shortlist" hidden>Copy top 5</button>
