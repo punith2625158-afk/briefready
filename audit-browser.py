@@ -252,5 +252,18 @@ with sync_playwright() as w:
   p.locator('#all').click()
   expect(p.locator('#status')).to_contain_text('Copied')
   assert 'every Monday at 9 am' in p.evaluate('navigator.clipboard.readText()')
+  p.reload()
+  p.locator('#raw').fill('Build a website. Add checkout pending legal approval.')
+  p.locator('#run').click()
+  strip=p.get_by_role('region',name='Start here')
+  expect(strip).to_contain_text('Payments')
+  expect(strip).to_contain_text('Who must approve')
+  expect(strip).to_contain_text('approval prerequisite')
+  strip.get_by_role('button',name='Show source: Add checkout pending legal approval',exact=True).click()
+  assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')=='Add checkout pending legal approval'
+  strip.get_by_role('button',name='Open client questions').click()
+  expect(p.locator('#out')).to_be_focused()
+  assert 'Who must approve' in p.locator('#out').input_value()
+  assert not errors,errors
   con.close()
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')
