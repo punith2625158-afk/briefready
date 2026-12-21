@@ -187,3 +187,26 @@ test('website and mixed report/visual design still ask who provides content',()=
  for(const q of ['Build a website.','Build a website. Generate a PDF report from our Excel sales sheet.','Generate a PDF report from our Excel sales sheet. Design a brochure.'])
   assert(review(q).questions.some(q=>q.id==='Content owner'))
 })
+
+test('splitting a note cannot introduce an unmarked checkbox',()=>{
+ for(const separator of ['\n','\r\n','\r','\u2028','\u2029']){
+  const original='Example only [ ] Add payments'
+  const edited='Example only'+separator+'[ ] Add payments'
+  assert.match(drafts.section(2,edited,original),/To be confirmed · \[ \] Add payments/)
+ }
+})
+test('each source checkbox can confirm only one exported occurrence',()=>{
+ const task='[ ] Build the website'
+ const result=drafts.section(2,task+'\n'+task,task)
+ assert.equal(result.split('\n').filter(s=>s===task).length,1)
+ assert(result.endsWith('To be confirmed · '+task))
+})
+test('line breaks in the brief and question shortlist trigger a review warning',()=>{
+ assert.match(drafts.section(1,'Budget\n₹500','Budget ₹500'),/^Edited draft/)
+ assert.match(drafts.shortlist('Which channel?\nWhen?','Which channel? When?'),/^Edited draft/)
+})
+test('extra horizontal spaces stay harmless alongside new tasks',()=>{
+ const result=drafts.section(2,'[ ] Build   website\n[ ] Add payments','[ ] Build website')
+ assert(result.includes('\n[ ] Build   website\n'))
+ assert(result.endsWith('To be confirmed · [ ] Add payments'))
+})

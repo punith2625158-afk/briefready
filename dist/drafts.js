@@ -56,14 +56,26 @@ const Drafts = (() => {
   const questions=r.questions.map((item,i)=>(i+1)+'. '+item.q).join('\n')||'No outstanding questions detected.'
   return ['',brief,checklist,questions]
  }
- function changed(a,b){return a.trim().replace(/\s+/g,' ')!==b.trim().replace(/\s+/g,' ')}
+ // Preserve line structure because a new line can introduce a task.
+ const splitLines=text=>text.split(/\r\n|[\r\n\u2028\u2029\u0085\v\f]/)
+ const lineKey=line=>line.trim().replace(/[ \t]+/g,' ')
+ const normalized=text=>splitLines(text).map(lineKey).join('\n')
+ function changed(a,b){return normalized(a)!==normalized(b)}
  function section(i,text,original){
   if(!changed(text,original))return text
   const note='Edited draft · To be confirmed with the client'
   // In a changed draft, never export a new checklist line as source-backed.
-  const known=new Set(original.split('\n').map(line=>line.trim()))
-  const lines=text.split('\n').map(line=>{
-   if(known.has(line.trim()))return line
+  const remaining=new Map()
+  for(const key of splitLines(original).map(lineKey)){
+   remaining.set(key,(remaining.get(key)||0)+1)
+  }
+  const lines=splitLines(text).map(line=>{
+   const key=lineKey(line)
+   const count=remaining.get(key)
+   if(count){
+    remaining.set(key,count-1)
+    return line
+   }
    if(i===2&&line.trim())return 'To be confirmed · '+line.trim()
    if(i===1&&line.trim()&&!/^\s*(?:To be confirmed|Unclear)/i.test(line))return 'User edit · To be confirmed · '+line
    return line
@@ -74,7 +86,7 @@ const Drafts = (() => {
   return combine(['Original request\n'+source,...titles.slice(1).map((title,n)=>title+'\n'+section(n+1,drafts[n+1],originals[n+1]))])
  }
  function shortlist(text,original){
-  const selected=text.split('\n').filter(s=>s.trim()).slice(0,5).join('\n')
+  const selected=splitLines(text).filter(s=>s.trim()).slice(0,5).join('\n')
   return changed(text,original)?section(3,selected,''):selected
  }
  return {titles,label,make,section,full,changed,shortlist}
