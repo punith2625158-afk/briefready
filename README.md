@@ -57,11 +57,20 @@ python audit-browser.py
 
 ## Architecture and safety invariants
 
-```text
-Client request -> clause analysis -> evidence-backed findings
-                                  -> conflicts and open decisions
-                                  -> required-only tasks
-                                  -> editable brief / checklist / questions
+```mermaid
+flowchart TD
+  A[Client request] --> B[Match clauses and verify quotes]
+  B --> C[Required work]
+  B --> D[Exclusions and constraints]
+  B --> E[Unclear or missing decisions]
+  C --> F[Active checklist]
+  C -->|Hold| E
+  C --> G[Brief]
+  D --> G
+  E --> H[Client questions]
+  F --> I[Editable review and export]
+  G --> I
+  H --> I
 ```
 
 The original request is the source of truth. Evidence offsets must reproduce the exact quoted substring. Unclear or excluded requirements must not silently become tasks. Approval-dependent features remain unclear until the client resolves the prerequisite. Oversized or excessively dense requests fail closed. Suspicious markup, instruction overrides and selected invisible control characters are quarantined for review; legitimate multilingual input may also trigger this safeguard.
@@ -79,7 +88,18 @@ The seeded stress test covers 5,000 generated mixed requests, each evaluated twi
 
 Production browser checks cover 320, 360 and 1280 pixel viewports. Automated keyboard checks do not establish WCAG conformance or replace manual screen-reader testing.
 
-**Known release limitations (21 December 2026):** the live JavaScript and CSS matched the repository, but HTML differed and five expected HTTP security headers were missing. The existing host must be configured to supply those headers. The repository includes a Vercel configuration for compatible hosting, but that configuration does not control the existing host. Do not treat a passing browser smoke test as proof of full production security.
+### Existing deployment verified on 21 December 2026
+
+Version 23 serves the same browser app through a Cloudflare Worker on the original public URL. The Worker serves only the five app files and two public downloads. Request analysis stays in the browser. The hosting source revision is `23312f12d90f615a8e0f3b824f746db889b172af` in the separate Sites repository.
+
+The previous host response added a challenge script to the HTML. A direct HTTPS check after deployment found byte-for-byte matches for all five application files and both downloads. The root response included Content-Security-Policy with frame-ancestors set to 'none', X-Content-Type-Options set to nosniff, X-Frame-Options set to DENY, Referrer-Policy set to no-referrer and Permissions-Policy disabling camera, microphone and geolocation.
+
+### Release procedure
+
+1. Run the regression and browser checks above. Review any changed findings against their original quotes.
+2. Sync the five files from `dist/` into the existing Sites checkout. Preserve the report and source download. Run `node scripts/build.mjs` and `node scripts/validate-artifact.mjs` in that checkout. The build checks response bodies, headers, HEAD, unknown paths and unsupported methods.
+3. Publish to the existing project and verify the live URL. A GitHub commit alone does not publish the Worker. The Vercel configuration has no effect on this host.
+4. Run the [deployment verification workflow](https://github.com/punith2625158-afk/briefready/actions/workflows/live-verification.yml) and production browser smoke checks. If a body differs, inspect the diff before releasing. If delivery breaks, redeploy the previous working Sites version and repeat both checks.
 
 ## Troubleshooting
 
