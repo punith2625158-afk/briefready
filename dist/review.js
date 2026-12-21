@@ -246,6 +246,21 @@ function review(source,held=new Set()) {
    ask('Budget','The stated budget amounts differ. Which total budget applies?',10,'Multiple amounts in the same currency need reconciliation.')
   }
  }
+ // Reconcile explicit final deadlines, not distinct launch or review milestones.
+ const deadlines=facts.filter(f=>f.id==='Timing'&&f.kind==='Constraint'&&/\b(?:final deadline|deadline|final delivery|deliver by|due by|due)\b/i.test(f.quote)&&!/\b(?:phase|draft|review|milestone|deposit|payment|invoice|or|between|before|after)\b/i.test(f.quote))
+ const deadlineKey=f=>{
+  const token=f.quote.match(calendar)?.[0]
+  if(!token||dateIsUncertain(token))return null
+  const [day,year]=token.match(/\d+/g).map(Number)
+  if(!year)return null
+  const month=token.match(new RegExp(MONTH,'i'))?.[0].slice(0,3).toLowerCase()
+  return year+'-'+month+'-'+day
+ }
+ const dated=deadlines.filter(f=>deadlineKey(f))
+ if(new Set(dated.map(deadlineKey)).size>1){
+  dated.forEach(f=>{f.kind='Unclear';f.conflict=true})
+  ask('Timing','The stated delivery deadlines differ. Which final date applies?',10,'Multiple explicit delivery dates need reconciliation.')
+ }
  const counts={one:1,single:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10}
  const numberOfPages=f=>{const n=f.quote.match(pageCount)?.[0].split(/[ -]/)[0].toLowerCase();return counts[n]||Number(n)}
  for(const key of new Set(facts.map(findingKey))){
