@@ -181,11 +181,11 @@ with sync_playwright() as w:
   p.locator('#run').click()
   hold=p.get_by_role('button',name='Hold Website',exact=True)
   expect(hold).to_be_visible()
-  p.evaluate("window.savedReview=review; review=()=>{throw Error('Injected failure')}")
+  p.evaluate("() => { window.savedReview=review; review=()=>{throw Error('Injected failure')}; }")
   hold.click()
   expect(p.locator('#status')).to_contain_text('previous review is unchanged')
   expect(hold).to_be_visible()
-  p.evaluate("review=window.savedReview")
+  p.evaluate("() => { review=window.savedReview; delete window.savedReview; }")
   hold.click()
   expect(p.get_by_role('button',name='Resume Website',exact=True)).to_be_visible()
   assert not errors,errors
