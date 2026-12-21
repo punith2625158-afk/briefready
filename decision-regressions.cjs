@@ -54,6 +54,6 @@ test('Distinct technology choices do not create a false conflict',()=>{
 
 test('Engine rejects oversized and non-string inputs safely',()=>{
  for(const input of ['a'.repeat(8001),null,42,{}]){
-  const r=review(input);assert.equal(r.limited,true);assert.deepEqual(r.tasks,[]);assert.deepEqual(r.facts,[]);
+  assert.throws(()=>review(input),RangeError);
  }
 });
