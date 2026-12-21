@@ -16,6 +16,10 @@ Select **Try a 30-second example** or paste the text and press **Review request*
 2. Click **Hold** beside **Reminders**. The task moves to **Unclear** and leaves the generated checklist. The first question now checks whether reminders belong in scope. **Resume** reverses the decision.
 3. Edit **Brief**, **Checklist** or **Questions**. Changes persist while you switch sections. Copy one section, the top five questions when there are more than five, or the whole review. Print and plain-text export include the unchanged request.
 
+## Requirement states
+
+Open **Requirement states** in the findings to inspect detected, proposed, blocked and excluded scope. Select Show evidence to return to its exact quote. Confirmed describes the wording detected by the rules; it does not establish client authorization. The lifecycle module is a read-only projection in the browser. The transition API is separately regression-tested and is not a client approval workflow.
+
 ## Run the project
 
 Open `dist/index.html` in a browser or serve the folder locally.
@@ -24,7 +28,7 @@ Open `dist/index.html` in a browser or serve the folder locally.
 python -m http.server 8080 --directory dist
 ```
 
-Visit [localhost:8080](http://localhost:8080). No account, runtime packages, backend, API key or build step is needed. The five application files under `dist/` can be published together on a static host.
+Visit [localhost:8080](http://localhost:8080). No account, runtime packages, backend, API key or build step is needed. The six application files under `dist/` can be published together on a static host.
 
 ## How a finding becomes a task
 
@@ -42,7 +46,7 @@ Only required items become generated checkboxes. Confirmed exclusions, responsib
 Use Node.js 20 or later. The Python browser suite needs the packages listed in [requirements-test.txt](requirements-test.txt).
 
 ```sh
-node --test security-regressions.cjs tests.cjs audit-regressions.cjs benchmark.cjs generated-audit.cjs decision-regressions.cjs contact-field-regressions.cjs handoff-regressions.cjs
+node --test security-regressions.cjs tests.cjs audit-regressions.cjs benchmark.cjs generated-audit.cjs decision-regressions.cjs contact-field-regressions.cjs handoff-regressions.cjs requirement-state-regressions.cjs
 node scenario-audit.cjs
 node expanded-audit.cjs
 node million-audit.cjs
@@ -88,7 +92,7 @@ The seeded stress test covers 5,000 generated mixed requests, each evaluated twi
 
 Production browser checks cover 320, 360 and 1280 pixel viewports. Automated keyboard checks do not establish WCAG conformance or replace manual screen-reader testing.
 
-### Existing deployment verified on 21 December 2026
+### Previous deployment verified on 21 December 2026
 
 Version 23 serves the same browser app through a Cloudflare Worker on the original public URL. The Worker serves only the five app files and two public downloads. Request analysis stays in the browser. The hosting source revision is `23312f12d90f615a8e0f3b824f746db889b172af` in the separate Sites repository.
 
@@ -97,7 +101,7 @@ The previous host response added a challenge script to the HTML. A direct HTTPS 
 ### Release procedure
 
 1. Run the regression and browser checks above. Review any changed findings against their original quotes.
-2. Sync the five files from `dist/` into the existing Sites checkout. Preserve the report and source download. Run `node scripts/build.mjs` and `node scripts/validate-artifact.mjs` in that checkout. The build checks response bodies, headers, HEAD, unknown paths and unsupported methods.
+2. Sync the six files from `dist/` into the existing Sites checkout. Preserve the report and source download. Run `node scripts/build.mjs` and `node scripts/validate-artifact.mjs` in that checkout. The build checks response bodies, headers, HEAD, unknown paths and unsupported methods.
 3. Publish to the existing project and verify the live URL. A GitHub commit alone does not publish the Worker. The Vercel configuration has no effect on this host.
 4. Run the [deployment verification workflow](https://github.com/punith2625158-afk/briefready/actions/workflows/live-verification.yml) and production browser smoke checks. If a body differs, inspect the diff before releasing. If delivery breaks, redeploy the previous working Sites version and repeat both checks.
 
