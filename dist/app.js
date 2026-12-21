@@ -107,12 +107,58 @@ function finding(f,root){
   hold.onclick=()=>toggleHold(key)
  }
 }
+function renderFirstAction(root){
+ const {facts,tasks,questions}=report
+ const channel=questions.find(q=>q.id==='Reminder channel')
+ const reminder=facts.filter(f=>f.id==='Reminders'&&!f.held)
+ const followup=channel&&reminder.length
+ const limited=facts.find(f=>f.held||f.conflict)
+ const related=limited&&facts.filter(f=>Drafts.label(f)===Drafts.label(limited)&&(f.held||f.conflict))
+ const dependency=facts.find(f=>f.id==='Approval dependency'&&f.kind==='Constraint')
+ const blocker=followup?'Reminder delivery':limited?Drafts.label(limited):dependency?'Approval dependency':''
+ const ask=followup?channel:blocker?questions.find(q=>q.id===blocker)||questions[0]:questions[0]
+ const confirmed=tasks.filter(id=>!followup||id!=='Reminders').map(id=>facts.find(f=>f.id===id&&f.kind==='Required')).filter(Boolean)
+ const strip=el('section','',root,'first-action')
+ strip.setAttribute('aria-labelledby','first-action-title')
+ el('h3','Start here',strip).id='first-action-title'
+ const grid=el('div','',strip,'first-action-grid')
+ function link(label,f,target){
+  const b=el('button',label,target,'first-action-link')
+  b.type='button';b.title=f.quote
+  b.setAttribute('aria-label','Show source: '+label)
+  b.onclick=()=>selectFact(f,b)
+ }
+ const scope=el('div','',grid)
+ el('b','Confirmed scope',scope)
+ if(confirmed.length){
+  for(const f of confirmed.slice(0,3))link(f.id,f,scope)
+  if(confirmed.length>3)el('p','+'+(confirmed.length-3)+' more below',scope)
+ }else el('p','No confirmed tasks to start.',scope)
+ const pause=el('div','',grid)
+ el('b','Needs a decision',pause)
+ if(blocker){
+  el('p',blocker+(followup?' needs an allowed channel.':''),pause)
+  const evidence=followup?[...reminder,...facts.filter(f=>f.id==='Outbound email'&&(f.kind==='Excluded'||f.conflict))]:related||[dependency]
+  const quotes=[...new Map(evidence.map(f=>[f.at+':'+f.quote,f])).values()]
+  for(const f of quotes.slice(0,2))link(f.quote,f,pause)
+ }else el('p','No specific blocker detected.',pause)
+ const next=el('div','',grid)
+ el('b','Ask next',next)
+ el('p',ask?.q||'No clarification question generated.',next)
+ if(ask)el('button','Open client questions',next,'first-action-link').onclick=()=>{
+  render(3)
+  out.focus()
+  const start=out.value.indexOf(ask.q)
+  if(start>=0)out.setSelectionRange(start,start+ask.q.length)
+ }
+}
 function renderFindings(){
  const root=$('facts')
  root.replaceChildren()
  const {facts,gaps,questions}=report
  const confirmed=facts.filter(f=>f.kind!=='Unclear')
  const unclear=facts.filter(f=>f.kind==='Unclear')
+ if(filter==='All')renderFirstAction(root)
  const filters=el('div','',root,'filters')
  for(const [name,count] of [['All',facts.length+gaps.length],['Confirmed',confirmed.length],['Unclear',unclear.length],['Missing',gaps.length]]){
   const b=el('button',name+' ',filters,name.toLowerCase())

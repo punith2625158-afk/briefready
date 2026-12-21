@@ -8,7 +8,7 @@
 |---|---|
 | Choose **Try a 30-second example**. | The appointment page, contact fields and reminders are required. Outbound email is excluded. The word “simple” is unclear. |
 | Select the email exclusion. | The source highlights “never send email”. The permission to collect an address is separate from sending messages. |
-| Select **Questions**. | The first question asks which reminder channel the client permits. Expand **Why these questions?** to see what each decision affects. |
+| In **Start here**, select **Open client questions**. | Confirmed scope stays visible separately from the reminder delivery decision. Opening Questions takes you to the specific question about the permitted channel. Expand **Why these questions?** for the reasoning. |
 | Go to **Findings** and hold Reminders. | The active checklist loses that task. The decision about including reminders comes before channel selection. Resume restores the task. |
 | Edit **Checklist** and select **Copy all**. | The copied text includes the original request, the edit marked for confirmation, the remaining sections and the exclusion. |
 

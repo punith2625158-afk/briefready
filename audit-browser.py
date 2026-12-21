@@ -1,4 +1,4 @@
-import os
+import os,re
 from playwright.sync_api import sync_playwright,expect
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
@@ -145,5 +145,35 @@ with sync_playwright() as w:
   expect(f).to_have_attribute('aria-checked','true')
   assert p.evaluate('document.documentElement.scrollWidth')==width
   assert not errors,errors
+
+  p.reload()
+  p.locator('#raw').fill('Build an appointment page. Send reminders via email. Do not send email.')
+  p.locator('#run').click()
+  strip=p.get_by_role('region',name='Start here')
+  expect(strip).to_contain_text('Confirmed scope')
+  expect(strip).to_contain_text('Reminder delivery')
+  expect(strip).to_contain_text('Which channel is permitted?')
+  expect(strip.get_by_role('button',name='Show source: Booking',exact=True)).to_be_visible()
+  for quote in ('Send reminders via email','Do not send email'):
+   strip.get_by_role('button',name='Show source: '+quote,exact=True).click()
+   assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')==quote
+  strip.get_by_role('button',name='Open client questions',exact=True).click()
+  expect(p.locator('#out')).to_have_value(re.compile('Which channel is permitted'))
+  p.reload()
+  p.locator('#raw').fill('Build a website. Add a contact form.')
+  p.locator('#run').click()
+  strip=p.get_by_role('region',name='Start here')
+  expect(strip.get_by_role('button',name='Show source: Website',exact=True)).to_be_visible()
+  expect(strip.get_by_role('button',name='Show source: Contact form',exact=True)).to_be_visible()
+  expect(strip).to_contain_text('No specific blocker detected.')
+  assert p.evaluate('document.documentElement.scrollWidth')==width
+  p.reload()
+  p.locator('#raw').fill('Build a dashboard. Import existing records only after approval.')
+  p.locator('#run').click()
+  strip=p.get_by_role('region',name='Start here')
+  expect(strip.get_by_role('button',name='Show source: Dashboard',exact=True)).to_be_visible()
+  expect(strip).to_contain_text('Who provides the required approval')
+  strip.get_by_role('button',name='Show source: Import existing records only after approval',exact=True).click()
+  assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')=='Import existing records only after approval'
   con.close()
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')
