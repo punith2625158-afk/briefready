@@ -32,6 +32,10 @@ The checklist includes the quote request page, the installer approval appears as
 
 [Release evidence and requirement checklist](../qa/ROUND2_EVIDENCE.md).
 
+## Try conflicting launch dates
+
+Paste **Build a website. Launch date must be May 6. Launch date must be May 23.** Start here asks which launch date applies and links both claims to their exact wording. The website remains confirmed; the date does not. A separate delivery deadline is not treated as a conflicting launch date.
+
 ## What changed from Round 1
 
 Round 1 described a possible model-assisted verification step and a deterministic fallback. The deployed product uses the local rules path to keep requests on the device and make results reproducible. HTML, CSS and JavaScript replace the proposed full-stack framework. Questions have fixed priorities, visible reasons and dependency checks. The app has no external inference, account or persistent client history.

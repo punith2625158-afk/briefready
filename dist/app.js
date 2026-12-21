@@ -118,7 +118,7 @@ function renderFirstAction(root){
  const channel=questions.find(q=>q.id==='Reminder channel')
  const reminder=facts.filter(f=>f.id==='Reminders'&&!f.held)
  const followup=channel&&reminder.length
- const limited=facts.find(f=>f.held||f.conflict)
+ const limited=facts.find(f=>f.id==='Launch date'&&f.conflict)||facts.find(f=>f.held||f.conflict)
  const related=limited&&facts.filter(f=>Drafts.label(f)===Drafts.label(limited)&&(f.held||f.conflict))
  const dependency=facts.find(f=>f.id==='Approval dependency'&&f.kind==='Constraint')
  const blocker=followup?'Reminder delivery':limited?Drafts.label(limited):dependency?'Approval dependency':''
