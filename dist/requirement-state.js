@@ -29,15 +29,17 @@ function project(review,source){
   if(!byLabel.has(label))byLabel.set(label,[])
   byLabel.get(label).push(f)
  }
- const deps=new Map((review.dependencies||[]).map(d=>[d.task,d]))
+ const deps=new Map()
+ for(const d of review.dependencies||[]){if(!deps.has(d.task))deps.set(d.task,[]);deps.get(d.task).push(d)}
  return [...byLabel].map(([label,facts])=>{
   const evidence=facts.map(f=>evidenceFromFact(f,source))
   const excluded=facts.every(f=>f.kind==='Excluded')
-  const blocked=facts.some(f=>f.kind==='Unclear'&&(f.dependency||f.conflict||f.held))||deps.has(facts[0].id)
+  const contradiction=facts.some(f=>f.kind==='Required')&&facts.some(f=>f.kind==='Excluded')
+  const blocked=contradiction||facts.some(f=>f.kind==='Unclear'&&(f.dependency||f.conflict||f.held))||deps.has(facts[0].id)
   const confirmed=facts.some(f=>f.kind==='Required')
   const state=excluded?STATES.EXCLUDED:blocked?STATES.BLOCKED:confirmed?STATES.CONFIRMED:STATES.PROPOSED
-  const dep=deps.get(facts[0].id)
-  const blockers=dep?[{type:'DEPENDENCY',evidence:Object.freeze({quote:dep.prerequisite,sourceStart:dep.at,sourceEnd:dep.at+dep.prerequisite.length})}]:[]
+  const blockers=(deps.get(facts[0].id)||[]).map(dep=>Object.freeze({type:'DEPENDENCY',evidence:evidenceFromFact({at:dep.at,quote:dep.prerequisite},source)}))
+  if(contradiction)blockers.push(Object.freeze({type:'CONTRADICTION',evidence:Object.freeze(evidence.slice())}))
   return Object.freeze({id:requirementId(label,evidence),label,state,evidence:Object.freeze(evidence),blockers:Object.freeze(blockers),history:Object.freeze([])})
  })
 }
@@ -45,7 +47,8 @@ function transition(req,to,{evidence,reason,confirmedByHuman=false}={}){
  if(!req||!TRANSITIONS[req.state]?.has(to))throw new Error('Illegal requirement transition: '+req?.state+' -> '+to)
  if(!Array.isArray(evidence)||!evidence.length)throw new Error('A transition requires evidence')
  if(!clean(reason))throw new Error('A transition requires a reason')
- if(to===STATES.READY&&!confirmedByHuman)throw new Error('READY requires explicit human confirmation')
+ if(to===STATES.READY&&(req.blockers||[]).length)throw new Error('READY requires resolution of all blockers')
+ if(to===STATES.READY&&confirmedByHuman!==true)throw new Error('READY requires explicit human confirmation')
  const seen=new Set((req.evidence||[]).map(evidenceKey)),added=[]
  for(const e of evidence){if(!e||!Number.isInteger(e.sourceStart)||e.sourceStart<0||!clean(e.quote))throw new Error('Invalid transition evidence');if(!seen.has(evidenceKey(e))){seen.add(evidenceKey(e));added.push(Object.freeze({...e}))}}
  const event=Object.freeze({from:req.state,to,evidence:Object.freeze(added),reason:clean(reason),confirmedByHuman:Boolean(confirmedByHuman)})
