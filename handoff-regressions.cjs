@@ -235,3 +235,10 @@ test('a website does not make a separately stated source disappear',()=>{
 test('an optional report does not create a required data decision',()=>{
  assert(!review('Build a website. Maybe create a weekly PDF report.').gaps.includes('Report data source'))
 })
+
+test('an API used as the report source does not hide the website content decision',()=>{
+ const r=review('Build a website. Create a PDF report from our API.')
+ assert(r.gaps.includes('Content owner'))
+ assert(!r.gaps.includes('Report data source'))
+ assert(!review('Build a REST API.').gaps.includes('Content owner'))
+})
