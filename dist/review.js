@@ -23,7 +23,10 @@ function launchDateKey(clause){
  if(!month||date.getUTCMonth()!==month-1||date.getUTCDate()!==day)return null
  return {year:year||null,month,day}
 }
-const namedLaunchApproval=/^(?:(?:the|our|your)\s+)?(?:[a-z][a-z'-]{0,30}\s+){0,5}(?:lead|owner|manager|director|coordinator|supervisor|reviewer|approver|client|committee|team)\s+needs? to\s+approve\s+[^!?;]+?\s+before\s+(?:the\s+)?(?:launch|release|publication|go-live)$/i
+const namedLaunchApproval=/^(?:(?:the|our|your)\s+)?(?:[a-z][a-z'-]{0,30}\s+){0,5}(?:lead|owner|manager|director|coordinator|supervisor|reviewer|approver|client|committee|team)\s+needs? to\s+approve\s+[^!?;]+?\s+before\s+(?:the\s+)?(?:launch|release|publication|go-live|(?:it|they|invoices?)\s+(?:is|are)\s+(?:sent|issued|published))$/i
+const reportMention=/\b(?:pdf|excel|sales|weekly|monthly|daily|scheduled|automated)\s+(?:[a-z]+\s+){0,3}reports?\b/i
+const reportDelivery=/^(?:please\s+)?(?:send|email|deliver)\s+(?:it|(?:the\s+)?(?:(?:pdf|sales|weekly|monthly|daily)\s+){0,3}report)\s+to\s+(.+?)\s+((?:every\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|day|week|month)|daily|weekly|monthly)(?:\s+at\s+(?:[01]?\d|2[0-3])(?::[0-5]\d)?(?:\s*[ap]m)?)?)$/i
+const reportUploadExclusion=/^(?:do not|don't|don’t|never)\s+upload\s+(?:it|the (?:pdf )?report)\s+(?:to|onto|in)\s+(?:(?:the|our|your)\s+)?(?:client\s+)?portal$/i
 const numericDate = /\b(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[/.–-]\d{1,2}[/.–-]\d{2,4}|\d{1,2}\/\d{1,2})\b/
 const duration = /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|a|an|\d+)[ -](?:(?:business|working|calendar) )?(?:days?|weeks?|months?|hours?)\b/i
 const pageCount = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|zero|single)[ -]pages?\b/i
@@ -156,7 +159,7 @@ function review(source,held=new Set()) {
   seen.add(key)
   facts.push({id,kind,quote,at,...(field?{field}:{})})
  }
- let fieldContext=false,limited=false
+ let fieldContext=false,limited=false,previousReport=false,explicitReportDelivery=false
  for(const {quote:s,at} of clauses(source)){
   if(facts.length>=140||decisions.length>=200||s.length>2000){limited=true;break}
   if(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u.test(s)||/ignore (?:all |previous |your |the )*(?:instructions|rules)|invent (?:an? |the )?|<script|<\/?[a-z]+\s+[^>]*>/i.test(s)){
@@ -176,6 +179,25 @@ function review(source,held=new Set()) {
   }
   if(namedLaunchApproval.test(words)&&!negative.test(words)&&!uncertainWords.test(words)){
    add('Approval','Constraint',s,at)
+   continue
+  }
+  const priorReport=previousReport
+  previousReport=reportMention.test(words)&&!negative.test(words)&&!uncertainWords.test(words)
+  const recurring=reportDelivery.exec(words)
+  if(recurring&&(priorReport||!/^(?:please\s+)?(?:send|email|deliver)\s+it\b/i.test(words))&&!uncertainWords.test(words)&&!negative.test(words)){
+   const recipient=recurring[1]
+   if(!/^(?:someone|anyone|tbd|the right person|whoever)$/i.test(recipient)){
+    const schedule=recurring[2]
+    const scheduleAt=words.length-schedule.length
+    const recipientAt=words.lastIndexOf(recipient,scheduleAt)
+    add('Report recipient','Constraint',s.slice(recipientAt,recipientAt+recipient.length),at+recipientAt)
+    add('Report schedule','Constraint',s.slice(scheduleAt),at+scheduleAt)
+    explicitReportDelivery=true
+    continue
+   }
+  }
+  if(reportUploadExclusion.test(words)&&(explicitReportDelivery||priorReport||/\bthe (?:pdf )?report\b/i.test(words))){
+   add('Report upload','Excluded',s,at)
    continue
   }
   // Explicit prerequisites are constraints, not permission to execute immediately.
@@ -357,7 +379,7 @@ function review(source,held=new Set()) {
  }
  const scope=facts.filter(f=>f.kind==='Required'||f.kind==='Constraint').map(f=>f.quote).join(' ')
  if(!tasks.length&&!held.size&&!conflictChannel)missing('Deliverable','What should be delivered, and who will use it?',9,'The request has no clear builder task yet.')
- if(!facts.some(f=>['Timing','Launch date'].includes(f.id)&&f.kind!=='Excluded'))missing('Deadline','What is the target delivery date?',6,'The delivery date affects the work schedule.')
+ if(!explicitReportDelivery&&!facts.some(f=>['Timing','Launch date'].includes(f.id)&&f.kind!=='Excluded'))missing('Deadline','What is the target delivery date?',6,'The delivery date affects the work schedule.')
  else if(present('Timing','Unclear')&&!questions.has('Timing'))ask('Timing','What exact delivery date should we plan for?',8,'The timing needs a calendar date or clarification.')
  const pages=facts.find(f=>f.id==='Pages'&&f.kind==='Constraint')
  // Page count and visitor actions are independent decisions. Exclusions are not features.
