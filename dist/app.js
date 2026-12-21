@@ -86,8 +86,14 @@ function toggleHold(key){
  if(edited()&&!confirm('Rebuild all three drafts from the original request? This clears your manual edits.'))return
  const paused=!held.has(key)
  if(paused)held.add(key);else held.delete(key)
+ const previousFilter=filter
  filter='All'
- generate()
+ if(!generate()){
+  if(paused)held.delete(key);else held.add(key)
+  filter=previousFilter
+  note('Could not update the review. Your previous review is unchanged.')
+  return
+ }
  note(paused?'Moved to Unclear. Checklist and questions updated.':'Restored to the checklist.')
 }
 function finding(f,root){
@@ -274,6 +280,7 @@ function generate(){
  renderFindings()
  render(0)
  focusPanel()
+ return true
 }
 async function copy(text){
  try{await navigator.clipboard.writeText(text);note('Copied to clipboard');return}catch{}
