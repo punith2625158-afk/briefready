@@ -349,6 +349,7 @@ function review(source,held=new Set()) {
   if(f.held)ask(key,f.field?'Should the form collect the '+f.field+'?':'Should “'+f.quote.slice(0,90)+'” be part of this release?',9,'You marked this item for confirmation.')
   else if(f.id==='Quality')ask(key,'Can you share a reference or a measurable standard for “'+f.quote+'”?',5,'A subjective description is hard to test at delivery.')
   else if(f.id==='Check input')ask(key,'Which project requirements should we use for this request?',4,'The message contains instructions that need a human check.')
+  else if(/\b(?:pending|subject to|awaiting)\s+(?:(?:client|budget|management|legal|security|stakeholder|final|written)\s+){0,3}(?:approval|sign[ -]?off|confirmation)\b/i.test(f.quote))ask(key,'Who must approve “'+f.quote.slice(0,90)+'”, and when is the decision due?',9,'This feature cannot be committed until its approval prerequisite is resolved.')
   else if(f.id==='Blog')ask(key,'Should the blog be included in this release or deferred?',7,'Publishing decisions depend on this choice.')
   else if(f.id==='Form destination'&&revokedRoute)continue
   else if(f.id==='Reminders'&&conflictChannel)continue
