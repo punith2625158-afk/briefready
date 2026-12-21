@@ -63,3 +63,13 @@ test('Readiness explains critical approval blockers in generated brief',()=>{
  const brief=require('./dist/drafts').make(r)[1];
  assert.match(brief,/Execution readiness/);assert.match(brief,/Blocked by critical decisions/);assert.match(brief,/Resolve Approval dependency/);
 });
+
+test('Approval prerequisite export includes exact evidence and source position',()=>{
+ const source='Build a website. Launch only after design approval.';
+ const r=review(source),f=r.facts.find(f=>f.id==='Approval dependency');
+ const brief=require('./dist/drafts').make(r)[1];
+ assert(brief.includes('Execution prerequisites'));assert(brief.includes('“'+f.quote+'” (source character '+(f.at+1)+')'));
+});
+test('Plain text checklist additions cannot appear as confirmed scope',()=>{
+ const d=require('./dist/drafts');assert.match(d.section(2,'[ ] Build website\nAdd payments','[ ] Build website'),/To be confirmed · Add payments/);
+});
