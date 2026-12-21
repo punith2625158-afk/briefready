@@ -34,3 +34,32 @@ test('set-for phrasing uses the actual date, not a partial token',()=>{
  assert.equal(conflict.facts.filter(f=>f.id==='Launch date'&&f.conflict).length,2);
  assert.ok(conflict.questions.some(q=>q.id==='Launch date'));
 })
+
+test('required copy scheduled after launch raises a source-linked launch blocker',()=>{
+ const source='Build a website. Final launch is 2027-05-06. Our marketing team will supply required website copy on 2027-05-08.'
+ const r=review(source)
+ const quotes=r.facts.filter(f=>f.id==='Launch schedule'&&f.conflict)
+ assert.deepEqual(quotes.map(f=>f.quote),['Final launch is 2027-05-06','Our marketing team will supply required website copy on 2027-05-08'])
+ assert(quotes.every(f=>source.slice(f.at,f.at+f.quote.length)===f.quote))
+ assert.equal(r.questions[0].id,'Launch schedule')
+ assert(r.tasks.includes('Website'))
+ assert(!r.gaps.includes('Content owner'))
+ assert.match(require('./dist/drafts').make(r)[1],/Blocked by critical decisions/)
+})
+test('required copy arriving before launch or on the same day does not invent a conflict',()=>{
+ for(const date of ['2027-05-05','2027-05-06']){
+  const r=review('Build a website. Final launch is 2027-05-06. Client will provide required copy on '+date+'.')
+  assert(!r.questions.some(q=>q.id==='Launch schedule'))
+  assert(!r.gaps.includes('Content owner'))
+ }
+})
+test('optional, unrelated, tentative and incomparably dated work does not create a launch conflict',()=>{
+ for(const source of [
+  'Build a website. Final launch is 2027-05-06. We will provide optional website copy on 2027-05-08.',
+  'Build a website. Final launch is 2027-05-06. We will deliver the required monthly report on 2027-05-08.',
+  'Build a website. Final launch is 2027-05-06. We may deliver required website copy on 2027-05-08.',
+  'Build a website. Launch date is May 6. We will deliver required website copy on 2027-05-08.',
+  'Build a website. Final launch is 2027-05-06. We will provide required website copy by 2027-05-08.',
+  'Build a website. Final launch is 2027-05-06. Launch date is 2027-05-09. We will deliver required website copy on 2027-05-08.'
+ ])assert(!review(source).questions.some(q=>q.id==='Launch schedule'),source)
+})
