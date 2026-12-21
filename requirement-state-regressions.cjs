@@ -27,3 +27,28 @@ test('new client evidence is appended, not destructive',()=>{
  const next=Lifecycle.transition(req,'PROPOSED',{evidence:[{quote:'Legal approved checkout',sourceStart:45,sourceEnd:68}],reason:'New client evidence proposes resolution'})
  assert.equal(next.evidence.length,2);assert.equal(req.evidence.length,1);assert.equal(next.history[0].from,'BLOCKED');assert.equal(next.history[0].to,'PROPOSED')
 })
+test('contradictory facts block confirmation and blockers are immutable',()=>{
+ const source='Add checkout. Never add checkout.'
+ const [r]=Lifecycle.project({facts:[{id:'Payments',kind:'Required',at:0,quote:'Add checkout'},{id:'Payments',kind:'Excluded',at:14,quote:'Never add checkout'}]},source)
+ assert.equal(r.state,'BLOCKED')
+ assert.ok(r.blockers.some(b=>b.type==='CONTRADICTION'))
+ assert.ok(Object.isFrozen(r.blockers[0]))
+})
+test('every dependency is retained and exact',()=>{
+ const source='Checkout. Legal approval. Budget approval.'
+ const [r]=Lifecycle.project({facts:[{id:'Payments',kind:'Required',at:0,quote:'Checkout'}],dependencies:[{task:'Payments',at:10,prerequisite:'Legal approval'},{task:'Payments',at:26,prerequisite:'Budget approval'}]},source)
+ assert.equal(r.state,'BLOCKED');assert.equal(r.blockers.length,2)
+})
+test('READY fails closed when blockers remain or confirmation is not Boolean true',()=>{
+ const req={state:'CONFIRMED',evidence:[],blockers:[{}],history:[]}
+ const options={evidence:[{quote:'Approved',sourceStart:0,sourceEnd:8}],reason:'Approved',confirmedByHuman:true}
+ assert.throws(()=>Lifecycle.transition(req,'READY',options),/blockers/)
+ assert.throws(()=>Lifecycle.transition({...req,blockers:[]},'READY',{...options,confirmedByHuman:'true'}),/human confirmation/)
+})
+test('all established scenarios produce source-grounded lifecycle projections',()=>{
+ for(const [,source] of require('./qa/scenarios.json')){
+  const result=review(source)
+  if(result.limited)continue
+  for(const r of Lifecycle.project(result,source))for(const e of r.evidence)assert.equal(source.slice(e.sourceStart,e.sourceEnd),e.quote)
+ }
+})
