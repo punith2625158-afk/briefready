@@ -180,7 +180,7 @@ function review(source,held=new Set()) {
   }
   const collect=/\b(?:collects?|captures?|asks? for|records?|fields?\s*(?:include|are|:))\s*(.*)/i.exec(words)
   const inline=/\b(?:forms?\s+(?:with|requiring)|include)\s+(.+?)\s+fields?\b/i.exec(words)
-  const shorthand=fieldContext && /^(?:no|not|never|without|exclude|except)\s+(?:an? |the )?(?:phone|mobile|e-?mails?|names?|messages?|company|(?:home |postal |shipping )?address(?:es)?|(?:credit |debit )?card numbers?)\b/i.test(words)
+  const shorthand=(fieldContext || /^(?:no|not|never|without|exclude|except)\s+(?:an? |the )?(?:(?:credit |debit )?card numbers?|(?:home|postal|shipping) address(?:es)?)\b/i.test(words)) && /^(?:no|not|never|without|exclude|except)\s+(?:an? |the )?(?:phone|mobile|e-?mails?|names?|messages?|company|(?:home |postal |shipping )?address(?:es)?|(?:credit |debit )?card numbers?)\b/i.test(words)
   const collection=(collect?.[1]||inline?.[1]||(shorthand?words:'')).split(/\b(?:and )?(?:send|use|route|forward|deliver|email to|enable|add|display|show|or send)\b/i)[0]
   const names=fieldNames.filter(([,re])=>re.test(collection))
   for(const [field] of names)add('Contact fields',role,s,at,field)
