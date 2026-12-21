@@ -45,3 +45,5 @@ test('Written zero page count requires clarification',()=>{
  const r=review('Build a website with zero pages.');
  assert(r.facts.some(f=>f.id==='Pages'&&f.kind==='Unclear'));
 });
+
+check('Sensitive exclusions survive intervening unrelated requirements', 'Collect name. Add a dashboard. No card numbers.', [['name','Required'],['card number','Excluded']]);
