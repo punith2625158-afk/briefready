@@ -44,6 +44,8 @@ function count(){
 function resetView(value){
  if((edited()||held.size)&&!confirm('Replace this review? Any edits and items on hold will be cleared.'))return false
  source='';report=null;held.clear();filter='All'
+ $('manual-text').value=''
+ if($('manual-copy').open)$('manual-copy').close()
  selected=0;drafts=[];originals=[];raw.readOnly=false;raw.value=value;out.value=''
  for(const id of ['facts','tabs','printout','evidence','evidence-label'])$(id).replaceChildren()
  $('reasons').querySelector('ol').replaceChildren()
@@ -253,7 +255,10 @@ $('examples').onchange=e=>{const i=e.target.selectedIndex;e.target.selectedIndex
 $('quick-demo').onclick=()=>example(4,true)
 $('run').onclick=()=>raw.readOnly?resetView(source):generate()
 $('clear').onclick=()=>resetView('')
-out.oninput=()=>{drafts[selected]=out.value;hint()}
+out.oninput=()=>{
+ if(out.value.length>262144){out.value=drafts[selected];note('Draft exceeds the safe editing limit.');return}
+ drafts[selected]=out.value;hint()
+}
 $('reset').onclick=()=>{if(selected){drafts[selected]=originals[selected];render(selected);note('Original section restored')}}
 $('copy').onclick=()=>copy(Drafts.section(selected,drafts[selected],originals[selected]))
 $('shortlist').onclick=()=>copy(Drafts.shortlist(drafts[3],originals[3]))
