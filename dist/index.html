@@ -40,7 +40,7 @@
 <main class="wrap">
  <div class="intro">
   <div><h1>Project brief review</h1>
-  <p>Turn a client message into a clear scope, a checklist and questions to ask.</p></div>
+  <p>Turn a vague client message into a source-linked brief, actionable tasks and clarification questions.</p></div>
   <div class="actions" id="exports" hidden>
    <button class="plain" id="print-review"><svg aria-hidden="true" focusable="false"><use href="#print-icon"/></svg>Print</button>
    <button id="download"><svg aria-hidden="true" focusable="false"><use href="#doc"/></svg>Save as text</button>
@@ -53,7 +53,7 @@
     <h2><svg aria-hidden="true" focusable="false"><use href="#msg-icon"/></svg><label for="raw">Client request</label></h2>
     <div class="picker">
      <select id="examples" aria-label="Try an example">
-      <option value="">Examples</option><option>Website</option><option>Booking app</option><option>Dashboard</option><option>Clinic: email restriction</option><option>Design project</option><option>Conflicting scope</option><option>Recruitment: phased release</option>
+      <option value="">Try an example</option><option>Website</option><option>Booking app</option><option>Dashboard</option><option>Clinic: email restriction</option><option>Design project</option><option>Conflicting scope</option><option>Recruitment: phased release</option>
      </select><svg aria-hidden="true"><use href="#select"/></svg>
     </div>
    </div>
@@ -75,14 +75,14 @@
   </section>
   <section id="panel" tabindex="-1" aria-label="Review workspace">
    <div id="empty">
-    <div class="sample-head"><span>Example review</span></div>
+    <div class="sample-head"><span>Example review · Not your results</span></div>
     <div class="paper">
      <blockquote>“Build a <mark class="unclear">simple</mark> <mark class="confirmed">appointment page</mark>. Collect name and email. Send reminders, but never send email.”</blockquote>
      <div class="preview-row"><b class="confirmed"><svg aria-hidden="true" focusable="false"><use href="#ok"/></svg>Confirmed</b><span>Build an appointment page</span></div>
      <div class="preview-row"><b class="unclear"><svg aria-hidden="true" focusable="false"><use href="#help"/></svg>Unclear</b><span>What does “simple” mean?</span></div>
      <div class="preview-row"><b class="missing"><svg aria-hidden="true" focusable="false"><use href="#dots"/></svg>Missing</b><span>Which reminder channel is allowed?</span></div>
     </div>
-    <button id="quick-demo"><svg aria-hidden="true" focusable="false"><use href="#book"/></svg>Try a 30-second example</button>
+    <button id="quick-demo"><svg aria-hidden="true" focusable="false"><use href="#book"/></svg>Try an interactive example</button>
    </div>
    <div id="result" hidden>
     <nav id="tabs" role="radiogroup" aria-label="Review sections"></nav>
@@ -100,7 +100,7 @@
    </div>
   </section>
  </div>
- <footer class="bar"><span>BriefReady <span class="sep">/</span> Team Lion</span><span>English requests · Check the draft before sharing</span><a href="https://github.com/punith2625158-afk/briefready" target="_blank" rel="noopener noreferrer">Source &amp; test evidence</a></footer>
+ <footer class="bar"><span>BriefReady <span class="sep">/</span> Team Lion</span><span>English requests · Verify findings before sharing</span><a href="https://github.com/punith2625158-afk/briefready" target="_blank" rel="noopener noreferrer">Source &amp; test evidence</a></footer>
  <pre hidden id="printout"></pre>
 </main>
 <div id="status" role="status"></div>
@@ -114,7 +114,7 @@
  <h3>Start with a message</h3><p>Paste one English request, or try a sample. BriefReady uses local rules to find common website, app and design requirements. It can miss context or unfamiliar wording.</p>
  <h3>Check the evidence</h3><p>Choose any quoted finding to locate the original text. Use Hold if a task needs confirmation. It moves out of the generated checklist until you restore it. Exclusions stay separate.</p>
  <h3>Prepare the handoff</h3><p>Edit the brief, checklist or questions. Copy a section, copy the first five questions, or save the whole review with its source. Edits to one draft leave other sections unchanged.</p>
- <p class="notice">The app keeps work in this tab. Save or copy it before refreshing. No client message goes to a model or server.</p>
+ <p class="notice">The app keeps work in this tab. Save or copy your review before refreshing or closing the page. No client message goes to a model or server.</p>
 </dialog>
 <script src="review.js"></script><script src="drafts.js"></script><script src="requirement-state.js"></script><script src="app.js"></script>
 </body></html>
