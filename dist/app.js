@@ -122,7 +122,9 @@ function renderFirstAction(root){
  const limited=facts.find(f=>f.id==='Launch date'&&f.conflict)||facts.find(f=>f.held||f.conflict)
  const related=limited&&facts.filter(f=>Drafts.label(f)===Drafts.label(limited)&&(f.held||f.conflict))
  const dependency=facts.find(f=>f.id==='Approval dependency'&&f.kind==='Constraint')
- const blocker=followup?'Reminder delivery':limited?Drafts.label(limited):dependency?'Approval dependency':''
+ const approvalQuestion=questions.find(q=>q.w>=9&&q.reason.startsWith('This feature cannot be committed'))
+ const approvalFact=approvalQuestion&&facts.find(f=>f.kind==='Unclear'&&Drafts.label(f)===approvalQuestion.id)
+ const blocker=followup?'Reminder delivery':limited?Drafts.label(limited):dependency?'Approval dependency':approvalFact?Drafts.label(approvalFact):''
  const ask=followup?channel:blocker?questions.find(q=>q.id===blocker)||questions[0]:questions[0]
  const confirmed=tasks.filter(id=>!followup||id!=='Reminders').map(id=>facts.find(f=>f.id===id&&f.kind==='Required')).filter(Boolean)
  const strip=el('section','',root,'first-action')
@@ -145,13 +147,14 @@ function renderFirstAction(root){
  el('b','Needs a decision',pause)
  if(blocker){
   el('p',blocker+(followup?' needs an allowed channel.':''),pause)
-  const evidence=followup?[...reminder,...facts.filter(f=>f.id==='Outbound email'&&(f.kind==='Excluded'||f.conflict))]:related||[dependency]
+  const evidence=followup?[...reminder,...facts.filter(f=>f.id==='Outbound email'&&(f.kind==='Excluded'||f.conflict))]:related||[dependency||approvalFact]
   const quotes=[...new Map(evidence.map(f=>[f.at+':'+f.quote,f])).values()]
   for(const f of quotes.slice(0,2))link(f.quote,f,pause)
  }else el('p','No specific blocker detected.',pause)
  const next=el('div','',grid)
  el('b','Ask next',next)
  el('p',ask?.q||'No clarification question generated.',next)
+ if(ask?.reason)el('p',ask.reason,next,'tip')
  if(ask)el('button','Open client questions',next,'first-action-link').onclick=()=>{
   render(3)
   out.focus()
