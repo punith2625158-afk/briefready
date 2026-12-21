@@ -57,3 +57,9 @@ test('Engine rejects oversized and non-string inputs safely',()=>{
   assert.throws(()=>review(input),RangeError);
  }
 });
+
+test('Readiness explains critical approval blockers in generated brief',()=>{
+ const r=review('Build a website. Launch only after design approval.');
+ const brief=require('./dist/drafts').make(r)[1];
+ assert.match(brief,/Execution readiness/);assert.match(brief,/Blocked by critical decisions/);assert.match(brief,/Resolve Approval dependency/);
+});
