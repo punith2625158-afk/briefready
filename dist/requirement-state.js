@@ -1,0 +1,54 @@
+'use strict'
+// Evidence-governed requirement lifecycle. Pure and deterministic: no timestamps,
+// randomness or hidden mutation, so the same evidence always yields the same audit state.
+const STATES=Object.freeze({PROPOSED:'PROPOSED',CONFIRMED:'CONFIRMED',BLOCKED:'BLOCKED',READY:'READY',EXCLUDED:'EXCLUDED'})
+const TRANSITIONS=Object.freeze({
+ PROPOSED:new Set(['CONFIRMED','EXCLUDED']),
+ CONFIRMED:new Set(['BLOCKED','READY','EXCLUDED']),
+ BLOCKED:new Set(['PROPOSED','EXCLUDED']),
+ READY:new Set(['BLOCKED','EXCLUDED']),
+ EXCLUDED:new Set(['PROPOSED'])
+})
+const clean=s=>String(s??'').trim().replace(/\s+/g,' ')
+const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
+const evidenceKey=e=>[e.sourceStart,e.quote].join(':')
+function requirementId(label,evidence){
+ const seed=clean(label).toLowerCase()+'|'+[...evidence].map(evidenceKey).sort().join('|')
+ return 'req_'+hash(seed)
+}
+function evidenceFromFact(f,source){
+ if(!f||!Number.isInteger(f.at)||f.at<0||!f.quote||source.slice(f.at,f.at+f.quote.length)!==f.quote)
+  throw new Error('Evidence must be an exact source span')
+ return Object.freeze({quote:f.quote,sourceStart:f.at,sourceEnd:f.at+f.quote.length})
+}
+function project(review,source){
+ const byLabel=new Map()
+ for(const f of review.facts||[]){
+  if(!['Required','Unclear','Excluded'].includes(f.kind))continue
+  const label=f.id+(f.field?' · '+f.field:'')
+  if(!byLabel.has(label))byLabel.set(label,[])
+  byLabel.get(label).push(f)
+ }
+ const deps=new Map((review.dependencies||[]).map(d=>[d.task,d]))
+ return [...byLabel].map(([label,facts])=>{
+  const evidence=facts.map(f=>evidenceFromFact(f,source))
+  const excluded=facts.every(f=>f.kind==='Excluded')
+  const blocked=facts.some(f=>f.kind==='Unclear'&&(f.dependency||f.conflict||f.held))||deps.has(facts[0].id)
+  const confirmed=facts.some(f=>f.kind==='Required')
+  const state=excluded?STATES.EXCLUDED:blocked?STATES.BLOCKED:confirmed?STATES.CONFIRMED:STATES.PROPOSED
+  const dep=deps.get(facts[0].id)
+  const blockers=dep?[{type:'DEPENDENCY',evidence:Object.freeze({quote:dep.prerequisite,sourceStart:dep.at,sourceEnd:dep.at+dep.prerequisite.length})}]:[]
+  return Object.freeze({id:requirementId(label,evidence),label,state,evidence:Object.freeze(evidence),blockers:Object.freeze(blockers),history:Object.freeze([])})
+ })
+}
+function transition(req,to,{evidence,reason,confirmedByHuman=false}={}){
+ if(!req||!TRANSITIONS[req.state]?.has(to))throw new Error('Illegal requirement transition: '+req?.state+' -> '+to)
+ if(!Array.isArray(evidence)||!evidence.length)throw new Error('A transition requires evidence')
+ if(!clean(reason))throw new Error('A transition requires a reason')
+ if(to===STATES.READY&&!confirmedByHuman)throw new Error('READY requires explicit human confirmation')
+ const seen=new Set((req.evidence||[]).map(evidenceKey)),added=[]
+ for(const e of evidence){if(!e||!Number.isInteger(e.sourceStart)||e.sourceStart<0||!clean(e.quote))throw new Error('Invalid transition evidence');if(!seen.has(evidenceKey(e))){seen.add(evidenceKey(e));added.push(Object.freeze({...e}))}}
+ const event=Object.freeze({from:req.state,to,evidence:Object.freeze(added),reason:clean(reason),confirmedByHuman:Boolean(confirmedByHuman)})
+ return Object.freeze({...req,state:to,evidence:Object.freeze([...(req.evidence||[]),...added]),blockers:to===STATES.READY?Object.freeze([]):req.blockers,history:Object.freeze([...(req.history||[]),event])})
+}
+module.exports={STATES,project,transition,requirementId}
