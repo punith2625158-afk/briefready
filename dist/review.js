@@ -102,6 +102,7 @@ function kindFor(id,hit,words,owner){
  const left=before.split(/\b(?:then|also|plus|and (?:add|build|include|create|enable))\b/i).pop()
  const neg=negative.test(left)||postNegative.test(after)
  const possibly=uncertainWords.test(left)||/^\s*(?:(?:are|is|will be)\s+)?(?:if|unless|optional|later|depending|would be nice|might|may|nice to have|only if|in phase (?:2|two))\b/i.test(after)
+ const removal=/\b(?:should|must|will|needs? to)\s+be\s+(?:removed|retired|decommissioned)\b/i.exec(words)
  const alternative=/\b(?:either|or)\b/i.test(words)&&!negative.test(words)&&!/\b(?:with|including|featuring)\b.+\bor\b/i.test(after)
  if((id==='Timing' && dateIsUncertain(hit[0])) ||
    (id==='Pages'&&/\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s*(?:-|–|to|or)\s*$/i.test(before)) ||
@@ -113,8 +114,9 @@ function kindFor(id,hit,words,owner){
   return 'Excluded'
  }
  if(possibly||alternative||(/\b(?:if|unless)\b/i.test(after)&&!/[\s,](?:and|with|including|plus|that)\b/i.test(after)))return 'Unclear'
+ if(removal&&hit.index<removal.index&&!/\b(?:add|build|create|implement)\b/i.test(words.slice(0,removal.index)))return 'Excluded'
  if(!/\b(?:redesign|refresh|rebuild|update|revamp|modernize|improve|migrate)\b/i.test(before)&&/\b(?:existing|already (?:have|has|built|use)|currently (?:have|has|use)|used to|previous)(?: an?| the)?\s*$/i.test(before) ||
-   /^\s+(?:already\s+(?:exists?|works?|is\s+(?:live|built|deployed|in place))|is\s+already\s+(?:live|built|deployed|in place))\b/i.test(after))
+   /^\s+(?:already\s+(?:exists?|works?|is\s+(?:live|built|deployed|in place|in production))|is\s+already\s+(?:live|built|deployed|in place|in production))\b/i.test(after))
   return 'Context'
  return owner||constraintIds.has(id)?'Constraint':'Required'
 }
@@ -142,6 +144,10 @@ function review(source,held=new Set()) {
   if(/^(?:hello|hi(?: there)?|thank you|thanks|regards|(?:client |project |scope |meeting |review |draft from )?(?:note|notes|intake|brief|request|message|email):)$/i.test(s))continue
   // Blank links with spaces of the same length, including UTF-16 surrogate pairs.
   const words=s.replace(urls,t=>' '.repeat(t.length))
+  if(/^(?:our |the )?(?:customers?|users?|visitors?)\s+(?:ask(?:s|ed)?|have asked)\s+for\b/i.test(words)){
+   add('Reported feedback','Unclear',s,at)
+   continue
+  }
   const routeHere=route.test(s)
   const eligible=!negative.test(words)&&!uncertainWords.test(words)&&!/\b(?:or|either)\b/i.test(words)
   const owner=owns.test(words)&&!/^.{0,40}\b(?:can|could|will|would)\s+you\b/i.test(words)
@@ -179,7 +185,8 @@ function review(source,held=new Set()) {
   const names=fieldNames.filter(([,re])=>re.test(collection))
   for(const [field] of names)add('Contact fields',role,s,at,field)
   fieldContext=!!names.length
-  const emailSend=/\b(?:send|deliver|sending)\s+(?:(?:confirmation|notification|reminder|marketing)\s+)?(?:e-?mails?|(?:notifications?|reminders?)\s+(?:by|via)\s+e-?mail)\b/i
+  const paymentEmail=/\bpayment\s+(?:(?:confirmation|notification)\s+)?e-?mails?\b/i.exec(words)
+  const emailSend=/\b(?:send|deliver|sending)\s+(?:(?:confirmation|notification|reminder|marketing|payment(?:\s+(?:confirmation|notification))?)\s+)?(?:e-?mails?|(?:notifications?|reminders?)\s+(?:by|via)\s+e-?mail)\b/i
   if(emailSend.test(words)||negative.test(words)&&/\b(?:use|via|by|over)\s+e-?mail\b/i.test(words))add('Outbound email',role,s,at)
   if(/\b(?:send|provide|schedule|set up|enable|add)\b[^.!?]*\breminders?\b/i.test(words))add('Reminders',role,s,at)
   for(const [id,re] of terms) {
@@ -189,6 +196,8 @@ function review(source,held=new Set()) {
    for(const hit of words.matchAll(new RegExp(re.source,'gi'))){
     if(facts.length>=140){limited=true;break}
     if(custom&&hit.index>=pageStart&&hit.index+hit[0].length<=pageEnd&&!constraintIds.has(id))continue
+    if(id==='Payments'&&paymentEmail&&hit.index===paymentEmail.index)continue
+    if(id==='Login'&&/^sign[ -]?up$/i.test(hit[0])&&/\b(?:on|during|at)\s*$/i.test(words.slice(0,hit.index)))continue
     if(id==='Store'&&/^e-?commerce$/i.test(hit[0])&&/\bstore\b/i.test(words))continue
     if(id==='App'&&/^system$/i.test(hit[0])&&approves.test(words))continue
     if(id==='App'&&/^api$/i.test(hit[0])&&datasets.test(words))continue
@@ -217,6 +226,7 @@ function review(source,held=new Set()) {
  if(revokedRoute)for(const f of facts)if(f.id==='Form destination'&&f.kind==='Constraint')f.kind='Unclear'
  const emailProhibited=present('Outbound email','Excluded')
  const conflictChannel=emailProhibited&&facts.some(f=>f.id==='Reminders'&&f.kind==='Required'&&/\b(?:via|by|over)\s+e-?mail\b/i.test(f.quote))
+ const reminderOnlyEmailConflict=conflictChannel&&facts.filter(f=>f.id==='Outbound email'&&f.kind==='Required').every(f=>/\breminders?\s+(?:via|by|over)\s+e-?mail\b/i.test(f.quote))
  if(conflictChannel){
   for(const f of facts)if(f.id==='Reminders'&&f.kind==='Required'&&/\b(?:via|by|over)\s+e-?mail\b/i.test(f.quote))f.kind='Unclear'
   missing('Reminder channel','The request specifies and prohibits email reminders. Which channel is permitted?',11,'One channel is both requested and excluded.')
@@ -228,6 +238,7 @@ function review(source,held=new Set()) {
   if(group.some(f=>f.kind==='Excluded')&&group.some(f=>f.kind==='Required')||
     id==='Pages'&&new Set(group.map(numberOfPages)).size>1){
    group.forEach(f=>{f.kind='Unclear';f.conflict=true})
+   if(id==='Outbound email'&&reminderOnlyEmailConflict)continue
    ask(key,'The request conflicts on '+(field||id.toLowerCase())+'. '+(field?'Which fields should be collected?':'Which version applies?'),10,'The original wording supports incompatible interpretations.')
   }
  }
@@ -237,7 +248,7 @@ function review(source,held=new Set()) {
  const seenUnclear=new Set()
  for(const f of facts.filter(f=>f.kind==='Unclear')){
   const key=findingKey(f)
-  if(questions.has(key)||f.id==='Timing'||seenUnclear.has(f.quote)&&!f.held)continue
+  if(questions.has(key)||f.id==='Outbound email'&&f.conflict&&reminderOnlyEmailConflict||f.id==='Timing'||seenUnclear.has(f.quote)&&!f.held)continue
   seenUnclear.add(f.quote)
   if(f.held)ask(key,f.field?'Should the form collect the '+f.field+'?':'Should “'+f.quote.slice(0,90)+'” be part of this release?',9,'You marked this item for confirmation.')
   else if(f.id==='Quality')ask(key,'Can you share a reference or a measurable standard for “'+f.quote+'”?',5,'A subjective description is hard to test at delivery.')
@@ -248,7 +259,7 @@ function review(source,held=new Set()) {
   else ask(key,'Could you clarify “'+f.quote.slice(0,100)+'”'+(f.quote.length>100?' (excerpt)':'')+'?',6,'This wording cannot be treated as an agreed requirement.')
  }
  const scope=facts.filter(f=>f.kind==='Required'||f.kind==='Constraint').map(f=>f.quote).join(' ')
- if(!tasks.length&&!held.size)missing('Deliverable','What should be delivered, and who will use it?',9,'The request has no clear builder task yet.')
+ if(!tasks.length&&!held.size&&!conflictChannel)missing('Deliverable','What should be delivered, and who will use it?',9,'The request has no clear builder task yet.')
  if(!facts.some(f=>f.id==='Timing'&&f.kind!=='Excluded'))missing('Deadline','What is the target delivery date?',6,'The delivery date affects the work schedule.')
  else if(present('Timing','Unclear'))ask('Timing','What exact delivery date should we plan for?',8,'The timing needs a calendar date or clarification.')
  const pages=facts.find(f=>f.id==='Pages'&&f.kind==='Constraint')

@@ -49,3 +49,44 @@ test('negative and conditional passive statements never become confirmed',()=>{
 test('a by-date is not treated as a named approver',()=>{
  assert.ok(!review('The draft must be approved by Friday.').facts.some(f=>f.id==='Approval'&&f.kind==='Constraint'))
 })
+test('removed features do not return as build tasks or access questions',()=>{
+ const source='A map is required. Existing chat and login should be removed.'
+ const r=review(source)
+ assert.deepEqual(r.tasks,['Map'])
+ assert.ok(['Chat','Login'].every(id=>r.facts.some(f=>f.id===id&&f.kind==='Excluded'&&source.slice(f.at,f.at+f.quote.length)===f.quote)))
+ assert.ok(!r.gaps.includes('Access'))
+})
+test('customer wish-list background is not confirmed build scope',()=>{
+ const source='Our customers ask for a searchable product catalogue. We only need a static brochure.'
+ const r=review(source)
+ assert.deepEqual(r.tasks,['Design'])
+ assert.ok(!r.facts.some(f=>f.id==='Store'&&f.kind==='Required'))
+})
+test('do not mistake requested replacement work for unrelated removal',()=>{
+ const r=review('Add login. The old profile photo should be removed.')
+ assert.ok(r.tasks.includes('Login'))
+})
+test('payment notification exclusion does not disable payment collection',()=>{
+ const r=review('Build an online store. Accept payments via Stripe only. The team will confirm each payment manually in the admin queue. Do not send payment emails.')
+ assert.ok(r.tasks.includes('Payments'))
+ assert.ok(r.facts.some(f=>f.id==='Outbound email'&&f.kind==='Excluded'&&f.quote==='Do not send payment emails'))
+ assert.ok(!r.facts.some(f=>f.id==='Payments'&&f.conflict))
+})
+test('an in-production dashboard is not new scope',()=>{
+ const r=review('Our inventory dashboard is already in production. Add Excel export. No customer account or checkout changes are required.')
+ assert.ok(r.tasks.includes('Export'))
+ assert.ok(!r.tasks.includes('Dashboard'))
+})
+test('collecting fields on signup does not commission login',()=>{
+ const r=review('Include the beta signup form in this release. The form must not collect phone numbers. Collect phone numbers and email addresses on signup.')
+ assert.ok(r.tasks.includes('Contact form'))
+ assert.ok(!r.tasks.includes('Login'))
+ assert.ok(!r.gaps.includes('Access'))
+})
+test('a blocked reminder goal produces one channel question, not generic missing scope',()=>{
+ const r=review('Send reminders via email. Do not send email.')
+ assert.ok(!r.tasks.includes('Outbound email')&&!r.tasks.includes('Reminders'))
+ assert.ok(r.facts.some(f=>f.id==='Reminders'&&f.kind==='Unclear'))
+ assert.equal(r.questions.filter(q=>q.id==='Reminder channel').length,1)
+ assert.ok(!r.questions.some(q=>q.id==='Outbound email'||q.id==='Deliverable'))
+})

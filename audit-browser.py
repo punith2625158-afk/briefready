@@ -32,7 +32,7 @@ with sync_playwright() as w:
   expect(p.locator('#facts')).to_contain_text('Reminder channel')
   p.get_by_role('button',name='Contact fields · Required · name',exact=False).click()
   assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')=='Collect name and email'
-  p.get_by_role('button',name='Checklist',exact=True).click();assert '[ ] Outbound email' not in p.locator('#out').input_value()
+  p.get_by_role('radio',name='Checklist',exact=True).click();assert '[ ] Outbound email' not in p.locator('#out').input_value()
   p.locator('#out').fill('Edited checklist for the judge')
   p.locator('#copy').click();expect(p.locator('#status')).to_contain_text('Copied')
   assert 'Edited checklist for the judge' in p.evaluate('navigator.clipboard.readText()')
@@ -47,7 +47,7 @@ with sync_playwright() as w:
   p.reload()
   p.locator('#raw').fill('Build a modern website. Add a contact form and checkout. Add login, a dashboard and a blog.')
   p.locator('#run').click()
-  p.get_by_role('button',name='Questions',exact=True).click()
+  p.get_by_role('radio',name='Questions',exact=True).click()
   questions=p.locator('#out').input_value()
   assert len(questions.splitlines())>5,questions
   p.locator('#out').fill(questions+'\nFinal question: confirm the handoff owner.')
@@ -60,7 +60,7 @@ with sync_playwright() as w:
   assert p.evaluate('localStorage.length + sessionStorage.length')==0
   assert not errors,errors
   p.locator('#examples').select_option(label='Clinic: email restriction');p.locator('#run').click()
-  p.get_by_role('button',name='Brief',exact=True).click();p.locator('#out').fill('Manual copy preserves this changed brief.')
+  p.get_by_role('radio',name='Brief',exact=True).click();p.locator('#out').fill('Manual copy preserves this changed brief.')
   p.evaluate("Object.defineProperty(navigator.clipboard,'writeText',{value:async()=>{throw Error('Denied in test')}});document.execCommand=()=>false")
   p.locator('#all').click();expect(p.locator('#manual-copy')).to_be_visible()
   assert 'Manual copy preserves this changed brief.' in p.locator('#manual-text').input_value()
@@ -72,15 +72,15 @@ with sync_playwright() as w:
   assert p.locator('#printout').text_content()==''
 
   if width==1280:
-   p.get_by_role('button',name='Findings',exact=True).click()
+   p.get_by_role('radio',name='Findings',exact=True).click()
    p.screenshot(path='briefready-judge.png',full_page=True)
   p.reload()
   p.locator('#raw').fill('Build an appointment page. Send reminders via email. Do not send email.')
   p.locator('#run').click()
   expect(p.locator('#facts')).to_contain_text('Reminder channel')
-  p.get_by_role('button',name='Questions',exact=True).click()
+  p.get_by_role('radio',name='Questions',exact=True).click()
   assert 'Which channel is permitted?' in p.locator('#out').input_value()
-  p.get_by_role('button',name='Checklist',exact=True).click()
+  p.get_by_role('radio',name='Checklist',exact=True).click()
   assert '[ ] Reminders' not in p.locator('#out').input_value()
   for brief,question in [
    ('Build a booking page. Do not offer slots from 9 am to 5 pm. Receptionist confirms bookings.', 'Which time slots should be available?'),
@@ -88,7 +88,7 @@ with sync_playwright() as w:
    ('Add a contact form. Send submissions to intake@example.com.', 'Which fields should the form collect?'),
    ('Build a dashboard. Do not use sales numbers from CSV.', 'Which metrics and data sources should the dashboard use?')]:
    p.reload();p.locator('#raw').fill(brief);p.locator('#run').click()
-   p.get_by_role('button',name='Questions',exact=True).click()
+   p.get_by_role('radio',name='Questions',exact=True).click()
    assert question in p.locator('#out').input_value()
   p.reload()
   p.locator('#raw').fill('Add a contact form. Record name. Never collect phone numbers.')
@@ -98,10 +98,10 @@ with sync_playwright() as w:
   if width==1280: p.screenshot(path='briefready-judge.png',full_page=True)
   p.get_by_role('button',name='Contact fields · Excluded · phone number',exact=False).click()
   assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')=='Never collect phone numbers'
-  p.get_by_role('button',name='Questions',exact=True).click()
+  p.get_by_role('radio',name='Questions',exact=True).click()
   assert 'Where should form submissions go?' in p.locator('#out').input_value()
   assert 'conflicts' not in p.locator('#out').input_value()
-  p.get_by_role('button',name='Checklist',exact=True).click()
+  p.get_by_role('radio',name='Checklist',exact=True).click()
   assert '[ ] Contact fields — name' in p.locator('#out').input_value()
   assert '[ ] Contact fields — phone number' not in p.locator('#out').input_value()
   assert p.evaluate('document.documentElement.scrollWidth')==width
@@ -112,7 +112,7 @@ with sync_playwright() as w:
   p.locator('#run').click()
   p.get_by_role('button',name='Approval · Constraint',exact=False).click()
   assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')=='The installer must approve quotes before they reach the customer'
-  p.get_by_role('button',name='Checklist',exact=True).click()
+  p.get_by_role('radio',name='Checklist',exact=True).click()
   checklist=p.locator('#out').input_value()
   assert '[ ] Build quote request page' in checklist and '[ ] Support payments' not in checklist
   p.locator('#out').fill(checklist+'\n[ ] Finalize pricing with client')
@@ -125,8 +125,25 @@ with sync_playwright() as w:
   p.locator('#raw').fill('A migration status page is required. The draft must be approved by the release coordinator before publication.')
   p.locator('#run').click()
   expect(p.get_by_role('button',name='Approval · Constraint',exact=False)).to_be_visible()
-  p.get_by_role('button',name='Checklist',exact=True).click()
+  p.get_by_role('radio',name='Checklist',exact=True).click()
   assert '[ ] Build migration status page' in p.locator('#out').input_value()
+  assert not errors,errors
+  p.reload()
+  p.get_by_role('button',name='Try a 30-second example').click()
+  group=p.get_by_role('radiogroup',name='Review sections')
+  f=group.get_by_role('radio',name='Findings')
+  expect(f).to_have_attribute('aria-checked','true')
+  f.focus()
+  p.keyboard.press('ArrowRight')
+  brief=group.get_by_role('radio',name='Brief')
+  expect(brief).to_be_focused()
+  expect(brief).to_have_attribute('aria-checked','true')
+  expect(p.locator('#out')).to_have_attribute('aria-label','Edit Brief')
+  p.keyboard.press('End')
+  expect(group.get_by_role('radio',name='Questions')).to_have_attribute('aria-checked','true')
+  p.keyboard.press('Home')
+  expect(f).to_have_attribute('aria-checked','true')
+  assert p.evaluate('document.documentElement.scrollWidth')==width
   assert not errors,errors
   con.close()
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')

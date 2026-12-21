@@ -160,7 +160,10 @@ function hint(){
 }
 function render(i){
  selected=i
- for(const [k,b] of [...$('tabs').children].entries())b.setAttribute('aria-pressed',k===i)
+ for(const [k,b] of [...$('tabs').children].entries()){
+  b.setAttribute('aria-checked',k===i)
+  b.tabIndex=k===i?0:-1
+ }
  $('editor').hidden=!i
  $('facts').hidden=!!i
  if(!i)return
@@ -194,7 +197,24 @@ function generate(){
  $('panel').classList.add('active')
  $('result').hidden=$('exports').hidden=$('all').hidden=false
  $('tabs').replaceChildren()
- Drafts.titles.forEach((n,i)=>{el('button',n,$('tabs')).onclick=()=>render(i)})
+ Drafts.titles.forEach((n,i)=>{
+  const b=el('button',n,$('tabs'))
+  b.type='button'
+  b.setAttribute('role','radio')
+  b.onclick=()=>render(i)
+  b.onkeydown=e=>{
+   const count=Drafts.titles.length
+   let next
+   if(e.key==='ArrowRight'||e.key==='ArrowDown')next=(i+1)%count
+   else if(e.key==='ArrowLeft'||e.key==='ArrowUp')next=(i+count-1)%count
+   else if(e.key==='Home')next=0
+   else if(e.key==='End')next=count-1
+   else return
+   e.preventDefault()
+   render(next)
+   $('tabs').children[next].focus()
+  }
+ })
  const reasons=$('reasons').querySelector('ol')
  reasons.replaceChildren()
  for(const q of report.questions){
