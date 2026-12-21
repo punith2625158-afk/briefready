@@ -246,5 +246,11 @@ with sync_playwright() as w:
    assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')==quote
   p.get_by_role('radio',name='Questions',exact=True).click()
   assert 'delivery date' not in p.locator('#out').input_value()
+  p.get_by_role('radio',name='Checklist',exact=True).click()
+  for quote in ('the finance team','every Monday at 9 am'):
+   assert quote in p.locator('#out').input_value()
+  p.locator('#all').click()
+  expect(p.locator('#status')).to_contain_text('Copied')
+  assert 'every Monday at 9 am' in p.evaluate('navigator.clipboard.readText()')
   con.close()
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')
