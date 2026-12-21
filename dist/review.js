@@ -430,9 +430,14 @@ function review(source,held=new Set()) {
    affected.forEach(f=>{f.kind='Unclear';f.dependency=true})
    const dep=facts.find(f=>f.id==='Approval dependency'&&f.quote===c.s)
    if(dep&&!dependencyFacts.some(d=>d.task===id&&d.prerequisite===dep.quote))dependencyFacts.push({task:id,prerequisite:dep.quote,at:dep.at})
-   ask(id,'Who must approve '+id.toLowerCase()+' before it becomes committed scope?',10,'A separate clause makes this task conditional on approval.')
+   ask(id,'Who must approve '+id.toLowerCase()+' before work starts, and where should that approval be recorded?',10,'A separate clause makes this task conditional on approval.')
   }
  }
+ // Task-specific questions replace the generic approval question only when
+ // every approval clause is accounted for; unassigned gates still need a question.
+ const linkedApprovalOffsets=new Set(dependencyFacts.map(d=>d.at))
+ const approvalClauses=facts.filter(f=>f.id==='Approval dependency'&&f.kind==='Constraint')
+ if(approvalClauses.length&&approvalClauses.every(f=>linkedApprovalOffsets.has(f.at)))questions.delete('Approval dependency')
  const choices=[...new Set(facts.filter(f=>f.kind==='Required').map(findingKey))]
  for(const f of facts)if(f.kind==='Required'&&held.has(findingKey(f))){f.held=true;f.kind='Unclear'}
  const tasks=[...new Set(facts.filter(f=>f.kind==='Required').map(f=>f.id))]

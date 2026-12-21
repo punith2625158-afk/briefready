@@ -290,5 +290,18 @@ with sync_playwright() as w:
   p.locator('#run').click()
   p.get_by_role('radio',name='Questions',exact=True).click()
   assert 'text, images' not in p.locator('#out').input_value() and 'data source' not in p.locator('#out').input_value()
+  p.reload()
+  p.locator('#raw').fill('Build a website. Add checkout. Checkout only after legal approval. Create a weekly PDF report.')
+  p.locator('#run').click()
+  p.get_by_role('radio',name='Questions',exact=True).click()
+  questions=p.locator('#out').input_value()
+  assert questions.count('Who must approve payments')==1
+  assert 'where should that approval be recorded?' in questions
+  assert 'Who provides the required approval' not in questions
+  assert 'Which data source should the report use?' in questions
+  p.get_by_role('radio',name='Checklist',exact=True).click()
+  checklist=p.locator('#out').input_value()
+  assert not any('checkout' in line.lower() for line in checklist.splitlines() if line.startswith('[ ]'))
+  assert not errors,errors
   con.close()
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')
