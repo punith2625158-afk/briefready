@@ -132,3 +132,8 @@ Purushothaman R is the Team Lion participant. ChatGPT/Codex assisted with planni
 ## Latest scope interpretation validation
 
 See [the targeted scope upgrade evidence](qa/SCOPE_UPGRADE.md) for the paired before/after evaluation and reproducible regression commands.
+
+
+### Accessibility candidate update
+
+The CSS-only accessibility candidate `8d1dde8` passed core and security CI. The live stylesheet is not yet synchronized; see the [accessibility release record](docs/ACCESSIBILITY.md) for changes, evidence and remaining validation. No WCAG conformance claim is made.
