@@ -43,9 +43,10 @@ const Drafts = (() => {
    '- Critical decisions: '+blockers.length+'; total open questions: '+r.questions.length,
    ...blockers.map(q=>'- Resolve '+q.id+': '+q.q)
   ])
+  const dependencies=block('Execution prerequisites',ofKind('Constraint').filter(f=>f.id==='Approval dependency').map(f=>'- Approval prerequisite — “'+f.quote+'” (source character '+(f.at+1)+'); resolve approval authority before the conditional action.'))
   const brief=combine([
    block('Confirmed requirements',scope.length?scope.map(s=>'- '+s):['No agreed builder tasks identified.']),
-   readiness,constraints,owners,exclusions,unclear,missing
+   readiness,dependencies,constraints,owners,exclusions,unclear,missing
   ])
   const pending=open.filter(f=>!['Timing','Quality','Review wording','Check input'].includes(f.id))
   const checklist=combine([
@@ -63,7 +64,7 @@ const Drafts = (() => {
   const known=new Set(original.split('\n').map(line=>line.trim()))
   const lines=text.split('\n').map(line=>{
    if(known.has(line.trim()))return line
-   if(i===2&&/^\s*(?:[-*]\s*)?\[[ xX]?\]/.test(line))return 'To be confirmed · '+line.trim()
+   if(i===2&&line.trim())return 'To be confirmed · '+line.trim()
    if(i===1&&line.trim()&&!/^\s*(?:To be confirmed|Unclear)/i.test(line))return 'User edit · To be confirmed · '+line
    return line
   })
