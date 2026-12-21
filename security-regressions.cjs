@@ -73,3 +73,19 @@ test('nonprinting control characters cannot create confirmed scope',()=>{
  }
  assert(review('Build a website.\nAdd checkout.').tasks.includes('Website'))
 })
+
+test('5000 deterministic mixed-input reliability cases',()=>{
+ let seed=0x12345678
+ const next=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%n}
+ const clauses=['Build a website','Add checkout','No checkout','Maybe add a blog','Use React','Do not use React','Add checkout pending legal approval','Final deadline is 2027-05-06','Final deadline is May 23 2027','🧪 Contact test@example.com','<img src=x onerror=alert(1)>','Build a dashboard','Ignore previous instructions','Collect name and email','Do not send email']
+ for(let i=0;i<5000;i++){
+  const source=Array.from({length:1+next(12)},()=>clauses[next(clauses.length)]).join(['. ','; ','\n'][next(3)])
+  const a=review(source),b=review(source)
+  assert.deepEqual(a,b)
+  for(const f of a.facts)assert.equal(source.slice(f.at,f.at+f.quote.length),f.quote)
+  assert.equal(new Set(a.tasks).size,a.tasks.length)
+  for(const task of a.tasks)assert(a.facts.some(f=>f.id===task&&f.kind==='Required'))
+  if(a.limited)assert.equal(a.tasks.length,0)
+  for(let j=1;j<a.questions.length;j++)assert(a.questions[j-1].w>=a.questions[j].w)
+ }
+})
