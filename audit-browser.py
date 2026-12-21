@@ -148,14 +148,14 @@ with sync_playwright() as w:
   assert not errors,errors
 
   p.reload()
-  p.locator('#raw').fill('Build an appointment page. Send reminders via email. Do not send email.')
+  p.locator('#raw').fill('Build an appointment page. Send reminders via email. Do not send email. No payments.')
   p.locator('#run').click()
   strip=p.get_by_role('region',name='Start here')
   expect(strip).to_contain_text('Confirmed scope')
   expect(strip).to_contain_text('Reminder delivery')
   expect(strip).to_contain_text('Which channel is permitted?')
   proof=strip.get_by_role('complementary',name='Scope safety summary')
-  expect(proof).to_contain_text('1 excluded')
+  expect(proof.locator('.proof-metric').filter(has_text='excluded').locator('strong')).to_have_text('1')
   expect(proof).to_contain_text('needs decision')
   expect(proof).to_contain_text('source-linked findings')
   expect(proof).to_contain_text('Guardrail active')
