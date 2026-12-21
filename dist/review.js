@@ -291,7 +291,7 @@ function review(source,held=new Set()) {
  const scope=facts.filter(f=>f.kind==='Required'||f.kind==='Constraint').map(f=>f.quote).join(' ')
  if(!tasks.length&&!held.size&&!conflictChannel)missing('Deliverable','What should be delivered, and who will use it?',9,'The request has no clear builder task yet.')
  if(!facts.some(f=>f.id==='Timing'&&f.kind!=='Excluded'))missing('Deadline','What is the target delivery date?',6,'The delivery date affects the work schedule.')
- else if(present('Timing','Unclear'))ask('Timing','What exact delivery date should we plan for?',8,'The timing needs a calendar date or clarification.')
+ else if(present('Timing','Unclear')&&!questions.has('Timing'))ask('Timing','What exact delivery date should we plan for?',8,'The timing needs a calendar date or clarification.')
  const pages=facts.find(f=>f.id==='Pages'&&f.kind==='Constraint')
  // Page count and visitor actions are independent decisions. Exclusions are not features.
  if(active('Website')&&tasks.every(t=>['Website','Design','Documentation'].includes(t))&&!present('Visitor goal','Constraint')){
