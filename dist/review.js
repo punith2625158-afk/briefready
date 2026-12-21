@@ -147,6 +147,7 @@ function review(source,held=new Set()) {
   if(owner)add('Responsibility',role==='Required'?'Owner':'Unclear',s,at)
   if(routeHere)context('Form destination')
   if(approves.test(words))context('Booking approval')
+  if(eligible&&!words.endsWith('?')&&/\bvisitors? (?:can|must|should|will|need to|needs to) (?:be able to )?(?:see|view|read|browse|compare|find|learn|check|explore|request|submit|contact|watch|join|apply|register|buy|order|sign|book|reserve|download)\b/i.test(words))context('Visitor goal')
   if(windowRule.test(words)&&hours.test(words))context('Availability')
   if(datasets.test(words))context('Data source')
   if(criteria.test(words)&&!/\b(?:TBD|unknown|unspecified|not decided)\b/i.test(words))context('Acceptance')
@@ -223,7 +224,7 @@ function review(source,held=new Set()) {
   if(questions.has(key)||f.id==='Timing'||seenUnclear.has(f.quote)&&!f.held)continue
   seenUnclear.add(f.quote)
   if(f.held)ask(key,f.field?'Should the form collect the '+f.field+'?':'Should “'+f.quote.slice(0,90)+'” be part of this release?',9,'You marked this item for confirmation.')
-  else if(f.id==='Quality')ask(key,'Can you share a reference or a measurable standard for “'+f.quote+'”?',4,'A subjective description is hard to test at delivery.')
+  else if(f.id==='Quality')ask(key,'Can you share a reference or a measurable standard for “'+f.quote+'”?',5,'A subjective description is hard to test at delivery.')
   else if(f.id==='Check input')ask(key,'Which project requirements should we use for this request?',4,'The message contains instructions that need a human check.')
   else if(f.id==='Blog')ask(key,'Should the blog be included in this release or deferred?',7,'Publishing decisions depend on this choice.')
   else if(f.id==='Form destination'&&revokedRoute)continue
@@ -235,10 +236,14 @@ function review(source,held=new Set()) {
  if(!facts.some(f=>f.id==='Timing'&&f.kind!=='Excluded'))missing('Deadline','What is the target delivery date?',6,'The delivery date affects the work schedule.')
  else if(present('Timing','Unclear'))ask('Timing','What exact delivery date should we plan for?',8,'The timing needs a calendar date or clarification.')
  const pages=facts.find(f=>f.id==='Pages'&&f.kind==='Constraint')
- if(active('Website')&&!present('Page details','Constraint')&&!/landing page|home ?page|(?:one|single|1)[ -]page/i.test(scope)&&!questions.has('Pages')){
+ // Page count and visitor actions are independent decisions. Exclusions are not features.
+ if(active('Website')&&tasks.every(t=>['Website','Design','Documentation'].includes(t))&&!present('Visitor goal','Constraint')){
+  missing('Visitor actions','What should visitors be able to do on the site?',7,'The client has named a site without specifying a visitor task.')
+ }
+ if(active('Website')&&!present('Page details','Constraint')&&!/landing page|home ?page|\b(?:one|single|1)[ -]page\b/i.test(scope)&&!questions.has('Pages')){
   const optional=present('Blog','Unclear')&&!present('Blog','Required')&&!facts.some(f=>f.id==='Blog'&&(f.conflict||f.held))
   const count=pages?numberOfPages(pages):null
-  const prompt=count?'Which '+count+' pages should the site include':'Which pages should the website include'
+  const prompt=count?'Which '+count+' pages should the site include':optional?'Which pages should the website include':'How many pages do you need, and what should each cover'
   if(optional)questions.delete('Blog')
   missing('Page names',prompt+(optional?', and '+(count?'would the optional blog be one of them':'is the blog part of this release'):'')+'?',7,'The page list determines what the builder needs to deliver.')
  }
@@ -268,7 +273,10 @@ function review(source,held=new Set()) {
  if(active('Blog')&&!confirmed(/\b(?:team|staff|admins?|editors?|we) (?:can |will )?publish\b/i))missing('Publishing','Who should be able to publish blog posts?',4,'Publishing permissions determine the editing workflow.')
  if(active('Data migration')&&!confirmed(/\bfrom .{1,50} to .+/i))missing('Migration','Which source and destination systems are involved, and what must be transferred?',7,'Migration depends on source and destination formats.')
  if(active('Data pipeline')&&!confirmed(/\bfrom .{1,50} (?:to|into) .+/i))missing('Pipeline','Which inputs, outputs and refresh schedule should the pipeline support?',7,'Data sources, destination and frequency shape the pipeline.')
- if(['Website','Design','Store','Blog','Menu','Gallery','App'].some(active)&&!/\b(?:REST )?API\b/i.test(scope)&&!facts.some(f=>f.kind==='Owner'&&/\b(?:copy|text|content)\b/i.test(f.quote)))missing('Content owner','Who supplies the remaining content and assets?',5,'Unassigned content can hold up delivery.')
+ if(['Website','Design','Store','Blog','Menu','Gallery','App'].some(active)&&!/\b(?:REST )?API\b/i.test(scope)&&!facts.some(f=>f.kind==='Owner'&&/\b(?:copy|text|content)\b/i.test(f.quote))){
+  const partial=facts.some(f=>f.kind==='Owner'&&/\b(?:logos?|photos?|images?|assets?|graphics?|videos?)\b/i.test(f.quote))
+  missing('Content owner',partial?'Who supplies the remaining content and assets?':'Who will provide the text, images and other content?',5,'Unassigned content can hold up delivery.')
+ }
  if(tasks.length&&!present('Acceptance','Constraint'))missing('Acceptance','What must pass before you approve delivery?',5,'A shared definition of done avoids an open-ended handoff.')
  const requestAction=facts.filter(f=>f.id==='Website'&&f.kind==='Required').map(f=>source.slice(Math.max(0,f.at-80),f.at+f.quote.length).split(/[.?!;\n]/).pop()).join('\n').match(/\b(redesign|revamp|rebuild)\s+(?:(?:a|an|the|my|our|existing|current|wordpress)\s+){0,4}(?:website|site)\b/i)?.[1]
  return {facts,gaps,tasks,choices,requestAction:requestAction?requestAction[0].toUpperCase()+requestAction.slice(1).toLowerCase():'',questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].sort((a,b)=>b.w-a.w)}

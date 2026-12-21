@@ -12,6 +12,12 @@
 | Go to **Findings** and hold Reminders. | The active checklist loses that task. The decision about including reminders comes before channel selection. Resume restores the task. |
 | Edit **Checklist** and select **Copy all**. | The copied text includes the original request, the edit marked for confirmation, the remaining sections and the exclusion. |
 
+## Check a vague request
+
+Paste **Build a modern website quickly.** The only checkbox should be **Build the website**. “Modern” and “quickly” need clarification. The questions ask for a date, what visitors can do, how many pages are needed, a design reference, who provides content and what counts as approval. Copy the first five to start a conversation, or copy the whole list to include approval.
+
+Try **Build a website. Visitors should be able to compare our plans.** The second sentence is now quoted as a visitor goal. The generic visitor question goes away.
+
 ## Try a second client
 
 > Build a modern website with three pages and a contact form. We will provide the logo. No payments. Maybe add a blog if budget allows. Need it ASAP.

@@ -42,7 +42,7 @@ node scenario-audit.cjs previous-review.cjs
 node scenario-audit.cjs
 ```
 
-The JSON report includes SHA-256 file identifiers for fixture and engine comparison. The [full test commands](../README.md#reproduce-the-tests) include the handoff suite covering holds, draft editing, copy formatting, shortlists and dense input.
+The JSON report includes SHA-256 file identifiers for fixture and engine comparison. The separate [draft and checklist tests](../handoff-regressions.cjs) cover extra expectations discovered while reviewing the site, including when to ask about visitor actions and how to distinguish 11 pages from a single page. Those assertions are outside the 180 checks in the comparison. The [full test commands](../README.md#reproduce-the-tests) include the handoff suite covering holds, draft editing, copy formatting, shortlists and dense input.
 
 ## Additional coverage
 

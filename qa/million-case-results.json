@@ -1,10 +1,10 @@
 {
-  "commit": "review.js sha256:4520ed973fd25353bd921b2185da704e9bf2b38baccda656d408bccbae829bb1",
+  "commit": "review.js sha256:5ee19fa05fa8abae6bc54a9c585d35ba1a3a0010a5d56f61349158c591374b1e",
   "scenarios": 50,
   "runs": 1000000,
   "failures": 0,
   "invariantFailures": {},
-  "durationSeconds": 89.17,
+  "durationSeconds": 87.513,
   "scenariosWithMismatches": [],
   "passes": 1000000
 }
