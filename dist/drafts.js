@@ -35,9 +35,17 @@ const Drafts = (() => {
   const owners=block('Responsibilities',ofKind('Owner').map(bullet))
   const unclear=block('Unclear · To be confirmed',open.map(f=>'- '+label(f)+(f.held?' (held for review)':f.conflict?' (conflicting)':'')+' — “'+f.quote+'”'))
   const missing=block('Missing decisions',r.gaps.map(g=>'- '+g+' — To be confirmed'))
+  // Explain readiness without inventing a probability or a confirmed decision.
+  const blockers=r.questions.filter(q=>q.w>=9)
+  const readiness=block('Execution readiness',[
+   '- Status: '+(!scope.length?'Scope not established':blockers.length?'Blocked by critical decisions':r.questions.length?'Clarification needed':'No detected blockers'),
+   '- Confirmed task groups: '+scope.length,
+   '- Critical decisions: '+blockers.length+'; total open questions: '+r.questions.length,
+   ...blockers.map(q=>'- Resolve '+q.id+': '+q.q)
+  ])
   const brief=combine([
    block('Confirmed requirements',scope.length?scope.map(s=>'- '+s):['No agreed builder tasks identified.']),
-   constraints,owners,exclusions,unclear,missing
+   readiness,constraints,owners,exclusions,unclear,missing
   ])
   const pending=open.filter(f=>!['Timing','Quality','Review wording','Check input'].includes(f.id))
   const checklist=combine([
