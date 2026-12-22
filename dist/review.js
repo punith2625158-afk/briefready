@@ -509,7 +509,7 @@ function review(source,held=new Set()) {
   ask(start,'Which prerequisite should be resolved first to break the circular dependency involving '+start.toLowerCase()+'?',10,'Explicit task dependencies form a cycle; execution order needs confirmation.')
  }
  const blocked=new Set(),queue=[]
- for(const [id,group] of byTask)if(group.some(f=>f.kind==='Unclear'||f.kind==='Excluded')){blocked.add(id);queue.push(id)}
+ for(const [id,group] of byTask)if(group.some(f=>f.kind==='Unclear'||f.kind==='Excluded')||!group.some(f=>f.kind==='Required')){blocked.add(id);queue.push(id)}
  for(let cursor=0;cursor<queue.length;cursor++){
   const prerequisite=queue[cursor]
   for(const task of dependents.get(prerequisite)||[]){
