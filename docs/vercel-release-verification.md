@@ -55,3 +55,9 @@ For the pinned source commit, prior GitHub Actions runs reported core checks (10
 ## Provisional engineering assessment
 
 Functionality 98, automated testing 98, security 97, reliability 97, deployment decoded-content parity 100, documentation 85; equal-weight mean 95.8/100 (rounded). This is a subjective engineering estimate, not a competition score or certification. Innovation, UX and independent WCAG compliance are not included. The documentation commit does not itself change the deployed assets.
+
+## Subsequent reliability release — 22 December 2026
+
+Source commit: `b079d563612715335422320260815e92ed485df4`. Hardened draft verb lookup against inherited object properties. Core checks, security regression and production browser smoke workflows reported success; legacy deployment verification failed. Workflow run IDs: 50953941223, 50953941201, 50953941461 and 50953941239 respectively.
+
+Vercel deployment `dpl_4emCoAQzf7dnHJLSW5kUuvE9kqNX` reached READY with production alias `briefready-team-lion.vercel.app` and no alias error. At 02:30 UTC, all six production assets returned HTTP 200 and matched the complete decoded GitHub file contents at the pinned source commit. All six previously listed root security headers retained their expected values. The latest reliability patch is therefore present in production. Direct file deployment was used; automatic Git integration, raw-byte hash verification, fresh interactive Vercel testing and human UAT remain outstanding. Historical browser smoke success is not evidence of fresh testing against this Vercel release.
