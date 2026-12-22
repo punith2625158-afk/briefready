@@ -39,6 +39,11 @@ jobs:
               expect(p.locator('#facts')).to_contain_text('Who must approve')
               p.get_by_text('Requirement states',exact=True).click()
               expect(p.locator('.dependency-graph').filter(has=p.get_by_text('Requirement states',exact=True))).to_contain_text('BLOCKED')
+              resolve=p.get_by_role('button',name='Review source request for Payments',exact=True)
+              expect(resolve).to_be_visible()
+              resolve.click()
+              expect(p.locator('#raw')).to_be_focused()
+              assert p.locator('#raw').evaluate('(e) => e.selectionEnd > e.selectionStart')
               p.get_by_role('radio',name='Checklist',exact=True).click()
               assert 'checkout' not in '\n'.join(line.lower() for line in p.locator('#out').input_value().splitlines() if line.startswith('[ ]'))
               assert p.evaluate('document.documentElement.scrollWidth')<=width
