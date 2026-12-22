@@ -157,6 +157,21 @@ function kindFor(id,hit,words,owner){
 }
 function findingKey(f) {return f.id+(f.field?' · '+f.field:'')}
 
+// Compare only explicit, single-role Export clauses; do not infer role hierarchies.
+function scopedExportRole(words,kind){
+ const role='(managers?|viewers?)'
+ const patterns=kind==='Required'?[
+  new RegExp('^(?:only )?'+role+' (?:can|may|must be allowed to) export(?: (?:csv|pdf|excel|xlsx))?$','i'),
+  new RegExp('^it (?:must|should|can) export(?: (?:csv|pdf|excel|xlsx))? for '+role+'$','i')
+ ]:kind==='Excluded'?[
+  new RegExp('^'+role+' (?:cannot|can not|must not(?: be allowed to)?|may not) export(?: (?:csv|pdf|excel|xlsx))?$','i')
+ ]:[]
+ for(const pattern of patterns){
+  const match=pattern.exec(words)
+  if(match)return match[1].toLowerCase().replace(/s$/,'')
+ }
+ return ''
+}
 function review(source,held=new Set()) {
  if(typeof source!=='string'||source.length>8000)throw new RangeError('Enter a request of at most 8,000 characters.')
  const facts=[],gaps=[],questions=new Map(),seen=new Set(),decisions=[]
@@ -320,9 +335,11 @@ function review(source,held=new Set()) {
     if(owner&&!constraintIds.has(id)&&kind==='Constraint')continue
     if(!owner && kind==='Required' && /^(?:contact|reach|send (?:it|the files)|email) (?:us|me|at)\b/i.test(words))continue
     if(id==='Login'&&kind==='Required'&&/^(?:only |the )?(?:staff|admins?|members?|employees?|clients?|customers?|managers?|teachers?|students?)\b/i.test(words))continue
+    // Keep exact role-qualified Export clauses intact for later comparison.
+    const exportRole = id==='Export' ? scopedExportRole(words,kind) : ''
     const exact=kind==='Required'||(kind==='Constraint'&&['Technology','Layout','Pages'].includes(id))
     const fullFeature=['File upload','Password reset','Cancellation','Wishlist'].includes(id)
-    add(id,kind,exact&&!fullFeature?hit[0]:s,exact&&!fullFeature?at+hit.index:at)
+    add(id,kind,exact&&!fullFeature&&!exportRole?hit[0]:s,exact&&!fullFeature&&!exportRole?at+hit.index:at)
    }
   }
   // Preserve explicit user actions outside the predefined feature vocabulary.
@@ -433,6 +450,13 @@ function review(source,held=new Set()) {
    group.forEach(f=>{f.kind='Unclear'})
    ask(key,'How many pages are in the first delivery, and which pages are deferred?',10,'The total scope and the initial release may be different.')
    continue
+  }
+  if(id==='Export'){
+   const allows=group.filter(f=>f.kind==='Required'), denies=group.filter(f=>f.kind==='Excluded')
+   const allowedRoles=allows.map(f=>scopedExportRole(f.quote,f.kind))
+   const deniedRoles=denies.map(f=>scopedExportRole(f.quote,f.kind))
+   if(allowedRoles.length&&deniedRoles.length&&allowedRoles.every(Boolean)&&deniedRoles.every(Boolean)&&
+     deniedRoles.every(role=>!allowedRoles.includes(role)))denies.forEach(f=>{f.kind='Constraint'})
   }
   if(group.some(f=>f.kind==='Excluded')&&group.some(f=>f.kind==='Required')||
     id==='Pages'&&new Set(group.map(numberOfPages).filter(Number.isFinite)).size>1){
