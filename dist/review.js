@@ -253,16 +253,28 @@ function review(source,held=new Set()) {
    add('Reported feedback','Unclear',s,at)
    continue
   }
+  const access=/^(doctors?|receptionists?|admins?|patients?|staff|guests?|customers?) (can only|can|may|must not|cannot) (view|read|access) (patient records|appointment details|medical records|personal data)$/i.exec(words)
+  if(access){
+   add('Access rules','Constraint',s,at)
+   continue
+  }
+  const notification=/^(?:if|when) (payment|upload|request|connection|delivery) fails,? notify (admins?|staff|customers?)$/i.exec(words)
+  if(notification){
+   add('Notification policy','Constraint',s,at)
+   ask('Notification policy','Which notification channel and failure escalation policy apply?',8,'The trigger and recipient are explicit, but delivery details are not.')
+   continue
+  }
   // A runtime trigger is not an optional project feature. Preserve the whole rule.
-  const retry=/^(?:if|when) (payment|upload|request|connection|delivery) fails,? retry (\d+|one|two|three|four|five|six|seven|eight|nine|ten) times?$/i.exec(words)
+  const retry=/^(?:if|when) (payment|upload|request|connection|delivery) fails,? retry (?:(at most|at least|exactly) )?((?:-?\d+|one|two|three|four|five|six|seven|eight|nine|ten) times?|once|twice)$/i.exec(words)
   if(retry){
    const numbers={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10}
-   const limit=numbers[retry[2].toLowerCase()]||Number(retry[2])
+   const token=retry[3].toLowerCase().replace(/ times?$/,'')
+   const limit=token==='once'?1:token==='twice'?2:numbers[token]||Number(token)
    const valid=Number.isSafeInteger(limit)&&limit>=0
    add('Retry policy',valid?'Constraint':'Unclear',s,at)
    if(valid){
     const fact=facts[facts.length-1]
-    if(fact?.quote===s)fact.condition={trigger:retry[1].toLowerCase()+' fails',action:'retry',limit}
+    if(fact?.quote===s)fact.condition={trigger:retry[1].toLowerCase()+' fails',action:'retry',limit,...(retry[2]?{operator:retry[2].toLowerCase()}: {})}
    }
    ask('Retry policy',valid?'What retry delay, duplicate-action protection and final failure behavior apply?':'What non-negative retry limit applies?',9,'Retry behavior needs explicit operational safeguards.')
    continue
@@ -551,8 +563,9 @@ function review(source,held=new Set()) {
  const retryPolicies=facts.filter(f=>f.id==='Retry policy'&&f.condition)
  for(const trigger of new Set(retryPolicies.map(f=>f.condition.trigger))){
   const group=retryPolicies.filter(f=>f.condition.trigger===trigger)
-  if(new Set(group.map(f=>f.condition.limit)).size>1){
-   group.forEach(f=>{f.kind='Unclear';f.conflict=true})
+  const affected=incompatibleBounds(group.map(f=>({f,n:f.condition.limit,op:f.condition.operator||'exactly'})))
+  if(affected.length){
+   affected.forEach(({f})=>{f.kind='Unclear';f.conflict=true})
    ask('Retry policy','Which retry limit applies to '+trigger+'?',10,'The same runtime trigger has different retry limits.')
   }
  }
@@ -663,6 +676,11 @@ function review(source,held=new Set()) {
    const deniedRoles=denies.map(f=>scopedExportRole(f.quote,f.kind))
    if(allowedRoles.length&&deniedRoles.length&&allowedRoles.every(Boolean)&&deniedRoles.every(Boolean)&&
      deniedRoles.every(role=>!allowedRoles.includes(role)))denies.forEach(f=>{f.kind='Constraint'})
+  }
+  if(id==='Export'){
+   const allows=group.filter(f=>f.kind==='Required'),denies=group.filter(f=>f.kind==='Excluded')
+   const format=f=>f.quote.match(/\b(PDF|CSV|Excel|XLSX)$/i)?.[1].toLowerCase()
+   if(allows.length&&denies.length&&denies.every(f=>allows.every(g=>explicitScope(id,f.quote)&&explicitScope(id,g.quote)&&format(f)&&format(g)&&format(f)!==format(g))))denies.forEach(f=>{f.kind='Constraint'})
   }
   if(['Export','Outbound email','Login'].includes(id)){
    const allows=group.filter(f=>f.kind==='Required'),denies=group.filter(f=>f.kind==='Excluded')
