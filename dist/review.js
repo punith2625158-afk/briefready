@@ -187,6 +187,15 @@ function scopedExportRole(words,kind){
  }
  return ''
 }
+// Explicit scopes only; unknown or overlapping scopes remain subject to review.
+function explicitScope(id,words){
+ let m
+ if(id==='Technology')m=/\bfor (?:the )?(front[ -]?end|back[ -]?end)$/i.exec(words)
+ if(id==='Export')m=/^(?:do not allow|allow) (admins?|guests?|managers?|viewers?) to export(?: (?:PDF|CSV|Excel|XLSX))?$/i.exec(words)
+ if(id==='Outbound email')m=/^(?:do not )?send email to (admins?|customers?|guests?|staff)$/i.exec(words)
+ if(id==='Login')m=/^(?:no )?login is required for (public|admin) pages$/i.exec(words)
+ return m?m[1].toLowerCase().replace(/s$/,'').replace(/[ -]/g,''):''
+}
 function review(source,held=new Set()) {
  if(typeof source!=='string'||source.length>8000)throw new RangeError('Enter a request of at most 8,000 characters.')
  const facts=[],gaps=[],questions=new Map(),seen=new Set(),decisions=[]
@@ -435,7 +444,7 @@ function review(source,held=new Set()) {
     if(!owner && kind==='Required' && /^(?:contact|reach|send (?:it|the files)|email) (?:us|me|at)\b/i.test(words))continue
     if(id==='Login'&&kind==='Required'&&/^(?:only |the )?(?:staff|admins?|members?|employees?|clients?|customers?|managers?|teachers?|students?)\b/i.test(words))continue
     // Keep exact role-qualified Export clauses intact for later comparison.
-    const exportRole = id==='Export' ? scopedExportRole(words,kind) : ''
+    const exportRole = (id==='Export' ? scopedExportRole(words,kind) : '')||explicitScope(id,words)
     const exact=kind==='Required'||(kind==='Constraint'&&['Technology','Layout','Pages'].includes(id))
     const fullFeature=['File upload','Password reset','Cancellation','Wishlist','Report'].includes(id)
     add(id,kind,exact&&!fullFeature&&!exportRole?hit[0]:s,exact&&!fullFeature&&!exportRole?at+hit.index:at)
@@ -583,7 +592,9 @@ function review(source,held=new Set()) {
  const conflicts=[]
  for(const name of new Set(technologyFacts.flatMap(technologyNames))){
   const group=technologyFacts.filter(f=>technologyNames(f).includes(name))
-  if(group.some(f=>f.kind==='Constraint')&&group.some(f=>f.kind==='Excluded'))conflicts.push({name,group})
+  const positive=group.filter(f=>f.kind==='Constraint'),negative=group.filter(f=>f.kind==='Excluded')
+  const affected=group.filter(f=>(f.kind==='Constraint'?negative:f.kind==='Excluded'?positive:[]).some(g=>!explicitScope('Technology',f.quote)||!explicitScope('Technology',g.quote)||explicitScope('Technology',f.quote)===explicitScope('Technology',g.quote)))
+  if(affected.length)conflicts.push({name,group:affected})
  }
  if(conflicts.length){
   for(const {group} of conflicts)group.forEach(f=>{f.kind='Unclear';f.conflict=true})
@@ -604,6 +615,10 @@ function review(source,held=new Set()) {
    const deniedRoles=denies.map(f=>scopedExportRole(f.quote,f.kind))
    if(allowedRoles.length&&deniedRoles.length&&allowedRoles.every(Boolean)&&deniedRoles.every(Boolean)&&
      deniedRoles.every(role=>!allowedRoles.includes(role)))denies.forEach(f=>{f.kind='Constraint'})
+  }
+  if(['Export','Outbound email','Login'].includes(id)){
+   const allows=group.filter(f=>f.kind==='Required'),denies=group.filter(f=>f.kind==='Excluded')
+   if(allows.length&&denies.length&&allows.every(f=>explicitScope(id,f.quote))&&denies.every(f=>explicitScope(id,f.quote))&&denies.every(f=>allows.every(g=>explicitScope(id,f.quote)!==explicitScope(id,g.quote))))denies.forEach(f=>{f.kind='Constraint'})
   }
   if(group.some(f=>f.kind==='Excluded')&&group.some(f=>f.kind==='Required')||
     id==='Pages'&&new Set(group.map(numberOfPages).filter(Number.isFinite)).size>1){
