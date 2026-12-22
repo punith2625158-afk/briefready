@@ -1,5 +1,31 @@
 const assert=require('node:assert/strict'), {test}=require('node:test'), review=require('./dist/review')
 
+test('explicitly different export roles are compatible and quotes stay complete',()=>{
+ const source='Build a dashboard. It must export CSV for managers, but viewers must not be allowed to export.'
+ const r=review(source)
+ assert(r.tasks.includes('Export'))
+ assert(!r.questions.some(q=>q.q.includes('conflicts on export')))
+ assert(r.facts.some(f=>f.id==='Export'&&f.kind==='Required'&&f.quote==='It must export CSV for managers'))
+ assert(r.facts.some(f=>f.id==='Export'&&f.kind==='Constraint'&&f.quote==='viewers must not be allowed to export'))
+ for(const f of r.facts)assert.equal(source.slice(f.at,f.at+f.quote.length),f.quote)
+})
+test('only-manager export and explicit viewer denial preserve the task',()=>{
+ const r=review('Build a dashboard. Only managers may export CSV. Viewers cannot export CSV.')
+ assert(r.tasks.includes('Export'))
+ assert(r.facts.some(f=>f.kind==='Required'&&f.quote==='Only managers may export CSV'))
+})
+for(const [label,source] of [
+ ['same-role','Managers can export CSV. Managers cannot export CSV.'],
+ ['global denial','Managers can export CSV. Do not allow export.'],
+ ['ambiguous group','Managers can export CSV. Other users cannot export CSV.'],
+ ['generic export','Add export. Viewers cannot export CSV.']
+])test('do not guess roles for '+label,()=>{
+ const r=review('Build a dashboard. '+source)
+ assert(!r.tasks.includes('Export'))
+ assert(r.tasks.includes('Dashboard'))
+ assert(r.questions.some(q=>q.q.includes('conflicts on export')))
+})
+
 for(const [source,websiteActive,hasDependency] of [
  [
   "Build a website. Build a dashboard. Website depends on dashboard.",
