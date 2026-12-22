@@ -83,6 +83,23 @@ with sync_playwright() as w:
   assert 'Which channel is permitted?' in p.locator('#out').input_value()
   p.get_by_role('radio',name='Checklist',exact=True).click()
   assert '[ ] Reminders' not in p.locator('#out').input_value()
+  p.reload()
+  p.locator('#raw').fill('Build a website. Collect phone numbers. Send reminders via SMS. Never send SMS.')
+  p.locator('#run').click()
+  expect(p.get_by_role('button',name='Outbound SMS · Excluded',exact=False)).to_be_visible()
+  p.get_by_role('button',name='Outbound SMS · Excluded',exact=False).click()
+  assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')=='Never send SMS'
+  p.get_by_role('radio',name='Questions',exact=True).click()
+  assert 'Which channel is permitted?' in p.locator('#out').input_value()
+  p.get_by_role('radio',name='Checklist',exact=True).click()
+  checklist=p.locator('#out').input_value()
+  assert '[ ] Contact fields — phone number' in checklist
+  assert '[ ] Reminders' not in checklist
+  assert 'Send reminders via SMS' in checklist
+  p.locator('#all').click()
+  expect(p.locator('#status')).to_contain_text('Copied')
+  copied=p.evaluate('navigator.clipboard.readText()')
+  assert 'Never send SMS' in copied and 'Send reminders via SMS' in copied
   for brief,question in [
    ('Build a booking page. Do not offer slots from 9 am to 5 pm. Receptionist confirms bookings.', 'Which time slots should be available?'),
    ('Add a contact form. For questions, contact client@example.com. Do not send submissions there.', 'where should submissions go?'),
