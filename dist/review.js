@@ -703,7 +703,7 @@ function review(source,held=new Set()) {
  // Do not infer links from co-occurrence or ambiguous category matches.
  const byTask=new Map()
  for(const f of facts){if(!byTask.has(f.id))byTask.set(f.id,[]);byTask.get(f.id).push(f)}
- const taskEdges=[],edgeKeys=new Set()
+ const taskEdges=[],edgeKeys=new Set(),edgeEvidence=new Map(),inference=[]
  const taskTerms=terms.filter(([id])=>!constraintIds.has(id))
  const taskIdCache=new Map()
  const taskIds=part=>{if(!taskIdCache.has(part))taskIdCache.set(part,taskTerms.filter(([,re])=>re.test(part)).map(([id])=>id));return taskIdCache.get(part)}
@@ -715,7 +715,7 @@ function review(source,held=new Set()) {
   if(left.length!==1||right.length!==1||left[0]===right[0])continue
   if(!byTask.has(left[0])||!byTask.has(right[0]))continue
   const edgeKey=left[0]+'\u0000'+right[0]
-  if(!edgeKeys.has(edgeKey)){edgeKeys.add(edgeKey);taskEdges.push({task:left[0],requires:right[0]})}
+  if(!edgeKeys.has(edgeKey)){edgeKeys.add(edgeKey);taskEdges.push({task:left[0],requires:right[0]});edgeEvidence.set(edgeKey,{at:c.at,quote:c.s})}
   // A recognized edge is a stated constraint, not an ambiguous sentence.
   const candidate=wordingByOffset.get(c.at)
   const generic=candidate?.id==='Review wording'&&candidate.quote===c.s?candidate:undefined
@@ -747,7 +747,7 @@ function review(source,held=new Set()) {
   affected.forEach(f=>{f.kind='Unclear';f.dependency=true})
   ask(start,'Which prerequisite should be resolved first to break the circular dependency involving '+start.toLowerCase()+'?',10,'Explicit task dependencies form a cycle; execution order needs confirmation.')
  }
- const blocked=new Set(),queue=[]
+ const blocked=new Set(),queue=[],causes=new Map()
  for(const [id,group] of byTask)if(group.some(f=>f.kind==='Unclear'||f.kind==='Excluded')||!group.some(f=>f.kind==='Required')){blocked.add(id);queue.push(id)}
  for(let cursor=0;cursor<queue.length;cursor++){
   const prerequisite=queue[cursor]
@@ -755,6 +755,13 @@ function review(source,held=new Set()) {
    const affected=(byTask.get(task)||[]).filter(f=>f.kind==='Required')
    if(!affected.length)continue
    affected.forEach(f=>{f.kind='Unclear';f.dependency=true})
+   causes.set(task,prerequisite)
+   const path=[task,prerequisite],evidence=[edgeEvidence.get(task+'\u0000'+prerequisite)]
+   while(causes.has(path[path.length-1])&&!path.includes(causes.get(path[path.length-1]))){
+    const from=path[path.length-1],to=causes.get(from)
+    path.push(to);evidence.push(edgeEvidence.get(from+'\u0000'+to))
+   }
+   inference.push({rule:'blocked prerequisite',task,path,evidence:evidence.filter(Boolean)})
    ask(task,'Can '+task.toLowerCase()+' proceed before '+prerequisite.toLowerCase()+' is resolved?',10,'An explicit task dependency has an unresolved prerequisite.')
    if(!blocked.has(task)){blocked.add(task);queue.push(task)}
   }
@@ -847,6 +854,6 @@ function review(source,held=new Set()) {
   return {limited:true,facts:[],gaps:['Verify source evidence'],tasks:[],questions:[],choices:[]}
  }
  const requestAction=facts.filter(f=>f.id==='Website'&&f.kind==='Required').map(f=>source.slice(Math.max(0,f.at-80),f.at+f.quote.length).split(/[.?!;\n]/).pop()).join('\n').match(/\b(redesign|revamp|rebuild)\s+(?:(?:a|an|the|my|our|existing|current|wordpress)\s+){0,4}(?:website|site)\b/i)?.[1]
- return {facts,gaps,tasks,choices,semanticGraph:semanticGraph(facts),dependencies:dependencyFacts,graph:{edges:taskEdges,cycleNodes:[...cycleNodes].sort(),blockedTasks:[...new Set(taskEdges.map(e=>e.task))].filter(id=>blocked.has(id)).sort()},requestAction:requestAction?requestAction[0].toUpperCase()+requestAction.slice(1).toLowerCase():'',questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].sort((a,b)=>b.w-a.w)}
+ return {facts,gaps,tasks,choices,semanticGraph:semanticGraph(facts),inference,dependencies:dependencyFacts,graph:{edges:taskEdges,cycleNodes:[...cycleNodes].sort(),blockedTasks:[...new Set(taskEdges.map(e=>e.task))].filter(id=>blocked.has(id)).sort()},requestAction:requestAction?requestAction[0].toUpperCase()+requestAction.slice(1).toLowerCase():'',questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].sort((a,b)=>b.w-a.w)}
 }
 if(typeof module!=='undefined')module.exports=review
