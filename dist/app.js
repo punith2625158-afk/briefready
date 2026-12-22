@@ -250,7 +250,7 @@ function renderFirstAction(root){
   try{
    const text=candidate.value.trim()
    if(!text||text.length>8000){el('p','Enter a request of 1–8,000 characters.',delta);return}
-   const next=review(text,new Set())
+   const next=review(text,new Set(held))
    if(next.limited){el('p','Request exceeds analysis limits.',delta);return}
    const before=new Map(statesForReadiness.map(r=>[r.label,r.state]))
    const after=new Map(RequirementLifecycle.project(next,text).map(r=>[r.label,r.state]))
@@ -259,8 +259,12 @@ function renderFirstAction(root){
     const a=before.get(label)||'NOT DETECTED',b=after.get(label)||'NOT DETECTED'
     if(a!==b){el('p',label+': '+a+' → '+b,delta);changes++}
    }
+   const oldDeps=new Set((report.dependencies||[]).map(d=>d.task+' → '+d.prerequisite))
+   const newDeps=new Set((next.dependencies||[]).map(d=>d.task+' → '+d.prerequisite))
+   for(const d of newDeps)if(!oldDeps.has(d))el('p','New blocked dependency: '+d,delta)
+   for(const d of oldDeps)if(!newDeps.has(d))el('p','Previously detected blocker no longer found: '+d,delta)
    el('p',changes+' detected state changes; '+report.gaps.length+' → '+next.gaps.length+' missing decisions.',delta)
-   el('p','Hypothetical only. Existing holds are not carried into the comparison; no changes have been applied.',delta,'tip')
+   el('p','Hypothetical only. Existing hold keys are carried into the comparison where they match; no changes have been applied.',delta,'tip')
   }catch{el('p','Unable to compare this request safely.',delta)}
  }
  const proof=el('aside','',strip,'judge-proof')
@@ -526,7 +530,7 @@ function redactExport(text){
 safeExport.onclick=async()=>{
  if(!report)return;
  if(!globalThis.crypto?.subtle){note('Fingerprint unavailable in this browser context.');return;}
- const clean=redactExport(full());
+ const clean=redactExport(full()).replace(/\bBearer\s+[A-Za-z0-9._~+\/-]{12,}={0,2}/gi,'Bearer [TOKEN REDACTED]').replace(/-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----[\s\S]*?-----END (?:[A-Z]+ )*PRIVATE KEY-----/g,'[PRIVATE KEY REDACTED]');
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(clean));
  const hex=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
  const body=clean+'\n\nSHA-256 of redacted review (UTF-8): '+hex+'\n';
