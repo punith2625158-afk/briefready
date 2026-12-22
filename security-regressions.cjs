@@ -147,3 +147,10 @@ test('capacity reconciliation flags only participating bounds',()=>{
  assert.equal(f.length,4)
  assert.deepEqual(f.map(x=>Boolean(x.conflict)),[false,true,true,false])
 })
+
+test('shared numeric date parser rejects ambiguous and malformed dates',()=>{
+ for(const [date,kind] of [['15/05/2099','Constraint'],['05/15/2099','Constraint'],['05/06/2099','Unclear'],['31/02/2099','Unclear'],['15/05-2099','Unclear'],['29/02/2100','Unclear'],['29/02/2096','Constraint']]){
+  const r=review('Build a website. Due '+date+'.')
+  assert(r.facts.some(f=>f.id==='Timing'&&f.kind===kind),date)
+ }
+})
