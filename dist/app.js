@@ -17,9 +17,11 @@ let report,source='',originals=[],drafts=[],selected=0,timer,held=new Set(),filt
 const edited=()=>drafts.some((s,i)=>s!==originals[i])
 // Register the navigation guard only while user-created work is at risk.
 function warnBeforeLeave(event){event.preventDefault();event.returnValue=''}
+let exportedSnapshot=null
+const snapshot=()=>JSON.stringify([raw.value,drafts,[...held]])
 function syncLeaveGuard(){
  window.removeEventListener('beforeunload',warnBeforeLeave)
- if(raw.value.trim()||edited()||held.size)window.addEventListener('beforeunload',warnBeforeLeave)
+ if((raw.value.trim()||edited()||held.size)&&snapshot()!==exportedSnapshot)window.addEventListener('beforeunload',warnBeforeLeave)
 }
 const full=()=>Drafts.full(source,drafts,originals)
 function el(tag,value,parent,cls){
@@ -57,6 +59,7 @@ function count(){
 function resetView(value){
  if(value===''&&raw.value.trim()&&!edited()&&!held.size&&!confirm('Clear the current request?'))return false
  if((edited()||held.size)&&!confirm('Replace this review? Any edits and items on hold will be cleared.'))return false
+ exportedSnapshot=null
  source='';report=null;held.clear();filter='All'
  evidenceTrigger=null;raw.setAttribute('aria-describedby',requestDescription)
  $('manual-text').value=''
@@ -332,7 +335,7 @@ function generate(){
  }
  source=raw.value;report=next
  evidenceTrigger=null;raw.setAttribute('aria-describedby',requestDescription)
- originals=nextOriginals;drafts=originals.slice()
+ originals=nextOriginals;drafts=originals.slice();syncLeaveGuard()
  raw.readOnly=true
  $('run').replaceChildren(icon('edit'),document.createTextNode('Edit request'))
  $('empty').hidden=$('reminder').hidden=$('source-info').hidden=true
@@ -370,13 +373,15 @@ function generate(){
  focusPanel()
  return true
 }
-async function copy(text){
- try{await navigator.clipboard.writeText(text);note('Copied to clipboard');return}catch{}
+async function copy(text,complete=false){
+ const captured=complete?snapshot():null
+ const saved=()=>{if(complete){exportedSnapshot=captured;syncLeaveGuard()}}
+ try{await navigator.clipboard.writeText(text);saved();note('Copied to clipboard');return}catch{}
  const temp=el('textarea','',document.body,'clipboard')
  temp.value=text;temp.select()
  let copied=false
  try{copied=document.execCommand('copy')}catch{}finally{temp.remove()}
- if(copied)return note('Copied to clipboard')
+ if(copied){saved();return note('Copied to clipboard')}
  $('manual-text').value=text
  if(!$('manual-copy').open)$('manual-copy').showModal()
  $('manual-text').focus();$('manual-text').select()
@@ -411,12 +416,12 @@ $('run').onclick=()=>raw.readOnly?resetView(source):generate()
 $('clear').onclick=()=>resetView('')
 out.oninput=()=>{
  if(out.value.length>262144){out.value=drafts[selected];note('Draft exceeds the safe editing limit.');return}
- drafts[selected]=out.value;hint()
+ drafts[selected]=out.value;hint();syncLeaveGuard()
 }
-$('reset').onclick=()=>{if(selected){drafts[selected]=originals[selected];render(selected);note('Original section restored')}}
+$('reset').onclick=()=>{if(selected){drafts[selected]=originals[selected];syncLeaveGuard();render(selected);note('Original section restored')}}
 $('copy').onclick=()=>copy(Drafts.section(selected,drafts[selected],originals[selected]))
 $('shortlist').onclick=()=>copy(Drafts.shortlist(drafts[3],originals[3]))
-$('all').onclick=()=>copy(full())
+$('all').onclick=()=>copy(full(),true)
 $('download').onclick=()=>{
  const file=new Blob([full()],{type:'text/plain;charset=utf-8'})
  const a=document.createElement('a')
