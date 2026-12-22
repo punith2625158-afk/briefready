@@ -68,3 +68,10 @@ The strict gate fails on unexpected executable tasks, missing unambiguous exclus
 - Before submission, manually replay the nine acceptance interactions on the primary public URL, repeat on the backup, and confirm that the report opens.
 - Remaining assurance gaps: independent human usability, manual assistive-technology testing, independent penetration testing, and unseen semantic evaluation.
 - Submission receipt and official judging outcome remain unconfirmed.
+
+## Fresh browser and deployment audit — 22 December 2026, 13:17 UTC
+
+- Chromium via Playwright 1.56.0: browser regression suite passed at 360 and 1280 px after correcting the keyboard-focus test to use Tab and Shift+Tab (commit `e3efc0a`).
+- axe-core 4.10.3: eight scans across local and Vercel initial/review states at 360 and 1280 px; zero reported WCAG-tagged violations. Each desktop initial screen has one incomplete color-contrast check on `#raw`, requiring manual review. Test-only CSP bypass enabled audit injection; production policy was unchanged.
+- Vercel returned HTTP 200 with CSP, HSTS, frame denial and MIME-sniffing protection. All six deployed application files matched checkout `8eacaa1` byte-for-byte at audit time.
+- This is not WCAG certification. Screen-reader testing, manual contrast review, deployment automation and rollback exercises remain unverified.
