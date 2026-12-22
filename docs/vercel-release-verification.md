@@ -100,3 +100,12 @@ Source commit: `bbe43f12c8d0da5ea549963602df0c9788dbf0dc`. Vercel deployment `dp
 | Production asset and header verification | [CI](https://github.com/punith2625158-afk/briefready/actions/runs/50957599859) | Passed after deployment |
 
 The release improves responsive layout, focus feedback, workflow guidance and character-limit feedback. A disabled-button regression was corrected before deployment without weakening existing tests. Independent human usability testing and manual accessibility verification are not claimed. Deployment used pinned repository files rather than automatic Git integration.
+
+
+## Evidence-navigation release recovery — 22 December 2026
+
+Application source: `16ca97b43d58d19660845a88510a24d6e1a116c5`. The initial deployment gate and first retry detected mismatches in `index.html`, `app.js` and `app.css`. The corrective production deployment `dpl_9pdLfNXik2MxAvhzsLYTFegEAUX6` uploaded the six pinned dist files and repository `vercel.json` without changing application source. Vercel reported READY with the existing public alias and no alias error.
+
+At 03:09 UTC, the [deployment verification rerun](https://github.com/punith2625158-afk/briefready/actions/runs/50958680449/job/157321495423) completed successfully: all six raw-byte comparisons and configured security header assertions passed. Core checks, security regression and production smoke workflows for the source commit also passed, but the smoke run preceded the corrective deployment.
+
+Release gate: require a successful byte comparison and header assertions after every production deployment; do not infer synchronization from READY alone. Automatic Git integration, fresh post-recovery interactive smoke testing, independent human usability, manual accessibility and independent penetration testing remain outstanding. This record is evidence of release recovery, not certification.
