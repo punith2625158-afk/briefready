@@ -61,4 +61,8 @@ jobs:
           for feature in camera microphone geolocation; do
             require_policy "^permissions-policy:(.*,)?[[:space:]]*$feature=\(\)[[:space:]]*(,|$)" "$feature"
           done
+          require_policy "^cross-origin-opener-policy:[[:space:]]*same-origin[[:space:]]*$" opener-isolation
+          require_policy "^cross-origin-resource-policy:[[:space:]]*same-origin[[:space:]]*$" resource-isolation
+          require_policy "^x-permitted-cross-domain-policies:[[:space:]]*none[[:space:]]*$" legacy-cross-domain
+          require_policy "^strict-transport-security:[[:space:]]*max-age=63072000[[:space:]]*(;|$)" hsts
           exit "$mismatch"
