@@ -193,3 +193,27 @@ test('different implicit capacity targets require explicit scope',()=>{
  assert.deepEqual(f.map(x=>x.kind),['Unclear','Constraint'])
  assert(!f.some(x=>x.conflict))
 })
+
+test('adversarial quantitative and security constraints preserve source evidence',()=>{
+ for(const [input,id,kind] of [
+ ['Budget must not exceed USD 500','Budget','Constraint'],
+ ['We need it before 15 May 2025','Timing','Unclear'],
+ ['The API must respond within 0ms','Performance','Unclear'],
+ ['The API must respond within -2 seconds','Performance','Unclear'],
+ ['Support 1,2 concurrent users','Capacity','Unclear'],
+ ['Support 999999999999999999999 concurrent users','Capacity','Unclear'],
+ ['Support 1,000 concurrent users','Capacity','Constraint'],
+ ['Do not store credit card numbers','Security','Constraint'],
+ ['Encrypt passwords using bcrypt','Security','Unclear'],
+ ['Retain logs indefinitely','Retention','Unclear'],
+ ['The app must support screen readers','Accessibility','Constraint']
+ ]){
+  const r=review(input)
+  assert(r.facts.some(f=>f.id===id&&f.kind===kind),input)
+  for(const f of r.facts)assert.equal(input.slice(f.at,f.at+f.quote.length),f.quote)
+ }
+ const r=review('Delete all personal data after 30 days. Retain personal data for 90 days.')
+ assert.equal(r.facts.filter(f=>f.id==='Retention'&&f.conflict).length,2)
+ const b=review('Budget at most $500. Budget at most $300.')
+ assert(b.facts.every(f=>f.kind==='Constraint'&&!f.conflict))
+})
