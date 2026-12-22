@@ -260,7 +260,13 @@ function review(source,held=new Set()) {
   const language=/\b(?:in|language is|language must be) (English|French|German|Spanish|Tamil|Kannada|Hindi|Telugu|Japanese|Arabic|Chinese|Portuguese)\b/i.exec(words)
   if(language&&/\b(?:dashboard|website|app|interface|language|portal|report)\b/i.test(words)){
    const offset=s.toLowerCase().lastIndexOf(language[0].toLowerCase())
-   if(offset>=0)add('Language','Constraint',s.slice(offset,offset+language[0].length),at+offset)
+   if(/\b(?:not|never|without|avoid|exclude|no)\b/i.test(words)){
+    add('Language','Unclear',s,at)
+    ask('Language','Which languages are permitted or prohibited?',9,'A language restriction must not be treated as a positive requirement.')
+   }else if(/\b(?:or|maybe|optional|prefer|unless|if)\b/i.test(words)){
+    add('Language','Unclear',s,at)
+    ask('Language','Which language or languages should be supported?',8,'The language selection is not definitive.')
+   }else if(offset>=0)add('Language','Constraint',s.slice(offset,offset+language[0].length),at+offset)
   }
   const access=/^(doctors?|receptionists?|admins?|patients?|staff|guests?|customers?) (can only|can|may|must not|cannot) (view|read|access) (patient records|appointment details|medical records|personal data)$/i.exec(words)
   if(access){
@@ -574,9 +580,9 @@ function review(source,held=new Set()) {
  const permissions=facts.filter(f=>f.permission)
  for(const f of permissions)for(const g of permissions){
   const a=f.permission,b=g.permission
-  if(a.actor===b.actor&&a.object===b.object&&a.action===b.action&&(a.mode==='deny')!==(b.mode==='deny')){
+  if(a.actor===b.actor&&a.action===b.action&&((a.object===b.object&&(a.mode==='deny')!==(b.mode==='deny'))||(a.object!==b.object&&a.mode==='only'&&b.mode!=='deny'))){
    f.kind=g.kind='Unclear';f.conflict=g.conflict=true
-   ask('Access rules','Which access permission applies to '+a.actor+' for '+a.object+'?',10,'The same actor and resource are both permitted and prohibited.')
+   ask('Access rules','Which access permission applies to '+a.actor+' for '+a.object+'?',10,'The stated permissions overlap a prohibition or an exclusive resource restriction.')
   }
  }
  const retryPolicies=facts.filter(f=>f.id==='Retry policy'&&f.condition)
@@ -699,7 +705,7 @@ function review(source,held=new Set()) {
   if(id==='Export'){
    const allows=group.filter(f=>f.kind==='Required'),denies=group.filter(f=>f.kind==='Excluded')
    const format=f=>f.quote.match(/\b(PDF|CSV|Excel|XLSX)$/i)?.[1].toLowerCase()
-   if(allows.length&&denies.length&&denies.every(f=>allows.every(g=>explicitScope(id,f.quote)&&explicitScope(id,g.quote)&&format(f)&&format(g)&&format(f)!==format(g))))denies.forEach(f=>{f.kind='Constraint'})
+   if(allows.length&&denies.length&&denies.every(f=>allows.every(g=>explicitScope(id,f.quote)&&explicitScope(id,g.quote)&&format(f)&&format(g)&&format(f)!==format(g)&&!([format(f),format(g)].every(x=>x==='excel'||x==='xlsx')))))denies.forEach(f=>{f.kind='Constraint'})
   }
   if(['Export','Outbound email','Login'].includes(id)){
    const allows=group.filter(f=>f.kind==='Required'),denies=group.filter(f=>f.kind==='Excluded')
