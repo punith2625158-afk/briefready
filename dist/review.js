@@ -493,7 +493,7 @@ function review(source,held=new Set()) {
  // Do not infer links from co-occurrence or ambiguous category matches.
  const byTask=new Map()
  for(const f of facts){if(!byTask.has(f.id))byTask.set(f.id,[]);byTask.get(f.id).push(f)}
- const taskEdges=[]
+ const taskEdges=[],edgeKeys=new Set()
  const taskIds=part=>terms.filter(([id,re])=>!constraintIds.has(id)&&re.test(part)).map(([id])=>id)
  for(const c of decisions){
   const m=/^(?:please\s+)?(?:the\s+)?(.+?)\s+(?:depends? on|requires? completion of|can only start after)\s+(.+)$/i.exec(c.words)
@@ -501,7 +501,8 @@ function review(source,held=new Set()) {
   const left=taskIds(m[1]),right=taskIds(m[2])
   if(left.length!==1||right.length!==1||left[0]===right[0])continue
   if(!byTask.has(left[0])||!byTask.has(right[0]))continue
-  taskEdges.push({task:left[0],requires:right[0]})
+  const edgeKey=left[0]+'\u0000'+right[0]
+  if(!edgeKeys.has(edgeKey)){edgeKeys.add(edgeKey);taskEdges.push({task:left[0],requires:right[0]})}
   // A recognized edge is a stated constraint, not an ambiguous sentence.
   const generic=facts.find(f=>f.id==='Review wording'&&f.at===c.at&&f.quote===c.s)
   if(generic){generic.id='Task dependency';generic.kind='Constraint'}
@@ -633,6 +634,6 @@ function review(source,held=new Set()) {
   return {limited:true,facts:[],gaps:['Verify source evidence'],tasks:[],questions:[],choices:[]}
  }
  const requestAction=facts.filter(f=>f.id==='Website'&&f.kind==='Required').map(f=>source.slice(Math.max(0,f.at-80),f.at+f.quote.length).split(/[.?!;\n]/).pop()).join('\n').match(/\b(redesign|revamp|rebuild)\s+(?:(?:a|an|the|my|our|existing|current|wordpress)\s+){0,4}(?:website|site)\b/i)?.[1]
- return {facts,gaps,tasks,choices,dependencies:dependencyFacts,graph:{edges:taskEdges,cycleNodes:[...cycleNodes].sort(),blockedTasks:[...blocked].filter(id=>taskEdges.some(e=>e.task===id)).sort()},requestAction:requestAction?requestAction[0].toUpperCase()+requestAction.slice(1).toLowerCase():'',questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].sort((a,b)=>b.w-a.w)}
+ return {facts,gaps,tasks,choices,dependencies:dependencyFacts,graph:{edges:taskEdges,cycleNodes:[...cycleNodes].sort(),blockedTasks:[...new Set(taskEdges.map(e=>e.task))].filter(id=>blocked.has(id)).sort()},requestAction:requestAction?requestAction[0].toUpperCase()+requestAction.slice(1).toLowerCase():'',questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].sort((a,b)=>b.w-a.w)}
 }
 if(typeof module!=='undefined')module.exports=review
