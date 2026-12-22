@@ -689,3 +689,9 @@ footer{color:#737b8e}
  @media(min-width:1000px) {.grid {gap:22px}.intro {margin-block:36px 26px}}
  @media(max-width:500px) {.request,#panel {border-radius:10px}.intro h1 {letter-spacing:-.035em}}
 }
+
+/* Scope comparison: accessible, bounded and visually consistent editor. */
+.dependency-graph textarea {display:block;box-sizing:border-box;width:100%;min-height:112px;margin:12px 0;padding:12px;border:1px solid #81939e;border-radius:8px;background:#fff;color:#182b38;font:inherit;line-height:1.55;resize:vertical}
+.dependency-graph textarea:focus-visible {outline:3px solid #175b70;outline-offset:2px}
+.dependency-graph [role=status] {overflow-wrap:anywhere;line-height:1.55}
+@media (forced-colors:active){.dependency-graph textarea{background:Canvas;color:CanvasText;border-color:CanvasText}.dependency-graph textarea:focus-visible{outline-color:Highlight}}
