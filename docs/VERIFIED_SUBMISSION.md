@@ -120,3 +120,21 @@ The Sites backup is not equivalent: app.css, app.js and review.js differed at th
 Application snapshot: `76a0b8c77852011b297230f80983e636d3da4689`. Production deployment: `dpl_7n45k1tQDv2RPHQFH8fj687q3V7e`. All seven published assets matched byte-for-byte. 1,315 Node tests passed; full browser regression passed at 360 and 1280px after updating assertions to use named regions. Live axe scans of the capacity ambiguity result at 320, 360, 709 and 1280px returned zero violations and zero incomplete checks. These are scenario-specific automated checks, not a WCAG conformance certification.
 
 Strict semantic fixture gate: 16/16 exact task sets, 17 TP, zero FP/FN, 45/45 evidence quotes and 8/8 exclusions. Fixtures are development regression cases, not independent holdout data. Performance audit: 90 inputs, 900 measurements, p50 0.161 ms, p95 0.311 ms, max 4.888 ms on Node 22.24.0/Linux/Xeon, excluding browser rendering. Six additional boundary probes (long clauses, repeated clauses, Unicode, markup) preserved evidence offsets and returned empty facts on limited requests; slowest observed probe 37.609 ms. Production headers verified CSP, HSTS, nosniff, permissions policy and no-referrer. No independent penetration test, human UAT or manual screen-reader certification. Git integration and backup Sites synchronization remain outstanding. Use the primary Vercel URL only for judging.
+
+
+## December 22 final release evidence (8b4f221)
+
+Production: https://briefready-team-lion.vercel.app/ — deployment `dpl_8dWdBprcnH956mPCDYv1CGiKmr8S`. All six runtime assets and submission PDF matched the repository byte-for-byte. The latest release adds normalized interval constraints, explicit resource permissions, scoped export rules, retry and notification policies, multilingual evidence, a semantic graph and evidence-linked transitive dependency explanations. No runtime LLM or external inference service is used.
+
+| Verification | Result |
+|---|---|
+| Full automated suite | 1325 passed, 0 failed |
+| Curated semantic fixture | 16/16 exact task sets; TP 17, FP 0, FN 0 |
+| Evidence and exclusions | 45/45 exact quotes; 8/8 exclusions |
+| Live responsive scenario | 320, 360, 709, 1280 px; no horizontal overflow |
+| axe-core live scenario | 0 violations, 0 incomplete at each tested width |
+| Engine performance | 90 inputs, 900 samples; p50 0.230 ms, p95 0.454 ms, max 55.636 ms; Node 22.24.0 Linux Xeon |
+
+Reproduce: `node --test *regressions.cjs tests.cjs benchmark.cjs generated-audit.cjs`, `STRICT_SEMANTIC_GATE=1 node qa/semantic-review.cjs`, `node qa/performance-audit.cjs`.
+
+Limitations: curated and developer-authored cases are not an independent holdout; rule coverage is bounded, not unrestricted language comprehension. Automated accessibility checks do not certify WCAG conformance. Independent human UAT, manual screen-reader testing and third-party penetration testing are not completed. The primary Vercel deployment is verified; backup Sites parity and automatic Git deployment are not established. The historical PDF is unchanged. No official rank or judging score is claimed.
