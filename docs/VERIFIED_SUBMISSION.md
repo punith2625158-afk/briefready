@@ -75,3 +75,14 @@ The strict gate fails on unexpected executable tasks, missing unambiguous exclus
 - axe-core 4.10.3: eight scans across local and Vercel initial/review states at 360 and 1280 px; zero reported WCAG-tagged violations. Each desktop initial screen has one incomplete color-contrast check on `#raw`, requiring manual review. Test-only CSP bypass enabled audit injection; production policy was unchanged.
 - Vercel returned HTTP 200 with CSP, HSTS, frame denial and MIME-sniffing protection. All six deployed application files matched checkout `8eacaa1` byte-for-byte at audit time.
 - This is not WCAG certification. Screen-reader testing, manual contrast review, deployment automation and rollback exercises remain unverified.
+
+
+## Innovation production release — 22 December 2026
+
+Production: https://briefready-team-lion.vercel.app/
+
+Release source: `8e25c9debde7a06aa59298691957ba1c6753c95b`. Vercel deployment: `dpl_Drv5xfJ4nR6YDVALdTBTCaFU6tsj`.
+
+Fresh HTTPS downloads of all six application assets and the submission PDF matched the release source byte-for-byte. Chromium tests against the public URL at widths 320, 360 and 1280 verified readiness rendering, hypothetical payment scope comparison, unchanged original source, email/password redaction and independent SHA-256 recomputation. No page errors were observed in those scenarios. Permanent regression tests are in `audit-browser.py`.
+
+Limitations: redaction is pattern-based; hashes require an independently trusted reference and do not authenticate authorship. Simulation compares detected states, not cost estimates. Independent penetration testing, manual screen-reader testing and fresh automated accessibility checks remain outstanding. The separate Sites deployment was not updated in this release.
