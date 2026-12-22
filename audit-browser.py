@@ -338,6 +338,29 @@ with sync_playwright() as w:
   p.reload()
   expect(p.get_by_text('Draft options',exact=True)).to_have_count(0)
   assert p.evaluate("localStorage.getItem('briefready.recovery.v1')") is None
+  # An older saved draft is migrated only on an explicit user action.
+  key='briefready.recovery.v1'
+  fixture='{"v":1,"raw":"Legacy draft evidence","reviewed":false,"drafts":[],"held":[]}'
+  p.evaluate("([key, data]) => localStorage.setItem(key, data)", [key,fixture])
+  p.reload()
+  expect(p.get_by_text('Previously saved on this browser',exact=True)).to_be_visible()
+  assert p.evaluate("(key) => localStorage.getItem(key)",key)==fixture
+  p.get_by_text('Previously saved on this browser',exact=True).click()
+  p.locator('#raw').fill('A new request that must remain unchanged.')
+  with p.expect_download() as event:
+   p.get_by_role('button',name='Download saved copy',exact=True).click()
+  assert event.value.suggested_filename=='BriefReady-saved-copy.json'
+  assert event.value.path().read_text(encoding='utf-8')==fixture
+  assert p.evaluate("(key) => localStorage.getItem(key)",key)==fixture
+  expect(p.locator('#raw')).to_have_value('A new request that must remain unchanged.')
+  # Playwright dismisses dialogs by default; dismissal must keep the copy.
+  p.get_by_role('button',name='Delete saved copy',exact=True).click()
+  assert p.evaluate("(key) => localStorage.getItem(key)",key)==fixture
+  p.once('dialog', lambda d: d.accept())
+  p.get_by_role('button',name='Delete saved copy',exact=True).click()
+  expect(p.get_by_text('Previously saved on this browser',exact=True)).to_have_count(0)
+  assert p.evaluate("(key) => localStorage.getItem(key)",key) is None
+
   assert not errors,errors
   con.close()
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')
