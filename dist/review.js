@@ -465,6 +465,30 @@ function review(source,held=new Set()) {
  if(approvalClauses.length&&approvalClauses.every(f=>linkedApprovalOffsets.has(f.at)))questions.delete('Approval dependency')
  const choices=[...new Set(facts.filter(f=>f.kind==='Required').map(findingKey))]
  for(const f of facts)if(f.kind==='Required'&&held.has(findingKey(f))){f.held=true;f.kind='Unclear'}
+ // Propagate explicit, unambiguous task-to-task gates to a fixed point.
+ // Do not infer links from co-occurrence or ambiguous category matches.
+ const taskEdges=[]
+ const taskIds=part=>terms.filter(([id,re])=>!constraintIds.has(id)&&re.test(part)).map(([id])=>id)
+ for(const c of decisions){
+  const m=/^(?:please\s+)?(?:the\s+)?(.+?)\s+(?:depends on|requires completion of|can only start after)\s+(.+)$/i.exec(c.words)
+  if(!m||/\b(?:not|never|without|unless|maybe|optional|or)\b/i.test(c.words))continue
+  const left=taskIds(m[1]),right=taskIds(m[2])
+  if(left.length!==1||right.length!==1||left[0]===right[0])continue
+  if(!facts.some(f=>f.id===left[0])||!facts.some(f=>f.id===right[0]))continue
+  taskEdges.push({task:left[0],requires:right[0]})
+ }
+ let changed=true
+ while(changed){
+  changed=false
+  for(const edge of taskEdges){
+   if(!facts.some(f=>f.id===edge.requires&&f.kind==='Unclear')&&!facts.some(f=>f.id===edge.requires&&f.kind==='Excluded'))continue
+   const affected=facts.filter(f=>f.id===edge.task&&f.kind==='Required')
+   if(!affected.length)continue
+   affected.forEach(f=>{f.kind='Unclear';f.dependency=true})
+   ask(edge.task,'Can '+edge.task.toLowerCase()+' proceed before '+edge.requires.toLowerCase()+' is resolved?',10,'An explicit task dependency has an unresolved prerequisite.')
+   changed=true
+  }
+ }
  const tasks=[...new Set(facts.filter(f=>f.kind==='Required').map(f=>f.id))]
  const seenUnclear=new Set()
  for(const f of facts.filter(f=>f.kind==='Unclear')){
