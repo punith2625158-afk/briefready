@@ -238,6 +238,31 @@ function renderFirstAction(root){
  el('p',confirmedCount+' confirmed / '+candidates.length+' detected non-excluded requirements',readiness)
  el('p',blocked.length+' blocked · '+report.gaps.length+' missing decisions',readiness,'tip')
  el('p','Detection summary, not client approval or a probability of project success. Hold or resume a finding to recalculate.',readiness,'tip')
+ const simulation=el('details','',strip,'dependency-graph')
+ el('summary','Simulate a scope change',simulation)
+ el('p','Compare a hypothetical replacement request without changing the current review or its evidence.',simulation,'tip')
+ const candidate=el('textarea','',simulation)
+ candidate.value=source;candidate.maxLength=8000;candidate.setAttribute('aria-label','Hypothetical client request')
+ const compare=el('button','Compare scope',simulation,'plain')
+ const delta=el('div','',simulation);delta.setAttribute('role','status')
+ compare.onclick=()=>{
+  delta.replaceChildren()
+  try{
+   const text=candidate.value.trim()
+   if(!text||text.length>8000){el('p','Enter a request of 1–8,000 characters.',delta);return}
+   const next=review(text,new Set())
+   if(next.limited){el('p','Request exceeds analysis limits.',delta);return}
+   const before=new Map(statesForReadiness.map(r=>[r.label,r.state]))
+   const after=new Map(RequirementLifecycle.project(next,text).map(r=>[r.label,r.state]))
+   let changes=0
+   for(const label of new Set([...before.keys(),...after.keys()])){
+    const a=before.get(label)||'NOT DETECTED',b=after.get(label)||'NOT DETECTED'
+    if(a!==b){el('p',label+': '+a+' → '+b,delta);changes++}
+   }
+   el('p',changes+' detected state changes; '+report.gaps.length+' → '+next.gaps.length+' missing decisions.',delta)
+   el('p','Hypothetical only. Existing holds are not carried into the comparison; no changes have been applied.',delta,'tip')
+  }catch{el('p','Unable to compare this request safely.',delta)}
+ }
  const proof=el('aside','',strip,'judge-proof')
  proof.setAttribute('aria-label','Scope safety summary')
  const excluded=facts.filter(f=>f.kind==='Excluded').length
