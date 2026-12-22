@@ -202,6 +202,34 @@ function review(source,held=new Set()) {
    add('Reported feedback','Unclear',s,at)
    continue
   }
+  // Validate explicit deadline clauses before general feature extraction.
+  const due=/^(?:final deadline|deadline|due(?: by)?|deliver by|launch date is)\s*[: ]\s*(.+)$/i.exec(words)
+  if(due){
+   const token=due[1].trim().replace(/^is\s+/i,''), parsed=launchDateKey('Launch date is '+token)
+   const dateLike=calendar.test(token)||numericDate.test(token)
+   if(dateLike){
+    const now=new Date(), today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())
+    const valid=parsed?.year && Date.UTC(parsed.year,parsed.month-1,parsed.day)>=today
+    if(!valid){
+     add('Timing','Unclear',s,at)
+     ask('Timing','What valid future delivery date should we plan for?',10,'The deadline is incomplete, invalid, ambiguous or already past.')
+     continue
+    }
+   }
+  }
+  if(/^(?:please\s+)?(?:do not|don't|never|must not)\s+(?:store|save|log|transmit)\s+(?:user\s+)?(?:passwords?|credentials?|secrets?)\s+in\s+(?:plain[ -]?text|clear[ -]?text)$/i.test(words)){
+   add('Security','Constraint',s,at);continue
+  }
+  if(/^budget\s*[:=]?\s*(?:[$₹£€]\s*)?-\s*\d/i.test(words)){
+   add('Budget','Unclear',s,at);ask('Budget','What non-negative budget and currency apply?',9,'A negative project budget needs clarification.');continue
+  }
+  const capacity=/^(?:(?:must|should)\s+)?support\s+(\d[\d,]*)\s+(?:concurrent\s+)?users?$/i.exec(words)
+  if(capacity){
+   const n=Number(capacity[1].replace(/,/g,''))
+   add('Capacity','Unclear',s,at)
+   ask('Capacity',n===0?'Is zero users intentional, or what capacity is required?':'What user capacity is required, and is it concurrent or total?',9,'Capacity needs a measurable load definition.')
+   continue
+  }
   if(launchDateKey(words)){
    add('Launch date','Constraint',s,at)
    continue
