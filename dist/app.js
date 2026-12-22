@@ -38,6 +38,9 @@ function note(text){
 function count(){
  const n=raw.value.length
  $('count').textContent=n.toLocaleString('en-US')+' / 8,000'
+ $('count').classList.toggle('near-limit',n>=7200&&n<=8000)
+ $('count').classList.toggle('over-limit',n>8000)
+ if(!raw.readOnly)$('run').disabled=n>8000
  $('clear').disabled=n===0
  $('placeholder').hidden=n>0
  $('msg').textContent=n>8000?'The request exceeds 8,000 characters. Shorten it before reviewing.':''
