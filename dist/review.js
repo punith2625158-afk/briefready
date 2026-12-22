@@ -470,7 +470,7 @@ function review(source,held=new Set()) {
  const taskEdges=[]
  const taskIds=part=>terms.filter(([id,re])=>!constraintIds.has(id)&&re.test(part)).map(([id])=>id)
  for(const c of decisions){
-  const m=/^(?:please\s+)?(?:the\s+)?(.+?)\s+(?:depends on|requires completion of|can only start after)\s+(.+)$/i.exec(c.words)
+  const m=/^(?:please\s+)?(?:the\s+)?(.+?)\s+(?:depends? on|requires? completion of|can only start after)\s+(.+)$/i.exec(c.words)
   if(!m||/\b(?:not|never|without|unless|maybe|optional|or)\b/i.test(c.words))continue
   const left=taskIds(m[1]),right=taskIds(m[2])
   if(left.length!==1||right.length!==1||left[0]===right[0])continue
