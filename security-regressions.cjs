@@ -154,3 +154,17 @@ test('shared numeric date parser rejects ambiguous and malformed dates',()=>{
   assert(r.facts.some(f=>f.id==='Timing'&&f.kind===kind),date)
  }
 })
+
+test('paraphrased deadlines and unsafe quantitative targets',()=>{
+ for(const [input,id,kind] of [
+ ['The deadline is yesterday','Timing','Unclear'],
+ ['We need it by 15 May 2025','Timing','Unclear'],
+ ['Budget is 500 USD','Budget','Constraint'],
+ ['Uptime must be -5%','Availability','Unclear'],
+ ['The API must respond within 0 ms','Performance','Unclear'],
+ ['Passwords must be hashed using MD5','Security','Unclear']
+ ]){
+ const r=review('Build a website. '+input)
+ assert(r.facts.some(f=>f.id===id&&f.kind===kind),input)
+ }
+})
