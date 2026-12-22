@@ -467,6 +467,8 @@ function review(source,held=new Set()) {
  for(const f of facts)if(f.kind==='Required'&&held.has(findingKey(f))){f.held=true;f.kind='Unclear'}
  // Propagate explicit, unambiguous task-to-task gates to a fixed point.
  // Do not infer links from co-occurrence or ambiguous category matches.
+ const byTask=new Map()
+ for(const f of facts){if(!byTask.has(f.id))byTask.set(f.id,[]);byTask.get(f.id).push(f)}
  const taskEdges=[]
  const taskIds=part=>terms.filter(([id,re])=>!constraintIds.has(id)&&re.test(part)).map(([id])=>id)
  for(const c of decisions){
@@ -474,12 +476,11 @@ function review(source,held=new Set()) {
   if(!m||/\b(?:not|never|without|unless|maybe|optional|or)\b/i.test(c.words))continue
   const left=taskIds(m[1]),right=taskIds(m[2])
   if(left.length!==1||right.length!==1||left[0]===right[0])continue
-  if(!facts.some(f=>f.id===left[0])||!facts.some(f=>f.id===right[0]))continue
+  if(!byTask.has(left[0])||!byTask.has(right[0]))continue
   taskEdges.push({task:left[0],requires:right[0]})
  }
  // Index facts and reverse edges once; each blocked category is visited once.
- const byTask=new Map(),dependents=new Map()
- for(const f of facts){if(!byTask.has(f.id))byTask.set(f.id,[]);byTask.get(f.id).push(f)}
+ const dependents=new Map()
  for(const edge of taskEdges){if(!dependents.has(edge.requires))dependents.set(edge.requires,new Set());dependents.get(edge.requires).add(edge.task)}
  // Tarjan strongly connected components: O(V+E) over the bounded task graph.
  const indices=new Map(),low=new Map(),stack=[],onStack=new Set(),cycleNodes=new Set()
