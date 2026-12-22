@@ -253,3 +253,19 @@ test('shared interval algebra reconciles budgets and preserves currency uncertai
  assert(!r.facts.some(x=>x.conflict))
  assert(r.questions.some(q=>q.id==='Budget'&&/currency is authoritative/.test(q.q)))
 })
+
+test('runtime retry policies preserve trigger action and limit without inventing tasks',()=>{
+ for(const [input,limit] of [['If payment fails, retry three times.',3],['When upload fails, retry 2 times.',2],['If payment fails, retry 0 times.',0]]){
+ const r=review(input),f=r.facts[0]
+ assert.equal(f.kind,'Constraint')
+ assert.equal(f.condition.limit,limit)
+ assert.equal(f.condition.action,'retry')
+ assert.equal(input.slice(f.at,f.at+f.quote.length),f.quote)
+ assert.equal(r.tasks.length,0)
+ }
+ assert.equal(review('If payment fails, retry 999999999999999999999 times.').facts[0].kind,'Unclear')
+ assert(review('If payment fails, retry three times. If payment fails, retry twice.').facts.some(f=>f.kind==='Unclear'))
+ const r=review('If payment fails, retry three times. If payment fails, retry 2 times.')
+ assert.equal(r.facts.filter(f=>f.conflict).length,2)
+ assert(!review('If payment fails, retry three times. If upload fails, retry 2 times.').facts.some(f=>f.conflict))
+})
