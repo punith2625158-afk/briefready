@@ -529,22 +529,15 @@ if(legacyCopy()!==null){
 }
 count()
 
-/* Explicit privacy-safe export: never mutates the original evidence. */
+/* Best-effort redacted export: never mutates the original evidence. */
 const safeExport=el('button','Redacted export + fingerprint',$('exports'));
 safeExport.type='button';
-function redactExport(text){
- return text.replace(/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----|$)/g,'[PRIVATE KEY REDACTED]').replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,'[EMAIL REDACTED]')
- .replace(/\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[A-Z0-9]{16})\b/g,'[TOKEN REDACTED]')
- .replace(/\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\b/g,'[JWT REDACTED]')
- .replace(/\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^\s<>"']+/gi,'[CONNECTION STRING REDACTED]')
- .replace(/\b(password|api[_ -]?key|secret|access[_ -]?token)(\s*[:=]\s*)(?:"[^"\n]*"|'[^'\n]*'|[^\s,;]+)/gi,'$1$2[SECRET REDACTED]');
-}
 safeExport.onclick=async()=>{
  if(!report||safeExport.disabled)return;
  if(!globalThis.crypto?.subtle){note('Fingerprint unavailable in this browser context.');return;}
  safeExport.disabled=true;
  try{
- const clean=redactExport(full()).replace(/\bBearer\s+[A-Za-z0-9._~+\/-]{12,}={0,2}/gi,'Bearer [TOKEN REDACTED]').replace(/-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----[\s\S]*?-----END (?:[A-Z]+ )*PRIVATE KEY-----/g,'[PRIVATE KEY REDACTED]');
+ const clean=Drafts.redactExport(full());
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(clean));
  const hex=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
  const body=clean+'\n\nSHA-256 of redacted review (UTF-8): '+hex+'\n';

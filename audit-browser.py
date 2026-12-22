@@ -385,7 +385,7 @@ with sync_playwright() as w:
   # Security and innovation regression: hypothetical scope must never mutate evidence.
   import hashlib
   p.reload()
-  source='Build a website. No payments. Contact alice@example.com. password=ExampleSecret123. Bearer abcdefghijklmnop.'
+  source='Build a website. No payments. Contact alice@example.com. password=ExampleSecret123. Bearer abcdefghijklmnop.\nAuthorization: Basic ZmFrZTpmYWtl\npassphrase: synthetic pass phrase\nBuild an independent report.'
   p.locator('#raw').fill(source)
   p.locator('#run').click()
   expect(p.get_by_label('Implementation readiness',exact=True)).to_be_visible()
@@ -399,7 +399,8 @@ with sync_playwright() as w:
   exported=event.value.path().read_text(encoding='utf-8')
   clean,digest=exported.rsplit('\n\nSHA-256 of redacted review (UTF-8): ',1)
   assert hashlib.sha256(clean.encode()).hexdigest()==digest.strip()
-  assert all(secret not in exported for secret in ['alice@example.com','ExampleSecret123','abcdefghijklmnop'])
+  assert all(secret not in exported for secret in ['alice@example.com','ExampleSecret123','abcdefghijklmnop','ZmFrZTpmYWtl','synthetic pass phrase'])
+  assert 'Build an independent report.' in clean
   assert not errors,errors
   con.close()
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')
