@@ -257,7 +257,7 @@ function review(source,held=new Set()) {
   if(/^budget\s*[:=]?\s*(?:[$₹£€]\s*)?-\s*\d/i.test(words)){
    add('Budget','Unclear',s,at);ask('Budget','What non-negative budget and currency apply?',9,'A negative project budget needs clarification.');continue
   }
-  const capacity=/^(?:(?:must|should)\s+)?support\s+(\d[\d,]*)\s+(?:concurrent\s+)?users?$/i.exec(words)
+  const capacity=/^(?:(?:must|should)\s+)?support\s+(?:(?:at least|at most|exactly)\s+)?(\d[\d,]*)\s+(?:concurrent\s+)?users?$/i.exec(words)
   if(capacity){
    const n=Number(capacity[1].replace(/,/g,''))
    add('Capacity',n>0&&/\bconcurrent\b/i.test(words)?'Constraint':'Unclear',s,at)
@@ -454,8 +454,11 @@ function review(source,held=new Set()) {
  const totalBudgets=facts.filter(f=>f.id==='Budget'&&f.kind==='Constraint'&&/\b(?:total budget|overall budget|maximum budget|budget)\b/i.test(f.quote)&&!/\b(?:per|monthly|annual|phase|deposit|remaining|minimum|range|between|from|or)\b/i.test(f.quote))
  const budgetValue=f=>{
   const m=f.quote.match(/(₹|\$|£|€|\bINR|\bUSD|\bRs\.?)\s*(\d[\d,]*(?:\.\d+)?)(k)?/i)
-  if(!m)return null
-  const currency= /^(?:₹|inr|rs\.?)/i.test(m[1])?'INR':/^(?:\$|usd)/i.test(m[1])?'USD':m[1]
+  if(!m){
+   const suffix=f.quote.match(/\b(\d[\d,]*(?:\.\d+)?)\s+(USD|INR|EUR|GBP)\b/i)
+   return suffix?{currency:suffix[2].toUpperCase(),value:Number(suffix[1].replace(/,/g,''))}:null
+  }
+  const currency= /^(?:₹|inr|rs\.?)/i.test(m[1])?'INR':/^(?:\$|usd)/i.test(m[1])?'USD':m[1]==='£'?'GBP':m[1]==='€'?'EUR':m[1]
   return {currency,value:Number(m[2].replace(/,/g,''))*(m[3]?1000:1)}
  }
  for(const currency of new Set(totalBudgets.map(f=>budgetValue(f)?.currency).filter(Boolean))){
@@ -464,6 +467,16 @@ function review(source,held=new Set()) {
    group.forEach(f=>{f.kind='Unclear';f.conflict=true})
    ask('Budget','The stated budget amounts differ. Which total budget applies?',10,'Multiple amounts in the same currency need reconciliation.')
   }
+ }
+ // Compare explicit concurrent capacity bounds without treating minima as exact values.
+ const capacityBounds=facts.filter(f=>f.id==='Capacity'&&f.kind==='Constraint').map(f=>{
+  const m=f.quote.match(/\b(at least|at most|exactly)\s+(\d[\d,]*)\s+concurrent users?\b/i)
+  return m?{f,op:m[1].toLowerCase(),n:Number(m[2].replace(/,/g,''))}:null
+ }).filter(Boolean)
+ const lower=capacityBounds.filter(x=>x.op!=='at most'),upper=capacityBounds.filter(x=>x.op!=='at least')
+ for(const a of lower)for(const b of upper)if(a.n>b.n){
+  a.f.kind=b.f.kind='Unclear';a.f.conflict=b.f.conflict=true
+  ask('Capacity','The minimum concurrent capacity exceeds the maximum. Which bound applies?',11,'The explicit capacity bounds cannot both hold.')
  }
  // Compare only equivalent launch milestones with comparable dates.
  const launches=facts.filter(f=>f.id==='Launch date'&&f.kind==='Constraint')
@@ -501,6 +514,14 @@ function review(source,held=new Set()) {
  const deadlineKey=f=>{
   const iso=f.quote.match(/\b([1-9]\d{3})-(\d{2})-(\d{2})\b/)?.[0]
   if(iso){const d=launchDateKey('Launch date is '+iso);return d?d.year+'-'+launchMonths[d.month-1]+'-'+d.day:null}
+  const numeric=f.quote.match(/\b(\d{1,2})[/.–-](\d{1,2})[/.–-](\d{4})\b/)
+  if(numeric){
+   const [,a,b,y]=numeric.map(Number)
+   if(a<=12&&b<=12&&a!==b)return null
+   const day=a>12?a:b,month=a>12?b:a
+   const d=new Date(Date.UTC(y,month-1,day))
+   return d.getUTCFullYear()===y&&d.getUTCMonth()===month-1&&d.getUTCDate()===day?y+'-'+launchMonths[month-1]+'-'+day:null
+  }
   const token=f.quote.match(calendar)?.[0]
   if(!token||dateIsUncertain(token))return null
   const [day,year]=token.match(/\d+/g).map(Number)
