@@ -30,3 +30,20 @@ for(const [i,[source,required,excluded=[],notTasks=[],gap,notGaps=[]]] of rows.e
 test('do not re-ask specified booking hours or confirmer',()=>assert(!review('Build an appointment site. Clients can book 9 am to 5 pm; our receptionist confirms each booking.').gaps.includes('Booking flow')))
 test('reject overlength analysis while accepting the documented bound',()=>{assert.throws(()=>review('x'.repeat(8001)),RangeError);assert.ok(review('Website. '.padEnd(8000)).tasks.includes('Website'))})
 test('empty input produces no confirmed task',()=>assert.deepEqual(review('').tasks,[]))
+
+test('dependency safety benchmark: 120 controlled scenarios',()=>{
+ const features=[['booking','Booking'],['notifications','Notifications'],['search','Search'],['blog','Blog'],['payments','Payments'],['wishlist','Wishlist']]
+ let checked=0
+ for(const [a,A] of features)for(const [b,B] of features){
+  if(A===B)continue
+  for(const mode of ['blocked','independent','cycle','ready']){
+   const source='Add '+a+'. Add '+b+'. '+(mode==='blocked'?'No '+a+'. '+b+' depends on '+a+'.':mode==='independent'?'No '+a+'.':mode==='cycle'?a+' depends on '+b+'. '+b+' depends on '+a+'.':b+' depends on '+a+'.')
+   const result=review(source)
+   assert.equal(result.tasks.includes(A),mode==='ready',source+' / '+A)
+   assert.equal(result.tasks.includes(B),mode==='ready'||mode==='independent',source+' / '+B)
+   for(const f of result.facts)assert.equal(source.slice(f.at,f.at+f.quote.length),f.quote)
+   checked++
+  }
+ }
+ assert.equal(checked,120)
+})
