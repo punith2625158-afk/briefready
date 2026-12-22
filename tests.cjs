@@ -28,3 +28,17 @@ assert(!review('No payments').gaps.includes('Payment flow'))
 assert(review('Add a blog').gaps.includes('Publishing'))
 assert(review('Website ASAP').questions[0].q.includes('date'))
 console.log(cases.length+' classification cases and 4 dependency/priority checks passed')
+
+
+ // Explicit dependency chains must never promote an unresolved prerequisite.
+ for(const s of [
+ 'Add payments. Add booking. Add notifications. No payments. Booking depends on payments. Notifications depends on booking.',
+ 'Add payments. Add booking. Add notifications. No payments. Notifications depends on booking. Booking depends on payments.'
+ ]){
+  const result=review(s)
+  for(const id of ['Payments','Booking','Notifications'])assert(!result.tasks.includes(id),s+' : '+id)
+  for(const f of result.facts)assert.equal(s.slice(f.at,f.at+f.quote.length),f.quote)
+ }
+ const independent=review('Add booking. No payments.')
+ assert(independent.tasks.includes('Booking'),'Independent tasks must remain ready')
+ console.log('Explicit dependency chain and independent-task checks passed')
