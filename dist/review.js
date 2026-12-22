@@ -266,7 +266,17 @@ function review(source,held=new Set()) {
    }else if(/\b(?:or|maybe|optional|prefer|unless|if)\b/i.test(words)){
     add('Language','Unclear',s,at)
     ask('Language','Which language or languages should be supported?',8,'The language selection is not definitive.')
-   }else if(offset>=0)add('Language','Constraint',s.slice(offset,offset+language[0].length),at+offset)
+   }else if(offset>=0){
+    const tail=s.slice(offset+language[0].length)
+    const more=/^(?:\s*(?:,|and)\s*(?:English|French|German|Spanish|Tamil|Kannada|Hindi|Telugu|Japanese|Arabic|Chinese|Portuguese)\b)+/i.exec(tail)
+    add('Language','Constraint',s.slice(offset,offset+language[0].length+(more?.[0].length||0)),at+offset)
+   }
+  }
+  const wcag=/\bWCAG\s+(\d+(?:\.\d+)?)(?:\s+(A{1,3}))?\b/i.exec(words)
+  if(wcag&&!['2.0','2.1','2.2'].includes(wcag[1])){
+   add('Accessibility','Unclear',s,at)
+   ask('Accessibility','Which published WCAG version and conformance level apply?',9,'The specified version is outside the supported WCAG 2.x versions.')
+   continue
   }
   const access=/^(doctors?|receptionists?|admins?|patients?|staff|guests?|customers?) (can only|can|may|must not|cannot) (view|read|access) (patient records|appointment details|medical records|personal data)$/i.exec(words)
   if(access){
@@ -282,7 +292,7 @@ function review(source,held=new Set()) {
    continue
   }
   // A runtime trigger is not an optional project feature. Preserve the whole rule.
-  const retry=/^(?:if|when) (payment|upload|request|connection|delivery) fails,? retry (?:(at most|at least|exactly) )?((?:-?\d+|one|two|three|four|five|six|seven|eight|nine|ten) times?|once|twice)$/i.exec(words)
+  const retry=/^(?:if|when) (payment|upload|request|connection|delivery) fails,? retry (?:(at most|at least|exactly) )?((?:-?\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten) times?|once|twice)$/i.exec(words)
   if(retry){
    const numbers={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10}
    const token=retry[3].toLowerCase().replace(/ times?$/,'')
