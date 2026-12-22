@@ -16,7 +16,7 @@ const Drafts = (() => {
    if(id==='User action')return unique(required.filter(f=>f.id===id).map(f=>f.quote))
    const values=unique(required.filter(f=>f.id===id).map(f=>f.field||f.quote))
    const count=id==='Website'&&ofKind('Constraint').find(f=>f.id==='Pages')
-   if(!verbs[id])return id+' — '+values.join(', ')
+   if(!Object.prototype.hasOwnProperty.call(verbs,id))return id+' — '+values.join(', ')
    const label=id==='Website'&&/\b(?:redesign|revamp|rebuild)\b/i.test(r.requestAction||'')?r.requestAction:verbs[id]
    const quantity=count?' ('+count.quote.replace(/[- ]page$/i,' pages')+')':''
    if(id==='Website'&&values.length===1&&/^(?:web\s?site|site)$/i.test(values[0]))return label+' the website'+quantity
