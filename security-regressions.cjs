@@ -125,3 +125,18 @@ test('quantitative feasibility and passive security constraints',()=>{
  for(const f of r.facts)assert.equal(source.slice(f.at,f.at+f.quote.length),f.quote)
  }
 })
+
+test('equivalent units and incompatible quantitative bounds',()=>{
+ for(const [input,id,conflict] of [
+ ['Budget $500. Budget 500 USD.','Budget',false],
+ ['Budget $500. Budget 600 USD.','Budget',true],
+ ['Due 15/05/2099. Due 2099-05-15.','Timing',false],
+ ['Due 15/05/2099. Due 2099-05-16.','Timing',true],
+ ['Support at least 100 concurrent users. Support at most 50 concurrent users.','Capacity',true],
+ ['Support at least 100 concurrent users. Support at most 500 concurrent users.','Capacity',false]
+ ]){
+ const r=review('Build a website. '+input)
+ assert.equal(r.facts.filter(f=>f.id===id).length,2,input)
+ assert.equal(r.facts.some(f=>f.id===id&&f.conflict),conflict,input)
+ }
+})
