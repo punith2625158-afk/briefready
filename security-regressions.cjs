@@ -285,3 +285,13 @@ test('semantic graph preserves explicit scope and conditional evidence',()=>{
  const conflict=review('If payment fails, retry three times. If payment fails, retry 2 times.').semanticGraph
  assert(conflict.edges.filter(e=>e.relation==='triggers').every(e=>e.status==='Unclear'))
 })
+
+test('multi-step blocked inference traces retain exact dependency evidence',()=>{
+ const input='Build a dashboard. Add PDF export. Maybe add login. Export depends on login. Dashboard depends on export.'
+ const r=review(input),trace=r.inference.find(t=>t.task==='Dashboard')
+ assert.deepEqual(trace.path,['Dashboard','Export','Login'])
+ assert.equal(trace.evidence.length,2)
+ for(const e of trace.evidence)assert.equal(input.slice(e.at,e.at+e.quote.length),e.quote)
+ assert(!r.tasks.includes('Dashboard'))
+ assert.deepEqual(r.inference,review(input).inference)
+})
