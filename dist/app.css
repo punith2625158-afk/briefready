@@ -695,3 +695,6 @@ footer{color:#737b8e}
 .dependency-graph textarea:focus-visible {outline:3px solid #175b70;outline-offset:2px}
 .dependency-graph [role=status] {overflow-wrap:anywhere;line-height:1.55}
 @media (forced-colors:active){.dependency-graph textarea{background:Canvas;color:CanvasText;border-color:CanvasText}.dependency-graph textarea:focus-visible{outline-color:Highlight}}
+
+/* Keep action labels readable in narrow review columns. */
+.minor {white-space:nowrap;overflow-wrap:normal;word-break:normal;flex-shrink:0;min-width:4.5em}
