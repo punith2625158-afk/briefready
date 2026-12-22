@@ -76,3 +76,7 @@ Vercel deployment `dpl_4emCoAQzf7dnHJLSW5kUuvE9kqNX` reached READY with producti
 Application assets are pinned to [b079d56](https://github.com/punith2625158-afk/briefready/tree/b079d563612715335422320260815e92ed485df4). The verification workflow was corrected in [9b77b78](https://github.com/punith2625158-afk/briefready/commit/9b77b786767c8125dfd347c1d4f928350e99d7a6). Automatic Git deployment, independent Vercel interaction testing, manual accessibility and human usability studies remain unverified. Raw-byte equality was established using cmp, not a separately recorded SHA-256 manifest.
 
 The earlier outstanding deployment-target and raw-byte comparison items are superseded by the successful CI run above. A separate SHA-256 manifest remains optional and has not been produced.
+
+## Draft generation refactor release
+
+Source `3e41f77eee9cb0c709356ec56d45a08d28a6fa20`; deployment `dpl_77vFDKaj9uMoi9Nr8q9VGqXXK8m3` READY with production alias. Fact indexing and immutable verb mapping reduce repeated work; no measured speedup is claimed. Core job 157307033068 passed logic and phone/desktop regressions; security run 50956091650 and browser smoke run 50956091581 passed before deployment. At 02:42 UTC on 22 December 2026 all six live assets returned HTTP 200 and matched decoded source contents; root security headers retained expected values. Raw-byte CI run 50956091498 was rerun after deployment; its new result is pending. Automatic Git integration and independent manual usability/accessibility remain unverified.
