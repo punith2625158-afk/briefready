@@ -655,3 +655,10 @@ footer{color:#737b8e}
  @media(max-height:720px) {.request {position:relative;top:auto}}
  @media(max-width:360px) {.paper {padding:14px}.preview-row {flex-wrap:wrap}.wrap {width:calc(100% - 16px)}.request,#facts,#editor {padding:12px}}
 }
+
+@media screen and (forced-colors:none) {
+ #count.near-limit {color:#795000;font-weight:700}
+ #count.over-limit {color:#a1294d;font-weight:700}
+ .writing:has(#raw[aria-invalid=true]) {border-color:#a1294d}
+ #run:disabled {cursor:not-allowed;background:#52616b;border-color:#52616b;color:#fff;opacity:1}
+}
