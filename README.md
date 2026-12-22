@@ -4,7 +4,7 @@
 
 Team Lion · CodeUnited India 2026 · Round 2
 
-**Submission release · 22 December 2026.** The verified production application assets are pinned at [b079d56](https://github.com/punith2625158-afk/briefready/tree/b079d563612715335422320260815e92ed485df4). Start with the [one-minute judge guide](docs/JUDGE_GUIDE.md), which includes a reproducible approval-blocking example and the final evidence links.
+**Submission release · 22 December 2026.** The verified production application assets are pinned at [06774ed](https://github.com/punith2625158-afk/briefready/tree/06774edecef96a262cc94429c9c42d4d7f0e5162). Start with the [one-minute judge guide](docs/JUDGE_GUIDE.md), which includes a reproducible approval-blocking example and the final evidence links.
 
 Freelancers can check a client message before agreeing to a scope of work. BriefReady separates required work from exclusions, unclear phrases and missing decisions. Every quoted finding links back to the exact text in the original message. The result screen also shows a **Scope safety summary**: how many items were excluded, how many still need a decision, and how many findings can be traced to exact source text. It deliberately avoids invented confidence scores.
 
@@ -100,16 +100,21 @@ The original request is the source of truth. Evidence offsets must reproduce the
 
 ## Current production evidence — 22 December 2026
 
-| Check | Result | Evidence |
+| Release gate | Result | Reproducible evidence |
 |---|---|---|
-| Production application | READY | [Vercel](https://briefready-team-lion.vercel.app/) |
-| Raw-byte comparison | 6/6 passed | [Deployment CI](https://github.com/punith2625158-afk/briefready/actions/runs/50955539465) |
-| Security header assertions | Passed | [Deployment CI](https://github.com/punith2625158-afk/briefready/actions/runs/50955539465) |
-| Security regression | Passed | [Run](https://github.com/punith2625158-afk/briefready/actions/runs/50955539911) |
-| Browser smoke workflow | Passed; target not independently rechecked | [Run](https://github.com/punith2625158-afk/briefready/actions/runs/50955539422) |
-| Core checks for CI correction | In progress at evidence capture | [Run](https://github.com/punith2625158-afk/briefready/actions/runs/50955540153) |
+| Production application | READY | [Live app](https://briefready-team-lion.vercel.app/) |
+| Asset equality and security headers | Passed | [Deployment verification](https://github.com/punith2625158-afk/briefready/actions/runs/50961611618) |
+| Security regression | Passed | [Security checks](https://github.com/punith2625158-afk/briefready/actions/runs/50961611470) |
+| Browser smoke and recovery | Passed at 320, 360 and 1280 px | [Browser checks](https://github.com/punith2625158-afk/briefready/actions/runs/50961611494) |
+| Functional regression | Passed | [Core checks](https://github.com/punith2625158-afk/briefready/actions/runs/50961611439) |
 
-Application assets are pinned to [b079d56](https://github.com/punith2625158-afk/briefready/tree/b079d563612715335422320260815e92ed485df4). The verification workflow was corrected in [9b77b78](https://github.com/punith2625158-afk/briefready/commit/9b77b786767c8125dfd347c1d4f928350e99d7a6). Automatic Git deployment, independent Vercel interaction testing, manual accessibility and human usability studies remain unverified. Raw-byte equality was established using cmp, not a separately recorded SHA-256 manifest.
+The deployed application corresponds to commit `06774ed`. All four release workflows passed. Recovery is opt-in: save, reload, restore edited checklist, delete saved copy. Data is stored unencrypted in the browser profile; avoid saving confidential requests on shared devices. Unsaved work may still be lost. Automatic Git deployment, independent human usability, manual accessibility and independent penetration testing remain unverified.
+
+## Judge challenge: verify the safety claim
+
+Use the same request in BriefReady and any competing workflow: “Build a website. Add checkout pending legal approval.” Check whether checkout appears as an executable task, whether the approval dependency is explicit, and whether the original evidence is recoverable. Then edit a checklist, save a recovery copy, reload, restore and delete it.
+
+This is a reproducible demonstration, not a measured competitor comparison. For a fair comparative study, use identical requests, blind human labels, and report false-ready tasks, missed requirements, evidence accuracy and completion time. No measured time savings or superiority over another product is claimed.
 
 ## Historical release verification
 
