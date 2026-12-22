@@ -37,8 +37,8 @@ function project(review,source){
   const excluded=facts.every(f=>f.kind==='Excluded')
   const contradiction=facts.some(f=>f.kind==='Required')&&facts.some(f=>f.kind==='Excluded')
   const approval=(review.questions||[]).some(q=>(q.id===label||q.id===facts[0].id)&&q.reason?.startsWith('This feature cannot be committed'))
-  const blocked=approval||contradiction||facts.some(f=>f.kind==='Unclear'&&(f.dependency||f.conflict||f.held||facts.some(x=>x.kind==='Required')))||deps.has(facts[0].id)
   const confirmed=facts.some(f=>f.kind==='Required')
+  const blocked=approval||contradiction||facts.some(f=>f.kind==='Unclear'&&(f.dependency||f.conflict||f.held||confirmed))||deps.has(facts[0].id)
   const state=excluded?STATES.EXCLUDED:blocked?STATES.BLOCKED:confirmed?STATES.CONFIRMED:STATES.PROPOSED
   const blockers=(deps.get(facts[0].id)||[]).map(dep=>Object.freeze({type:'DEPENDENCY',evidence:evidenceFromFact({at:dep.at,quote:dep.prerequisite},source)}))
   for(const f of facts.filter(f=>f.kind==='Unclear'&&(f.dependency||f.conflict||f.held||confirmed||approval)))blockers.push(Object.freeze({type:f.held?'HOLD':f.conflict?'CONTRADICTION':approval?'APPROVAL':'CLARIFICATION',evidence:evidenceFromFact(f,source)}))
@@ -54,8 +54,9 @@ function transition(req,to,{evidence,reason,confirmedByHuman=false,resolvedBlock
  if(to===STATES.READY&&confirmedByHuman!==true)throw new Error('READY requires explicit human confirmation')
  const seen=new Set((req.evidence||[]).map(evidenceKey)),added=[]
  for(const e of evidence){if(!e||!Number.isInteger(e.sourceStart)||e.sourceStart<0||!clean(e.quote))throw new Error('Invalid transition evidence');if(!seen.has(evidenceKey(e))){seen.add(evidenceKey(e));added.push(Object.freeze({...e}))}}
+ if(typeof resolvedBlockers!=='boolean')throw new Error('Blocker resolution flag must be boolean')
  if(resolvedBlockers&&(req.state!==STATES.BLOCKED||to!==STATES.PROPOSED||confirmedByHuman!==true||!added.length))throw new Error('Blocker resolution requires human confirmation and new evidence')
- const event=Object.freeze({from:req.state,to,evidence:Object.freeze(added),reason:clean(reason),confirmedByHuman:Boolean(confirmedByHuman)})
+ const event=Object.freeze({from:req.state,to,evidence:Object.freeze(added),reason:clean(reason),confirmedByHuman:confirmedByHuman===true,resolvedBlockers:resolvedBlockers===true,previousBlockers:Object.freeze(resolvedBlockers?[...(req.blockers||[])]:[])})
  return Object.freeze({...req,state:to,evidence:Object.freeze([...(req.evidence||[]),...added]),blockers:to===STATES.READY||resolvedBlockers?Object.freeze([]):req.blockers,history:Object.freeze([...(req.history||[]),event])})
 }
 const api=Object.freeze({STATES,project,transition,requirementId})
