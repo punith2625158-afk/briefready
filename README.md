@@ -6,7 +6,7 @@
 
 Team Lion · CodeUnited India 2026 · Round 2
 
-**Submission release · 22 December 2026.** The verified production application assets are pinned at [06774ed](https://github.com/punith2625158-afk/briefready/tree/06774edecef96a262cc94429c9c42d4d7f0e5162). Start with the [one-minute judge guide](docs/JUDGE_GUIDE.md), which includes a reproducible approval-blocking example and the final evidence links.
+**Round 2 submission · 22 December 2026.** Start with the [verified submission record](docs/VERIFIED_SUBMISSION.md) and [one-minute judge guide](docs/JUDGE_GUIDE.md). The record distinguishes deployed source snapshots from moving main and links reproducible evidence.
 
 Freelancers can check a client message before agreeing to a scope of work. BriefReady separates required work from exclusions, unclear phrases and missing decisions. Every quoted finding links back to the exact text in the original message. The result screen also shows a **Scope safety summary**: how many items were excluded, how many still need a decision, and how many findings can be traced to exact source text. It deliberately avoids invented confidence scores.
 
@@ -100,7 +100,7 @@ flowchart TD
 
 The original request is the source of truth. Evidence offsets must reproduce the exact quoted substring. Unclear or excluded requirements must not silently become tasks. Approval-dependent features remain unclear until the client resolves the prerequisite. Oversized or excessively dense requests fail closed. Suspicious markup, instruction overrides and selected invisible control characters are quarantined for review; legitimate multilingual input may also trigger this safeguard.
 
-## Current production evidence — 22 December 2026
+## Historical Vercel evidence — commit 06774ed
 
 | Release gate | Result | Reproducible evidence |
 |---|---|---|
@@ -110,7 +110,7 @@ The original request is the source of truth. Evidence offsets must reproduce the
 | Historical browser smoke and recovery | Passed at 320, 360 and 1280 px | [Browser checks](https://github.com/punith2625158-afk/briefready/actions/runs/50961611494) |
 | Functional regression | Passed | [Core checks](https://github.com/punith2625158-afk/briefready/actions/runs/50961611439) |
 
-The deployed application corresponds to commit `06774ed`. All four release workflows passed. The current source removes local recovery; export or copy your review before leaving. Unsaved work may still be lost. Automatic Git deployment, independent human usability, manual accessibility and independent penetration testing remain unverified.
+This historical deployment corresponded to commit `06774ed`. All four release workflows passed at that time. Export or copy your review before leaving; new requests are not saved automatically. Unsaved work may still be lost. Automatic Git deployment, independent human usability, manual accessibility and independent penetration testing remain unverified.
 
 ## Judge challenge: verify the safety claim
 

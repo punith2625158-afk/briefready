@@ -130,7 +130,7 @@ test('recurring delivery retains exact recipient and calendar evidence without i
   const f=r.facts.find(f=>f.id===id&&f.kind==='Constraint')
   assert(f); assert.equal(f.quote,expected);assert.equal(source.slice(f.at,f.at+f.quote.length),expected)
  }
- assert(r.tasks.includes('Design'))
+ assert(r.tasks.includes('Report'))
  assert(!r.facts.some(f=>f.id==='App'))
  assert(r.facts.some(f=>f.id==='Approval'&&f.kind==='Constraint'))
  assert(!r.questions.some(q=>q.id==='Timing'||q.id==='Deadline'))
@@ -241,4 +241,49 @@ test('an API used as the report source does not hide the website content decisio
  assert(r.gaps.includes('Content owner'))
  assert(!r.gaps.includes('Report data source'))
  assert(!review('Build a REST API.').gaps.includes('Content owner'))
+})
+
+test('an explicitly requested report is a report deliverable, not a design task',()=>{
+ const s='Build a nonprofit website. Generate a PDF report every Monday.'
+ const r=review(s)
+ assert(r.tasks.includes('Report'))
+ assert(!r.tasks.includes('Design'))
+ assert(r.facts.some(f=>f.id==='Report'&&f.kind==='Required'&&f.quote==='Generate a PDF report every Monday'))
+ assert(r.facts.every(f=>s.slice(f.at,f.at+f.quote.length)===f.quote))
+})
+
+test('report source and visual design remain separate in mixed requests',()=>{
+ const r=review('Generate a weekly PDF report. Design a brochure.')
+ assert.deepEqual(r.tasks,['Report','Design'])
+ assert(r.gaps.includes('Report data source'))
+ assert(r.gaps.includes('Content owner'))
+})
+
+test('an optional report does not create a confirmed report task',()=>{
+ const r=review('Build a website. Maybe create a PDF report.')
+ assert(!r.tasks.includes('Report'))
+ assert(r.facts.some(f=>f.id==='Report'&&f.kind==='Unclear'))
+ assert(!r.gaps.includes('Report data source'))
+})
+
+test('reporting errors is a user action rather than a scheduled report',()=>{
+ const r=review('Build an app. Users can report harmful content.')
+ assert(r.tasks.includes('User action'))
+ assert(!r.tasks.includes('Report'))
+ assert(!r.gaps.includes('Report data source'))
+})
+test('an imperative report verb or restricted sharing does not become a report-generation task',()=>{
+ for(const s of ['Report errors.','Report any problems.','Do not share report.','Build a tool to report errors.']){
+  const r=review(s)
+  assert(!r.facts.some(f=>f.id==='Report'),s)
+  assert(!r.gaps.includes('Report data source'),s)
+ }
+})
+test('direct and passive report requests and generation exclusions remain correctly classified',()=>{
+ for(const s of ['Generate reports.','Create a donor impact report.','A monthly report is required.']){
+  assert(review(s).tasks.includes('Report'),s)
+ }
+ const excluded=review('Build a website. Do not generate reports.')
+ assert(excluded.facts.some(f=>f.id==='Report'&&f.kind==='Excluded'))
+ assert(!excluded.tasks.includes('Report'))
 })

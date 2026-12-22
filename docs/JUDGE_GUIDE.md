@@ -1,6 +1,6 @@
 # Team Lion · BriefReady · Round 2
 
-[Open the live app](https://briefready-team-lion.vercel.app/) · [Verified application source](https://github.com/punith2625158-afk/briefready/tree/b079d563612715335422320260815e92ed485df4) · [Round 2 PDF](BriefReady_Round2.pdf)
+[Open the live app](https://briefready-team-lion.vercel.app/) · [Verified release and source](VERIFIED_SUBMISSION.md) · [Round 2 PDF](BriefReady_Round2.pdf)
 
 **BriefReady keeps a vague client message from becoming an overpromised project.** It shows which work is confirmed, which work is ruled out or on hold, and which questions still need answers. Findings link to the original words. You can edit and copy the handoff without changing that evidence.
 
@@ -29,7 +29,7 @@ The replay was checked against the analyzer and export code for the linked relea
 
 [Engineering reference](ENGINEERING.md) provides architecture, module contracts, security trade-offs, performance measurements and operations.
 
-## Current production evidence — 22 December 2026
+## Historical Vercel evidence — commit b079d56
 
 | Check | Result | Evidence |
 |---|---|---|
@@ -40,7 +40,7 @@ The replay was checked against the analyzer and export code for the linked relea
 | Browser smoke workflow | Passed; target not independently rechecked | [Run](https://github.com/punith2625158-afk/briefready/actions/runs/50955539422) |
 | Core checks for CI correction | In progress at evidence capture | [Run](https://github.com/punith2625158-afk/briefready/actions/runs/50955540153) |
 
-Application assets are pinned to [b079d56](https://github.com/punith2625158-afk/briefready/tree/b079d563612715335422320260815e92ed485df4). The verification workflow was corrected in [9b77b78](https://github.com/punith2625158-afk/briefready/commit/9b77b786767c8125dfd347c1d4f928350e99d7a6). Automatic Git deployment, independent Vercel interaction testing, manual accessibility and human usability studies remain unverified. Raw-byte equality was established using cmp, not a separately recorded SHA-256 manifest.
+Historical application assets were pinned to [b079d56](https://github.com/punith2625158-afk/briefready/tree/b079d563612715335422320260815e92ed485df4). The verification workflow was corrected in [9b77b78](https://github.com/punith2625158-afk/briefready/commit/9b77b786767c8125dfd347c1d4f928350e99d7a6). Automatic Git deployment, independent Vercel interaction testing, manual accessibility and human usability studies remain unverified. Raw-byte equality was established using cmp, not a separately recorded SHA-256 manifest.
 
 ## Historical benchmark evidence
 
@@ -113,7 +113,7 @@ Round 1 described a possible model-assisted verification step and a deterministi
 ## The three Round 3 commitments
 
 1. **Client replies with approval.** Save an answer as separate evidence, show a before-and-after checklist, and apply the change only after review. Test “three pages” changing to “five” without overwriting the request.
-2. **Cross-clause conflict review.** Link conflicting quantities, dates and dependencies to both quotes. Pause the affected work until resolved. Test a deadline that precedes delivery of required content.
+2. **Exception-aware cross-clause conflict review.** Extend existing conflict and dependency checks to actor-specific restrictions, overlapping conditions and unit-normalized quantities. Pause affected work until resolved. Test conflicting unrestricted export policy and an audit-week-only reviewer exception.
 3. **Readiness by deliverable.** Show who owns inputs and what will count as acceptance for each task. Reorder follow-up questions as replies arrive. Test on previously unseen briefs and report remaining errors.
 
 ## Team and disclosure
