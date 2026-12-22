@@ -269,3 +269,19 @@ test('runtime retry policies preserve trigger action and limit without inventing
  assert.equal(r.facts.filter(f=>f.conflict).length,2)
  assert(!review('If payment fails, retry three times. If upload fails, retry 2 times.').facts.some(f=>f.conflict))
 })
+
+test('semantic graph preserves explicit scope and conditional evidence',()=>{
+ const input='Allow admins to export PDF. Do not allow guests to export PDF. If payment fails, retry three times.'
+ const r=review(input),g=r.semanticGraph
+ assert(g.nodes.some(n=>n.type==='scope'&&n.label==='admin'))
+ assert(g.nodes.some(n=>n.type==='scope'&&n.label==='guest'))
+ assert(g.edges.some(e=>e.relation==='triggers'&&e.limit===3&&e.status==='Constraint'))
+ const ids=new Set(g.nodes.map(n=>n.id))
+ for(const e of g.edges){
+ assert(ids.has(e.from)&&ids.has(e.to))
+ assert.equal(input.slice(e.at,e.at+e.quote.length),e.quote)
+ }
+ assert.deepEqual(g,review(input).semanticGraph)
+ const conflict=review('If payment fails, retry three times. If payment fails, retry 2 times.').semanticGraph
+ assert(conflict.edges.filter(e=>e.relation==='triggers').every(e=>e.status==='Unclear'))
+})
