@@ -1,1 +1,133 @@
-[["Create a studio website. Do not enable payments.",["Website"],["Payments"]],["Create a dashboard and add CSV export. A map would be nice but is not required.",["Dashboard","Export"],[]],["Build a landing page. We can consider a blog later.",["Website"],[]],["Build a scheduling app. Add login. Never send email.",["App","Booking","Login"],["Outbound email"]],["We already have a website. Add a search bar and a contact form.",["Search","Contact form"],[]],["Build a brochure. No online checkout or payment gateway.",["Design"],["Payments"]],["Record the caller’s name and email. Never send email.",["Contact fields"],["Outbound email"]],["Send reminders via email. Do not send email.",["Reminders"],["Outbound email"]],["Our customers ask for a searchable product catalogue. We only need a static brochure.",["Design"],[]],["A website or a dashboard could work. Ask the client first.",[],[]],["Add a calendar reservation feature; keep existing payment settings unchanged.",["Booking"],[]],["A map is required. Existing chat and login should be removed.",["Map"],["Chat","Login"]]]
+[
+  [
+    "Create a studio website. Do not enable payments.",
+    [
+      "Website"
+    ],
+    [
+      "Payments"
+    ]
+  ],
+  [
+    "Create a dashboard and add CSV export. A map would be nice but is not required.",
+    [
+      "Dashboard",
+      "Export"
+    ],
+    []
+  ],
+  [
+    "Build a landing page. We can consider a blog later.",
+    [
+      "Website"
+    ],
+    []
+  ],
+  [
+    "Build a scheduling app. Add login. Never send email.",
+    [
+      "App",
+      "Booking",
+      "Login"
+    ],
+    [
+      "Outbound email"
+    ]
+  ],
+  [
+    "We already have a website. Add a search bar and a contact form.",
+    [
+      "Search",
+      "Contact form"
+    ],
+    []
+  ],
+  [
+    "Build a brochure. No online checkout or payment gateway.",
+    [
+      "Design"
+    ],
+    [
+      "Payments"
+    ]
+  ],
+  [
+    "Record the caller’s name and email. Never send email.",
+    [
+      "Contact fields"
+    ],
+    [
+      "Outbound email"
+    ]
+  ],
+  [
+    "Send reminders via email. Do not send email.",
+    [
+      "Reminders"
+    ],
+    [
+      "Outbound email"
+    ]
+  ],
+  [
+    "Our customers ask for a searchable product catalogue. We only need a static brochure.",
+    [
+      "Design"
+    ],
+    []
+  ],
+  [
+    "A website or a dashboard could work. Ask the client first.",
+    [],
+    []
+  ],
+  [
+    "Add a calendar reservation feature; keep existing payment settings unchanged.",
+    [
+      "Booking"
+    ],
+    []
+  ],
+  [
+    "A map is required. Existing chat and login should be removed.",
+    [
+      "Map"
+    ],
+    [
+      "Chat",
+      "Login"
+    ]
+  ],
+  [
+    "Add booking. Add notifications. Notifications depend on booking. No booking.",
+    [],
+    [
+      "Booking"
+    ]
+  ],
+  [
+    "Build a website. Add checkout pending legal approval.",
+    [
+      "Website"
+    ],
+    []
+  ],
+  [
+    "Build a website. Do not add login.",
+    [
+      "Website"
+    ],
+    [
+      "Login"
+    ]
+  ],
+  [
+    "Create a dashboard. Never send email.",
+    [
+      "Dashboard"
+    ],
+    [
+      "Outbound email"
+    ]
+  ]
+]
