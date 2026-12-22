@@ -1,4 +1,43 @@
 const assert=require('node:assert/strict'), {test}=require('node:test'), review=require('./dist/review')
+
+for(const [source,websiteActive,hasDependency] of [
+ [
+  "Build a website. Build a dashboard. Website depends on dashboard.",
+  true,
+  true
+ ],
+ [
+  "Build a website. The website depends on a dashboard.",
+  true,
+  true
+ ],
+ [
+  "Build a website. Build a dashboard. Website depends on dashboard. Do not build the dashboard.",
+  false,
+  true
+ ],
+ [
+  "Build a website. Build a dashboard. Website does not depend on dashboard.",
+  true,
+  false
+ ]
+]){
+ test('exact task dependency evidence: '+source,()=>{
+  const result=review(source)
+  assert.equal(result.tasks.includes('Website'),websiteActive)
+  assert.equal(result.facts.some(f=>f.id==='Task dependency'&&f.kind==='Constraint'&&source.slice(f.at,f.at+f.quote.length)===f.quote),hasDependency)
+  assert.ok(!result.questions.some(q=>q.q.includes('Could you clarify “Website depends on dashboard”')))
+ })
+}
+
+for(const source of ["Add booking. Add notifications. Notifications depend on booking. No booking.","Add booking. Add notifications. Notifications depend on booking. Booking depends on notifications."]){
+ test('accept plural dependency wording: '+source,()=>{
+  const result=review(source)
+  assert.equal(result.tasks.includes('Notifications'),false)
+  assert.ok(result.facts.some(f=>f.id==='Task dependency'&&f.kind==='Constraint'&&/^Notifications depend on booking/i.test(f.quote)&&source.slice(f.at,f.at+f.quote.length)===f.quote))
+ })
+}
+
 const rows=[
  ['Build a five-page website. Do not add payments.', ['Website'], ['Payments']],
  ['Add a contact form that collects name and email. Never send email.', ['Contact form','Contact fields'], ['Outbound email']],

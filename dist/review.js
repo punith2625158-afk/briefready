@@ -249,7 +249,7 @@ function review(source,held=new Set()) {
   const owner=owns.test(words)&&!/^.{0,40}\b(?:can|could|will|would)\s+you\b/i.test(words)
   const role=uncertainWords.test(words)?'Unclear':negative.test(words)?'Excluded':/\b(?:or|either)\b/i.test(words)?'Unclear':'Required'
   const start=facts.length
-  const entry={s,words,eligible,routeHere}
+  const entry={s,at,words,eligible,routeHere}
   decisions.push(entry)
   const context=(id)=>add(id,eligible?'Constraint':role==='Required'?'Unclear':role,s,at)
   if(owner)add('Responsibility',role==='Required'?'Owner':'Unclear',s,at)
@@ -472,12 +472,16 @@ function review(source,held=new Set()) {
  const taskEdges=[]
  const taskIds=part=>terms.filter(([id,re])=>!constraintIds.has(id)&&re.test(part)).map(([id])=>id)
  for(const c of decisions){
-  const m=/^(?:please\s+)?(?:the\s+)?(.+?)\s+(?:depends on|requires completion of|can only start after)\s+(.+)$/i.exec(c.words)
+  const m=/^(?:please\s+)?(?:the\s+)?(.+?)\s+(?:depends? on|requires? completion of|can only start after)\s+(.+)$/i.exec(c.words)
   if(!m||/\b(?:not|never|without|unless|maybe|optional|or)\b/i.test(c.words))continue
   const left=taskIds(m[1]),right=taskIds(m[2])
   if(left.length!==1||right.length!==1||left[0]===right[0])continue
   if(!byTask.has(left[0])||!byTask.has(right[0]))continue
   taskEdges.push({task:left[0],requires:right[0]})
+  // A recognized edge is a stated constraint, not an ambiguous sentence.
+  const generic=facts.find(f=>f.id==='Review wording'&&f.at===c.at&&f.quote===c.s)
+  if(generic){generic.id='Task dependency';generic.kind='Constraint'}
+  else add('Task dependency','Constraint',c.s,c.at)
  }
  // Index facts and reverse edges once; each blocked category is visited once.
  const dependents=new Map()
