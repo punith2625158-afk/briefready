@@ -473,9 +473,17 @@ function review(source,held=new Set()) {
   const m=f.quote.match(/\b(at least|at most|exactly)\s+(\d[\d,]*)\s+concurrent users?\b/i)
   return m?{f,op:m[1].toLowerCase(),n:Number(m[2].replace(/,/g,''))}:null
  }).filter(Boolean)
- const lower=capacityBounds.filter(x=>x.op!=='at most'),upper=capacityBounds.filter(x=>x.op!=='at least')
- for(const a of lower)for(const b of upper)if(a.n>b.n){
-  a.f.kind=b.f.kind='Unclear';a.f.conflict=b.f.conflict=true
+ let highestLower=-Infinity,lowestUpper=Infinity
+ for(const x of capacityBounds){
+  if(x.op!=='at most')highestLower=Math.max(highestLower,x.n)
+  if(x.op!=='at least')lowestUpper=Math.min(lowestUpper,x.n)
+ }
+ if(highestLower>lowestUpper){
+  for(const x of capacityBounds){
+   if((x.op!=='at most'&&x.n>lowestUpper)||(x.op!=='at least'&&x.n<highestLower)){
+    x.f.kind='Unclear';x.f.conflict=true
+   }
+  }
   ask('Capacity','The minimum concurrent capacity exceeds the maximum. Which bound applies?',11,'The explicit capacity bounds cannot both hold.')
  }
  // Compare only equivalent launch milestones with comparable dates.
