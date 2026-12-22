@@ -107,14 +107,14 @@ The original request is the source of truth. Evidence offsets must reproduce the
 | Production application | READY | [Live app](https://briefready-team-lion.vercel.app/) |
 | Asset equality and security headers | Passed | [Deployment verification](https://github.com/punith2625158-afk/briefready/actions/runs/50961611618) |
 | Security regression | Passed | [Security checks](https://github.com/punith2625158-afk/briefready/actions/runs/50961611470) |
-| Browser smoke and recovery | Passed at 320, 360 and 1280 px | [Browser checks](https://github.com/punith2625158-afk/briefready/actions/runs/50961611494) |
+| Historical browser smoke and recovery | Passed at 320, 360 and 1280 px | [Browser checks](https://github.com/punith2625158-afk/briefready/actions/runs/50961611494) |
 | Functional regression | Passed | [Core checks](https://github.com/punith2625158-afk/briefready/actions/runs/50961611439) |
 
-The deployed application corresponds to commit `06774ed`. All four release workflows passed. Recovery is opt-in: save, reload, restore edited checklist, delete saved copy. Data is stored unencrypted in the browser profile; avoid saving confidential requests on shared devices. Unsaved work may still be lost. Automatic Git deployment, independent human usability, manual accessibility and independent penetration testing remain unverified.
+The deployed application corresponds to commit `06774ed`. All four release workflows passed. The current source removes local recovery; export or copy your review before leaving. Unsaved work may still be lost. Automatic Git deployment, independent human usability, manual accessibility and independent penetration testing remain unverified.
 
 ## Judge challenge: verify the safety claim
 
-Use the same request in BriefReady and any competing workflow: “Build a website. Add checkout pending legal approval.” Check whether checkout appears as an executable task, whether the approval dependency is explicit, and whether the original evidence is recoverable. Then edit a checklist, save a recovery copy, reload, restore and delete it.
+Use the same request in BriefReady and any competing workflow: “Build a website. Add checkout pending legal approval.” Check whether checkout appears as an executable task, whether the approval dependency is explicit, and whether the original evidence is recoverable. Then edit a checklist and copy or export it before leaving.
 
 This is a reproducible demonstration, not a measured competitor comparison. For a fair comparative study, use identical requests, blind human labels, and report false-ready tasks, missed requirements, evidence accuracy and completion time. No measured time savings or superiority over another product is claimed.
 
