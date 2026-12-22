@@ -38,6 +38,10 @@ jobs:
               mismatch=1
             fi
           done
+          if ! curl --fail --silent --show-error --location --max-time 20 --proto '=https' --proto-redir '=https' "$base/BriefReady_Round2.pdf" -o "$tmp/BriefReady_Round2.pdf" || ! cmp -s docs/BriefReady_Round2.pdf "$tmp/BriefReady_Round2.pdf"; then
+            echo "::error::Round 2 PDF missing or does not match the submission document"
+            mismatch=1
+          fi
           curl --fail --silent --show-error --max-time 20 -D "$tmp/headers" -o /dev/null "$base/"
           for header in content-security-policy x-content-type-options x-frame-options referrer-policy permissions-policy; do
             if ! grep -qi "^$header:" "$tmp/headers"; then

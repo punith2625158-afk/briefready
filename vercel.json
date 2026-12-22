@@ -1,5 +1,6 @@
 {
   "outputDirectory": "dist",
+  "buildCommand": "cp docs/BriefReady_Round2.pdf dist/BriefReady_Round2.pdf",
   "headers": [
     {
       "source": "/(.*)",
