@@ -219,6 +219,10 @@ function semanticGraph(facts){
   edges.push({from:evidence,to:category,relation:'classifies',status:f.kind,at:f.at,quote:f.quote})
   const scope=explicitScope(f.id,f.quote)|| (f.id==='Export'?scopedExportRole(f.quote,f.kind):'')
   if(scope)edges.push({from:evidence,to:node('scope',scope),relation:'applies to',status:f.kind,at:f.at,quote:f.quote})
+  if(f.permission){
+   const p=f.permission
+   edges.push({from:node('actor',p.actor),to:node('resource',p.object),relation:p.mode+' '+p.action,status:f.kind,at:f.at,quote:f.quote})
+  }
   if(f.condition){
    const trigger=node('trigger',f.condition.trigger)
    const action=node('action',f.condition.action)
@@ -253,9 +257,16 @@ function review(source,held=new Set()) {
    add('Reported feedback','Unclear',s,at)
    continue
   }
+  const language=/\b(?:in|language is|language must be) (English|French|German|Spanish|Tamil|Kannada|Hindi|Telugu|Japanese|Arabic|Chinese|Portuguese)\b/i.exec(words)
+  if(language&&/\b(?:dashboard|website|app|interface|language|portal|report)\b/i.test(words)){
+   const offset=s.toLowerCase().lastIndexOf(language[0].toLowerCase())
+   if(offset>=0)add('Language','Constraint',s.slice(offset,offset+language[0].length),at+offset)
+  }
   const access=/^(doctors?|receptionists?|admins?|patients?|staff|guests?|customers?) (can only|can|may|must not|cannot) (view|read|access) (patient records|appointment details|medical records|personal data)$/i.exec(words)
   if(access){
    add('Access rules','Constraint',s,at)
+   const f=facts[facts.length-1]
+   if(f?.quote===s)f.permission={actor:access[1].toLowerCase().replace(/s$/,''),action:'read',object:access[4].toLowerCase(),mode:/^(?:must not|cannot)$/i.test(access[2])?'deny':access[2].toLowerCase()==='can only'?'only':'allow'}
    continue
   }
   const notification=/^(?:if|when) (payment|upload|request|connection|delivery) fails,? notify (admins?|staff|customers?)$/i.exec(words)
@@ -558,6 +569,14 @@ function review(source,held=new Set()) {
   if(affected.length){
    affected.forEach(({f})=>{f.kind='Unclear';f.conflict=true})
    ask('Budget','The stated budget amounts differ. Which total budget applies?',10,'The budget constraints have no common feasible amount.')
+  }
+ }
+ const permissions=facts.filter(f=>f.permission)
+ for(const f of permissions)for(const g of permissions){
+  const a=f.permission,b=g.permission
+  if(a.actor===b.actor&&a.object===b.object&&a.action===b.action&&(a.mode==='deny')!==(b.mode==='deny')){
+   f.kind=g.kind='Unclear';f.conflict=g.conflict=true
+   ask('Access rules','Which access permission applies to '+a.actor+' for '+a.object+'?',10,'The same actor and resource are both permitted and prohibited.')
   }
  }
  const retryPolicies=facts.filter(f=>f.id==='Retry policy'&&f.condition)
