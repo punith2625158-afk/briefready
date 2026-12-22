@@ -666,3 +666,26 @@ footer{color:#737b8e}
 /* Evidence remains readable without depending on the textarea selection color. */
 #evidence-quote{margin:.4rem 0 .75rem;padding:.5rem .7rem;border-inline-start:3px solid currentColor;white-space:pre-wrap;overflow-wrap:anywhere}
 
+
+/* Product polish: calm editorial hierarchy and consistent workspace surfaces. */
+@media screen and (forced-colors:none) {
+ :root {--ink:#182b38;--muted:#52616b;--brand:#175b70;--line:#d1dbe0}
+ body {background:#f5f7f9}
+ header {border-bottom:1px solid var(--line)}
+ .intro h1 {font-weight:750;letter-spacing:-.045em;line-height:1.15}
+ .intro p {max-width:68ch;line-height:1.65}
+ .request,#panel {border-radius:14px;box-shadow:0 3px 12px rgba(24,43,56,.045)}
+ .writing {border-radius:10px;background:#fff}
+ #raw {background:#fff;color:#182b38}
+ #raw::placeholder {color:#52616b;opacity:1}
+ #run,button.primary {border-radius:9px;font-weight:650}
+ #empty {background:#f8fafb;border-radius:13px}
+ .paper {border-radius:10px;box-shadow:0 4px 14px rgba(24,43,56,.055)}
+ .preview-row {padding-block:12px}
+ .sample-head {font-weight:650}
+ .first-action,.judge-proof,.dependency-graph {border-radius:10px}
+ .fact {line-height:1.55}
+ #evidence-quote {background:#fff;border-radius:0 6px 6px 0}
+ @media(min-width:1000px) {.grid {gap:22px}.intro {margin-block:36px 26px}}
+ @media(max-width:500px) {.request,#panel {border-radius:10px}.intro h1 {letter-spacing:-.035em}}
+}
