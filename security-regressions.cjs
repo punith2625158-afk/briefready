@@ -140,3 +140,10 @@ test('equivalent units and incompatible quantitative bounds',()=>{
  assert.equal(r.facts.some(f=>f.id===id&&f.conflict),conflict,input)
  }
 })
+
+test('capacity reconciliation flags only participating bounds',()=>{
+ const r=review('Build a website. Support at least 10 concurrent users. Support at least 100 concurrent users. Support at most 50 concurrent users. Support at most 500 concurrent users.')
+ const f=r.facts.filter(f=>f.id==='Capacity')
+ assert.equal(f.length,4)
+ assert.deepEqual(f.map(x=>Boolean(x.conflict)),[false,true,true,false])
+})
