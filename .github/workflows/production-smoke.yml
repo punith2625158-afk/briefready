@@ -46,6 +46,17 @@ jobs:
               expect(p.get_by_role('dialog',name='How it works')).to_be_visible()
               p.keyboard.press('Escape')
               expect(p.locator('#help-btn')).to_be_focused()
+              # Recovery must preserve edits across a reload in the same browser.
+              p.on('dialog',lambda d:d.accept())
+              p.locator('#out').fill('Recovery regression marker')
+              p.get_by_role('button',name='Save recovery copy',exact=True).click()
+              expect(p.get_by_role('button',name='Restore saved copy',exact=True)).to_be_enabled()
+              p.reload(wait_until='domcontentloaded')
+              p.get_by_role('button',name='Restore saved copy',exact=True).click()
+              p.get_by_role('radio',name='Checklist',exact=True).click()
+              expect(p.locator('#out')).to_have_value('Recovery regression marker')
+              p.get_by_role('button',name='Delete saved copy',exact=True).click()
+              expect(p.get_by_role('button',name='Restore saved copy',exact=True)).to_be_disabled()
               assert not errors,errors
               print(f'PASS {url} at {width}px')
               ctx.close()
