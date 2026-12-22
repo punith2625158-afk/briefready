@@ -311,3 +311,14 @@ test('adversarial policy wording and format-specific permissions',()=>{
  assert.equal(r.tasks.length,0)
  assert.equal(review('If upload fails, notify admins.').facts[0].id,'Notification policy')
 })
+
+test('explicit resource permissions and language constraints preserve evidence',()=>{
+ const input='Doctors can view patient records. Doctors cannot read patient records. Receptionists can only view appointment details.'
+ const r=review(input)
+ assert.equal(r.facts.filter(f=>f.conflict).length,2)
+ assert.equal(r.facts.filter(f=>f.kind==='Constraint').length,1)
+ assert(r.semanticGraph.edges.some(e=>e.relation==='deny read'))
+ const l=review('Build a dashboard in French.')
+ assert(l.tasks.includes('Dashboard'))
+ assert(l.facts.some(f=>f.id==='Language'&&f.quote==='in French'))
+})
