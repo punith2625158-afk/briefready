@@ -205,7 +205,20 @@ function review(source,held=new Set()) {
   // Validate explicit deadline clauses before general feature extraction.
   const due=/^(?:final deadline|deadline|due(?: by)?|deliver by|launch date is)\s*[: ]\s*(.+)$/i.exec(words)
   if(due){
-   const token=due[1].trim().replace(/^is\s+/i,''), parsed=launchDateKey('Launch date is '+token)
+   const token=due[1].trim().replace(/^is\s+/i,'')
+   const numeric=/^(\d{1,2})[/.–-](\d{1,2})[/.–-](\d{4})$/.exec(token)
+   let parsed=launchDateKey('Launch date is '+token)
+   if(numeric){
+    let [,a,b,y]=numeric.map(Number)
+    if(a>12||b>12||a===b){
+     const day=a>12?a:b,month=a>12?b:a
+     const d=new Date(Date.UTC(y,month-1,day))
+     if(d.getUTCFullYear()===y&&d.getUTCMonth()===month-1&&d.getUTCDate()===day)parsed={year:y,month,day}
+    }
+   }
+   if(/^in\s+0+\s+(?:days?|weeks?|months?|hours?)$/i.test(token)){
+    add('Timing','Unclear',s,at);ask('Timing','Is immediate delivery feasible, and what exact time applies?',9,'A zero-duration deadline needs confirmation.');continue
+   }
    const dateLike=calendar.test(token)||numericDate.test(token)
    if(dateLike){
     const now=new Date(), today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())
@@ -220,13 +233,34 @@ function review(source,held=new Set()) {
   if(/^(?:please\s+)?(?:do not|don't|never|must not)\s+(?:store|save|log|transmit)\s+(?:user\s+)?(?:passwords?|credentials?|secrets?)\s+in\s+(?:plain[ -]?text|clear[ -]?text)$/i.test(words)){
    add('Security','Constraint',s,at);continue
   }
+  if(/^(?:passwords?|credentials?|secrets?)\s+(?:must|shall)\s+(?:never|not)\s+be\s+(?:stored|saved|logged|transmitted)\s+in\s+(?:plain[ -]?text|clear[ -]?text)$/i.test(words)){
+   add('Security','Constraint',s,at);continue
+  }
+  if(/\b(?:encrypt|hash|store)\s+passwords?\s+(?:using|with)\s+(?:SHA[- ]?(?:1|256|512)|MD5)\b/i.test(words)){
+   add('Security','Unclear',s,at);ask('Security','Can we use a salted password hashing algorithm such as Argon2id instead?',10,'A bare fast hash is unsuitable for password storage.');continue
+  }
+  if(/^budget\s*[:=]?\s*\d[\d,]*(?:\.\d+)?\s+(?:USD|INR|EUR|GBP)$/i.test(words)){
+   add('Budget','Constraint',s,at);continue
+  }
+  const availability=/^(?:availability|uptime)\s+(?:must be|shall be|of|is|target)?\s*(\d+(?:\.\d+)?)\s*%$/i.exec(words)
+  if(availability){
+   const valid=Number(availability[1])<=100
+   add('Availability',valid?'Constraint':'Unclear',s,at)
+   ask('Availability',valid?'What measurement window and exclusions apply to uptime?':'What availability target between 0 and 100 percent applies?',9,'Availability requires a valid percentage and measurement window.');continue
+  }
+  if(/\b(?:store|retain|keep)\b.*\b(?:data|records|logs|files)\b.*-\s*\d+\s*(?:days?|weeks?|months?|years?)\b/i.test(words)){
+   add('Retention','Unclear',s,at);ask('Retention','What non-negative retention period applies?',10,'Negative retention is invalid.');continue
+  }
+  if(/^(?:the\s+)?(?:website|site|app|page|API)\s+must\s+(?:load|respond)\s+within\s+\d+(?:\.\d+)?\s*(?:milliseconds?|seconds?|ms)$/i.test(words)){
+   add('Performance','Constraint',s,at);ask('Performance','What device, network, workload and measurement percentile apply?',8,'A latency target needs reproducible measurement conditions.');continue
+  }
   if(/^budget\s*[:=]?\s*(?:[$₹£€]\s*)?-\s*\d/i.test(words)){
    add('Budget','Unclear',s,at);ask('Budget','What non-negative budget and currency apply?',9,'A negative project budget needs clarification.');continue
   }
   const capacity=/^(?:(?:must|should)\s+)?support\s+(\d[\d,]*)\s+(?:concurrent\s+)?users?$/i.exec(words)
   if(capacity){
    const n=Number(capacity[1].replace(/,/g,''))
-   add('Capacity','Unclear',s,at)
+   add('Capacity',n>0&&/\bconcurrent\b/i.test(words)?'Constraint':'Unclear',s,at)
    ask('Capacity',n===0?'Is zero users intentional, or what capacity is required?':'What user capacity is required, and is it concurrent or total?',9,'Capacity needs a measurable load definition.')
    continue
   }
