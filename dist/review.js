@@ -70,6 +70,9 @@ const uncertainWords = /\b(?:if|unless|maybe|might|optional(?:ly)?|perhaps|possi
 const restricted = /\b(?:except|unless|only (?:for|if|when|after)|after (?:the )?launch|in (?:the )?(?:next|second|later) (?:phase|release)|(?:for|in) phase (?:2|two)|for (?:the )?next release)\b/i
 const releaseCount = /\b(?:launch|release|ship|deliver|publish)\s+(?:only\s+)?(?:the first\s+)?(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s*(?:pages?\s+)?(?:first|initially|at launch|at first|for now)\b/i
 const negative = /\b(?:no|without|exclude[sd]?|excluding|avoid|never|not|don’t|don't|cannot|won't|won’t|isn't|isn’t|mustn't|skip|remove|omit|except)\b/i
+// A global outbound SMS prohibition is distinct from collecting a phone field.
+const smsProhibition = /^(?:please\s+)?(?:never|do not|don['’]t|must not)\s+send\s+(?:SMS|text messages?)$/i
+const smsReminderChannel = /\b(?:(?:via|by|over)\s+(?:SMS|text messages?)|(?:SMS|text message)\s+reminders?)\b/i
 const postNegative = /^\s*(?:(?:is|are|will be|must be|shall be|should be)\s+)?(?:explicitly\s+)?(?:not (?:needed|required|allowed|included)|excluded|disabled|isn['’]t (?:needed|required)|aren['’]t (?:needed|required)|out of scope)\b/i
 const route = /\b(?:(?:send|forward|route|deliver|email)\s+(?:all\s+)?(?:form\s+)?(?:submissions|entries|responses|leads|enquir(?:y|ies))|(?:form\s+)?(?:submissions|entries|responses|leads)\s+(?:(?:should|must|will)\s+)?(?:go|are sent))\s+(?:to|into)\s+(?!(?:there|somewhere|TBD|an? inbox|the usual|someone|our email address)\b)\S+/i
 const windowRule = /\b(?:book\w*|slots?|available|appointments?|hours)\b/i
@@ -307,6 +310,7 @@ function review(source,held=new Set()) {
   const paymentEmail=/\bpayment\s+(?:(?:confirmation|notification)\s+)?e-?mails?\b/i.exec(words)
   const emailSend=/\b(?:send|deliver|sending)\s+(?:(?:confirmation|notification|reminder|marketing|payment(?:\s+(?:confirmation|notification))?)\s+)?(?:e-?mails?|(?:notifications?|reminders?)\s+(?:by|via)\s+e-?mail)\b/i
   if(emailSend.test(words)||negative.test(words)&&/\b(?:use|via|by|over)\s+e-?mail\b/i.test(words))add('Outbound email',role,s,at)
+  if(smsProhibition.test(words))add('Outbound SMS','Excluded',s,at)
   if(/\b(?:send|provide|schedule|set up|enable|add)\b[^.!?]*\breminders?\b/i.test(words))add('Reminders',role,s,at)
   for(const [id,re] of terms) {
    if(owner&&id==='Design')continue
@@ -359,6 +363,14 @@ function review(source,held=new Set()) {
  const confirmed=re=>decisions.some(c=>c.eligible&&re.test(c.words))
  const revokedRoute=decisions.some(c=>negative.test(c.words)&&/\b(?:submissions|entries|responses|leads)\b/i.test(c.words)&&/\b(?:send|route|forward|deliver)\b/i.test(c.words))
  if(revokedRoute)for(const f of facts)if(f.id==='Form destination'&&f.kind==='Constraint')f.kind='Unclear'
+ // Hold only the explicit SMS reminder clause; other confirmed channels may remain.
+ if(present('Outbound SMS','Excluded')){
+  const affected=facts.filter(f=>f.id==='Reminders'&&f.kind==='Required'&&smsReminderChannel.test(f.quote))
+  if(affected.length){
+   affected.forEach(f=>{f.kind='Unclear';f.conflict=true})
+   ask('Reminders','The request specifies and prohibits SMS reminders. Which channel is permitted?',11,'One channel is both requested and excluded.')
+  }
+ }
  const emailProhibited=present('Outbound email','Excluded')
  const conflictChannel=emailProhibited&&facts.some(f=>f.id==='Reminders'&&f.kind==='Required'&&/\b(?:via|by|over)\s+e-?mail\b/i.test(f.quote))
  const reminderOnlyEmailConflict=conflictChannel&&facts.filter(f=>f.id==='Outbound email'&&f.kind==='Required').every(f=>/\breminders?\s+(?:via|by|over)\s+e-?mail\b/i.test(f.quote))
