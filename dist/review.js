@@ -214,7 +214,7 @@ function review(source,held=new Set()) {
    continue
   }
   // Validate explicit deadline clauses before general feature extraction.
-  const due=/^(?:(?:the )?(?:final deadline|deadline)|due(?: by)?|deliver by|launch date is|we need it by)\s*[: ]\s*(.+)$/i.exec(words)
+  const due=/^(?:(?:the )?(?:final deadline|deadline)|due(?: by)?|deliver by|launch date is|we need it (?:by|before))\s*[: ]\s*(.+)$/i.exec(words)
   if(due){
    const token=due[1].trim().replace(/^is\s+/i,'')
    const parsed=launchDateKey('Launch date is '+token)||numericCalendarKey(token)
@@ -247,6 +247,21 @@ function review(source,held=new Set()) {
   if(/^budget\s*(?:is\s+|[:=]\s*)?\d[\d,]*(?:\.\d+)?\s+(?:USD|INR|EUR|GBP)$/i.test(words)){
    add('Budget','Constraint',s,at);continue
   }
+  if(/^budget\s+(?:must not exceed|shall not exceed|at most|maximum)\s+(?:USD|INR|EUR|GBP|[$₹£€])\s*\d[\d,]*(?:\.\d+)?$/i.test(words)){
+   add('Budget','Constraint',s,at);continue
+  }
+  if(/^(?:do not|never|don't)\s+(?:store|save|log)\s+(?:credit card numbers?|card security codes?)$/i.test(words)){
+   add('Security','Constraint',s,at);continue
+  }
+  if(/^encrypt passwords? (?:using|with) bcrypt$/i.test(words)){
+   add('Security','Unclear',s,at);ask('Security','Should passwords be hashed with bcrypt rather than encrypted?',10,'bcrypt is a password hashing function.');continue
+  }
+  if(/^(?:the )?(?:app|website|site) must support screen readers$/i.test(words)){
+   add('Accessibility','Constraint',s,at);continue
+  }
+  if(/^retain (?:logs|data|records) indefinitely$/i.test(words)){
+   add('Retention','Unclear',s,at);ask('Retention','What retention justification and deletion policy apply?',9,'Indefinite retention needs explicit review.');continue
+  }
   const availability=/^(?:availability|uptime)\s+(?:must be|shall be|of|is|target)?\s*(-?\d+(?:\.\d+)?)\s*%$/i.exec(words)
   if(availability){
    const valid=Number(availability[1])>=0&&Number(availability[1])<=100
@@ -256,8 +271,8 @@ function review(source,held=new Set()) {
   if(/\b(?:store|retain|keep)\b.*\b(?:data|records|logs|files)\b.*-\s*\d+\s*(?:days?|weeks?|months?|years?)\b/i.test(words)){
    add('Retention','Unclear',s,at);ask('Retention','What non-negative retention period applies?',10,'Negative retention is invalid.');continue
   }
-  if(/^(?:the\s+)?(?:website|site|app|page|API)\s+must\s+(?:load|respond)\s+within\s+\d+(?:\.\d+)?\s*(?:milliseconds?|seconds?|ms)$/i.test(words)){
-   if(/within\s+0+(?:\.0+)?\s/i.test(words)){
+  if(/^(?:the\s+)?(?:website|site|app|page|API)\s+must\s+(?:load|respond)\s+within\s+-?\d+(?:\.\d+)?\s*(?:milliseconds?|seconds?|ms)$/i.test(words)){
+   if(/within\s+(?:-\d+(?:\.\d+)?|0+(?:\.0+)?)(?=\s|ms|seconds?|milliseconds?)/i.test(words)){
     add('Performance','Unclear',s,at);ask('Performance','What positive response-time target applies?',9,'A zero latency target is not realistic.');continue
    }
    add('Performance','Constraint',s,at);ask('Performance','What device, network, workload and measurement percentile apply?',8,'A latency target needs reproducible measurement conditions.');continue
@@ -268,7 +283,7 @@ function review(source,held=new Set()) {
   const capacity=/^(?:(?:must|should)\s+)?support\s+(?:(?:at least|at most|exactly)\s+)?(\d[\d,]*)\s+(?:concurrent\s+)?users?$/i.exec(words)
   if(capacity){
    const n=Number(capacity[1].replace(/,/g,''))
-   add('Capacity',n>0&&/\bconcurrent\b/i.test(words)?'Constraint':'Unclear',s,at)
+   add('Capacity',Number.isSafeInteger(n)&&n>0&&/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(capacity[1])&&/\bconcurrent\b/i.test(words)?'Constraint':'Unclear',s,at)
    ask('Capacity',n===0?'Is zero users intentional, or what capacity is required?':'What user capacity is required, and is it concurrent or total?',9,'Capacity needs a measurable load definition.')
    continue
   }
@@ -471,10 +486,15 @@ function review(source,held=new Set()) {
  }
  for(const currency of new Set(totalBudgets.map(f=>budgetValue(f)?.currency).filter(Boolean))){
   const group=totalBudgets.filter(f=>budgetValue(f)?.currency===currency)
-  if(new Set(group.map(f=>budgetValue(f).value)).size>1){
+  if(new Set(group.map(f=>budgetValue(f).value)).size>1&&!group.every(f=>/\b(?:at most|maximum|must not exceed|shall not exceed)\b/i.test(f.quote))){
    group.forEach(f=>{f.kind='Unclear';f.conflict=true})
    ask('Budget','The stated budget amounts differ. Which total budget applies?',10,'Multiple amounts in the same currency need reconciliation.')
   }
+ }
+ const retentionRules=facts.filter(f=>f.id==='Retention'&&f.kind==='Constraint').map(f=>({f,m:/^(delete|retain) (?:all )?personal data (?:after|for) (\d+) days?$/i.exec(f.quote)})).filter(x=>x.m)
+ for(const a of retentionRules)for(const b of retentionRules)if(a.m[1].toLowerCase()==='delete'&&b.m[1].toLowerCase()==='retain'&&Number(a.m[2])<Number(b.m[2])){
+  a.f.kind=b.f.kind='Unclear';a.f.conflict=b.f.conflict=true
+  ask('Retention','Which personal-data retention period applies?',10,'Deletion precedes the required retention period.')
  }
  // Compare explicit concurrent capacity bounds without treating minima as exact values.
  const capacityTargets=facts.filter(f=>f.id==='Capacity'&&f.kind==='Constraint')
