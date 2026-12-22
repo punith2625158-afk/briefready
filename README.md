@@ -8,6 +8,19 @@ Team Lion · CodeUnited India 2026 · Round 2
 
 Freelancers can check a client message before agreeing to a scope of work. BriefReady separates required work from exclusions, unclear phrases and missing decisions. Every quoted finding links back to the exact text in the original message. The result screen also shows a **Scope safety summary**: how many items were excluded, how many still need a decision, and how many findings can be traced to exact source text. It deliberately avoids invented confidence scores.
 
+## BriefReady at a glance
+
+| Question | Answer |
+|---|---|
+| Who is it for? | Freelancers and teams reviewing client requests before accepting work. |
+| What problem does it solve? | Ambiguous requests become accidental commitments, causing scope creep and rework. |
+| How does it work? | Local deterministic rules identify requirements, exclusions, dependencies and missing decisions. |
+| What makes it different? | Exact source evidence and explicit blockers prevent unsupported work from entering the generated checklist. |
+| What does it produce? | An editable brief, actionable checklist and prioritized client questions. |
+| Where is the evidence? | [Judge walkthrough](docs/JUDGE_GUIDE.md) and [production verification](docs/vercel-release-verification.md). |
+
+**Example:** “Add checkout, but only after legal approval.” BriefReady marks checkout as blocked, links the approval clause and asks for clarification rather than treating checkout as ready to execute.
+
 ## Try a tricky request
 
 > Build a simple appointment page. Collect name and email. Send reminders, but never send email.
@@ -99,6 +112,8 @@ The original request is the source of truth. Evidence offsets must reproduce the
 Application assets are pinned to [b079d56](https://github.com/punith2625158-afk/briefready/tree/b079d563612715335422320260815e92ed485df4). The verification workflow was corrected in [9b77b78](https://github.com/punith2625158-afk/briefready/commit/9b77b786767c8125dfd347c1d4f928350e99d7a6). Automatic Git deployment, independent Vercel interaction testing, manual accessibility and human usability studies remain unverified. Raw-byte equality was established using cmp, not a separately recorded SHA-256 manifest.
 
 ## Historical release verification
+
+The following records describe earlier releases and are retained for audit history, not as the current production status.
 
 | Check | Evidence |
 |---|---|
