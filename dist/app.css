@@ -646,3 +646,12 @@ footer{color:#737b8e}
   .preview-row b {min-width:0;flex-wrap:wrap}
  }
 }
+
+/* Contextual guidance and WCAG reflow safeguards. */
+@media screen {
+ #request-guide {margin:12px 0 0}
+ #review-guide {margin:0;padding:12px 16px;border-bottom:1px solid var(--line)}
+ #empty>.tip {margin:0;max-width:42ch;text-align:center}
+ @media(max-height:720px) {.request {position:relative;top:auto}}
+ @media(max-width:360px) {.paper {padding:14px}.preview-row {flex-wrap:wrap}.wrap {width:calc(100% - 16px)}.request,#facts,#editor {padding:12px}}
+}
