@@ -14,11 +14,11 @@ jobs:
         run: |
           python -m pip install playwright==1.51.0
           python -m playwright install --with-deps chromium
-      - name: Test original deployment
+      - name: Test current Vercel production deployment
         run: |
           python - <<'PY'
           from playwright.sync_api import sync_playwright, expect
-          url='https://briefready-team-lion.fitpeacock64.chatgpt.site/'
+          url='https://briefready-team-lion.vercel.app/'
           with sync_playwright() as w:
             browser=w.chromium.launch()
             for width in (320,360,1280):
@@ -28,6 +28,7 @@ jobs:
               p.on('pageerror',lambda e:errors.append(str(e)))
               response=p.goto(url,wait_until='domcontentloaded')
               assert response and response.ok
+              assert p.url.startswith(url), p.url
               p.keyboard.press('Tab')
               expect(p.locator('.skip-link')).to_be_focused()
               p.keyboard.press('Enter')
@@ -46,7 +47,7 @@ jobs:
               p.keyboard.press('Escape')
               expect(p.locator('#help-btn')).to_be_focused()
               assert not errors,errors
-              print(f'PASS production at {width}px')
+              print(f'PASS {url} at {width}px')
               ctx.close()
             browser.close()
           PY
