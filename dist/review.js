@@ -477,16 +477,20 @@ function review(source,held=new Set()) {
   if(!facts.some(f=>f.id===left[0])||!facts.some(f=>f.id===right[0]))continue
   taskEdges.push({task:left[0],requires:right[0]})
  }
- let changed=true
- while(changed){
-  changed=false
-  for(const edge of taskEdges){
-   if(!facts.some(f=>f.id===edge.requires&&f.kind==='Unclear')&&!facts.some(f=>f.id===edge.requires&&f.kind==='Excluded'))continue
-   const affected=facts.filter(f=>f.id===edge.task&&f.kind==='Required')
+ // Index facts and reverse edges once; each blocked category is visited once.
+ const byTask=new Map(),dependents=new Map()
+ for(const f of facts){if(!byTask.has(f.id))byTask.set(f.id,[]);byTask.get(f.id).push(f)}
+ for(const edge of taskEdges){if(!dependents.has(edge.requires))dependents.set(edge.requires,new Set());dependents.get(edge.requires).add(edge.task)}
+ const blocked=new Set(),queue=[]
+ for(const [id,group] of byTask)if(group.some(f=>f.kind==='Unclear'||f.kind==='Excluded')){blocked.add(id);queue.push(id)}
+ for(let cursor=0;cursor<queue.length;cursor++){
+  const prerequisite=queue[cursor]
+  for(const task of dependents.get(prerequisite)||[]){
+   const affected=(byTask.get(task)||[]).filter(f=>f.kind==='Required')
    if(!affected.length)continue
    affected.forEach(f=>{f.kind='Unclear';f.dependency=true})
-   ask(edge.task,'Can '+edge.task.toLowerCase()+' proceed before '+edge.requires.toLowerCase()+' is resolved?',10,'An explicit task dependency has an unresolved prerequisite.')
-   changed=true
+   ask(task,'Can '+task.toLowerCase()+' proceed before '+prerequisite.toLowerCase()+' is resolved?',10,'An explicit task dependency has an unresolved prerequisite.')
+   if(!blocked.has(task)){blocked.add(task);queue.push(task)}
   }
  }
  const tasks=[...new Set(facts.filter(f=>f.kind==='Required').map(f=>f.id))]
