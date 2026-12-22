@@ -365,5 +365,24 @@ with sync_playwright() as w:
   assert p.evaluate("(key) => localStorage.getItem(key)",key) is None
 
   assert not errors,errors
+  # Security and innovation regression: hypothetical scope must never mutate evidence.
+  import hashlib
+  p.reload()
+  source='Build a website. No payments. Contact alice@example.com. password=ExampleSecret123. Bearer abcdefghijklmnop.'
+  p.locator('#raw').fill(source)
+  p.locator('#run').click()
+  expect(p.get_by_label('Implementation readiness',exact=True)).to_be_visible()
+  p.get_by_text('Simulate a scope change',exact=True).click()
+  p.get_by_role('textbox',name='Hypothetical client request').fill('Build a website. Add payments.')
+  p.get_by_role('button',name='Compare scope').click()
+  expect(p.get_by_text('Payments: EXCLUDED → CONFIRMED',exact=True)).to_be_visible()
+  expect(p.locator('#raw')).to_have_value(source)
+  with p.expect_download() as event:
+   p.get_by_role('button',name='Redacted export + fingerprint').click()
+  exported=event.value.path().read_text(encoding='utf-8')
+  clean,digest=exported.rsplit('\n\nSHA-256 of redacted review (UTF-8): ',1)
+  assert hashlib.sha256(clean.encode()).hexdigest()==digest.strip()
+  assert all(secret not in exported for secret in ['alice@example.com','ExampleSecret123','abcdefghijklmnop'])
+  assert not errors,errors
   con.close()
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')
