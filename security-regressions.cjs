@@ -335,3 +335,13 @@ test('language negation alternatives and exclusive resource permissions fail con
  assert(!review('Doctors can only view appointment details. Patients can view patient records.').facts.some(f=>f.conflict))
  assert(review('Allow admins to export Excel. Do not allow admins to export XLSX.').facts.filter(f=>f.id==='Export').every(f=>f.conflict))
 })
+
+test('multilingual evidence fractional retries and unsupported accessibility versions',()=>{
+ const l=review('Build a dashboard in French and English.')
+ assert(l.facts.some(f=>f.id==='Language'&&f.quote==='in French and English'))
+ assert(l.tasks.includes('Dashboard'))
+ const r=review('If payment fails, retry 1.5 times.')
+ assert(r.facts.some(f=>f.id==='Retry policy'&&f.kind==='Unclear'))
+ assert(review('The website must comply with WCAG 9.9 AA.').facts.some(f=>f.id==='Accessibility'&&f.kind==='Unclear'))
+ assert(review('The website must comply with WCAG 2.2 AA.').facts.some(f=>f.id==='Accessibility'&&f.kind==='Constraint'))
+})
