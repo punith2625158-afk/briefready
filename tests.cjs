@@ -49,3 +49,22 @@ assert(circular.questions.some(q=>/circular dependency/i.test(q.q)),'Explain the
 const acyclic=review('Add booking. Add notifications. Notifications depends on booking.')
 for(const id of ['Booking','Notifications'])assert(acyclic.tasks.includes(id),'Resolved acyclic prerequisite must not block '+id)
 console.log('Circular and acyclic dependency checks passed')
+
+ // Explicit blocker resolution must require new evidence and human confirmation.
+ {
+ const lifecycle=require('./dist/requirement-state')
+ const original={state:'BLOCKED',evidence:[{sourceStart:0,quote:'Pending approval'}],blockers:[{type:'APPROVAL'}],history:[]}
+ const evidence=[{sourceStart:20,quote:'Approval granted'}]
+ const options={evidence,reason:'Approval received',confirmedByHuman:true,resolvedBlockers:true}
+ assert.throws(()=>lifecycle.transition(original,'PROPOSED',{...options,confirmedByHuman:false}))
+ assert.throws(()=>lifecycle.transition(original,'PROPOSED',{...options,evidence:original.evidence}))
+ assert.throws(()=>lifecycle.transition(original,'EXCLUDED',options))
+ const resolved=lifecycle.transition(original,'PROPOSED',options)
+ assert.equal(resolved.blockers.length,0)
+ assert.equal(original.blockers.length,1)
+ assert.equal(resolved.history.length,1)
+ const confirmed=lifecycle.transition(resolved,'CONFIRMED',{evidence,reason:'Confirmed'})
+ assert.throws(()=>lifecycle.transition(confirmed,'READY',{evidence,reason:'Ready'}))
+ assert.equal(lifecycle.transition(confirmed,'READY',{evidence,reason:'Ready',confirmedByHuman:true}).state,'READY')
+ console.log('Evidence-backed blocker resolution checks passed')
+ }
