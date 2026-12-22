@@ -666,3 +666,22 @@ footer{color:#737b8e}
 /* Evidence remains readable without depending on the textarea selection color. */
 #evidence-quote{margin:.4rem 0 .75rem;padding:.5rem .7rem;border-inline-start:3px solid currentColor;white-space:pre-wrap;overflow-wrap:anywhere}
 
+
+/* Keep the four review destinations within reach when reading long mobile
+   findings. Normal flow below 650px/at desktop; no fixed viewport overlay. */
+@media screen and (max-width:810px) and (min-height:650px) {
+ #tabs {
+  position:sticky;
+  top:0;
+  z-index:2;
+  background:#fff;
+  padding:8px;
+  box-shadow:0 3px 8px #17242d0d
+ }
+ #facts :is(button,summary,a),#editor :is(button,textarea,summary,a) {
+  scroll-margin-block-start:142px
+ }
+}
+@media screen and (max-width:810px) and (min-height:650px) and (forced-colors:active) {
+ #tabs {background:Canvas;box-shadow:none;border-bottom:2px solid CanvasText}
+}
