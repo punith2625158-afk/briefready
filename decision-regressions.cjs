@@ -114,3 +114,26 @@ test('different approval-gated tasks keep separate owner questions',()=>{
  assert.deepEqual(approval.map(q=>q.id),['Payments','Login'])
  assert(!r.tasks.includes('Payments')&&!r.tasks.includes('Login'))
 })
+
+test('mandatory passive exclusions never become deliverables',()=>{
+ for(const clause of ['Login must be excluded','Login must be disabled','Login shall be excluded','Login should be excluded']){
+  const source='Build a website. '+clause+'.'
+  const r=review(source)
+  assert(r.tasks.includes('Website'));assert(!r.tasks.includes('Login'),JSON.stringify(r))
+  assert(r.facts.some(f=>f.id==='Login'&&f.kind==='Excluded'&&f.quote===clause&&source.slice(f.at,f.at+f.quote.length)===f.quote),JSON.stringify(r))
+ }
+})
+test('explicit out-of-scope wording blocks a contradicted requested task',()=>{
+ for(const clause of ['Login is explicitly out of scope','Login should be excluded']){
+  const source='Build a website. Add login. '+clause+'.'
+  const r=review(source)
+  assert(r.tasks.includes('Website'));assert(!r.tasks.includes('Login'),JSON.stringify(r))
+  assert.equal(r.facts.filter(f=>f.id==='Login'&&f.conflict).length,2)
+  assert(r.facts.some(f=>f.id==='Login'&&f.quote===clause&&source.slice(f.at,f.at+f.quote.length)===f.quote))
+  assert(r.questions.some(q=>q.id==='Login'&&/conflict/i.test(q.q)))
+ }
+})
+test('positive mandatory wording remains required',()=>{
+ const r=review('Build a website. Login must be enabled.')
+ assert(r.tasks.includes('Login'))
+})
