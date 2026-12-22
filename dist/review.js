@@ -481,19 +481,23 @@ function review(source,held=new Set()) {
  const byTask=new Map(),dependents=new Map()
  for(const f of facts){if(!byTask.has(f.id))byTask.set(f.id,[]);byTask.get(f.id).push(f)}
  for(const edge of taskEdges){if(!dependents.has(edge.requires))dependents.set(edge.requires,new Set());dependents.get(edge.requires).add(edge.task)}
- // Detect explicit cycles by reachability over the small, bounded task taxonomy.
- // Only cycle members are marked here; downstream blockers propagate below.
- for(const start of dependents.keys()){
-  const visited=new Set(),pending=[...(dependents.get(start)||[])]
-  let cyclic=false
-  for(let i=0;i<pending.length;i++){
-   const node=pending[i]
-   if(node===start){cyclic=true;break}
-   if(visited.has(node))continue
-   visited.add(node)
-   for(const next of dependents.get(node)||[])if(!visited.has(next))pending.push(next)
+ // Tarjan strongly connected components: O(V+E) over the bounded task graph.
+ const indices=new Map(),low=new Map(),stack=[],onStack=new Set(),cycleNodes=new Set()
+ let index=0
+ function visit(node){
+  indices.set(node,index);low.set(node,index++);stack.push(node);onStack.add(node)
+  for(const next of dependents.get(node)||[]){
+   if(!indices.has(next)){visit(next);low.set(node,Math.min(low.get(node),low.get(next)))}
+   else if(onStack.has(next))low.set(node,Math.min(low.get(node),indices.get(next)))
   }
-  if(!cyclic)continue
+  if(low.get(node)!==indices.get(node))return
+  const component=[]
+  let member
+  do{member=stack.pop();onStack.delete(member);component.push(member)}while(member!==node)
+  if(component.length>1)for(const id of component)cycleNodes.add(id)
+ }
+ for(const node of dependents.keys())if(!indices.has(node))visit(node)
+ for(const start of cycleNodes){
   const affected=(byTask.get(start)||[]).filter(f=>f.kind==='Required')
   if(!affected.length)continue
   affected.forEach(f=>{f.kind='Unclear';f.dependency=true})
