@@ -456,6 +456,7 @@ function legacyCopy(){
 if(legacyCopy()!==null){
  const legacy=el('details','',$('clear').parentElement)
  el('summary','Previously saved on this browser',legacy)
+ el('p','This local draft may contain confidential client text. Download it only to a trusted device.',legacy,'tip')
  const actions=el('div','',legacy,'actions')
  const download=el('button','Download saved copy',actions,'plain')
  const discard=el('button','Delete saved copy',actions,'plain')
