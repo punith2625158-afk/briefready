@@ -37,3 +37,15 @@ test('independent vague terms keep separate clarification questions',()=>{
  const r=review('A modern website. Keep it secure and simple.')
  for(const word of ['modern','secure','simple']) assert(r.questions.some(q=>q.q.includes('“'+word+'”')))
 })
+
+// Metamorphic graph invariants: duplicate statements and cyclic rotations.
+const cycleStatements=['Add booking.','Add notifications.','Booking depends on notifications.','Notifications depend on booking.']
+for(let rotation=0;rotation<4;rotation++)for(let repeats=1;repeats<=10;repeats++)test('cycle invariant rotation '+rotation+' repeats '+repeats,()=>{
+ const source=cycleStatements.slice(rotation).concat(cycleStatements.slice(0,rotation),Array(repeats).fill(cycleStatements[2])).join(' ')
+ const r=review(source)
+ assert.equal(r.graph.edges.length,2)
+ assert.deepEqual(r.graph.cycleNodes,['Booking','Notifications'])
+ assert.deepEqual(r.graph.blockedTasks,['Booking','Notifications'])
+ assert.equal(r.tasks.length,0)
+ for(const f of r.facts)assert.equal(source.slice(f.at,f.at+f.quote.length),f.quote)
+})
