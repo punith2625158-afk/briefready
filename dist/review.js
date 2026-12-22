@@ -6,6 +6,17 @@ const DAY = '\\d{1,2}(?:st|nd|rd|th)?'
 const calendar = new RegExp('\\b(?:'+DAY+'\\s+(?:of\\s+)?'+MONTH+'|'+MONTH+'\\s+'+DAY+')(?:,?\\s+\\d{4})?\\b','i')
 const launchLabel=/^(?:(?:the|our) )?(?:launch date|final launch) (?:must be|shall be|is set for|will be|is)\s+(.+)$/i
 const launchMonths=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec']
+// Shared calendar parser for explicit numeric dates. Ambiguous day/month
+// order is deliberately unresolved; no locale is inferred from the request.
+function numericCalendarKey(token){
+ const m=/^(\d{1,2})([/.–-])(\d{1,2})\2([1-9]\d{3})$/.exec(token)
+ if(!m)return null
+ const a=Number(m[1]),b=Number(m[3]),year=Number(m[4])
+ if(a<=12&&b<=12&&a!==b)return null
+ const day=a>12?a:b,month=a>12?b:a
+ const d=new Date(Date.UTC(year,month-1,day))
+ return d.getUTCFullYear()===year&&d.getUTCMonth()===month-1&&d.getUTCDate()===day?{year,month,day}:null
+}
 function launchDateKey(clause){
  const token=launchLabel.exec(clause)?.[1].trim()
  if(!token)return null
@@ -206,16 +217,7 @@ function review(source,held=new Set()) {
   const due=/^(?:final deadline|deadline|due(?: by)?|deliver by|launch date is)\s*[: ]\s*(.+)$/i.exec(words)
   if(due){
    const token=due[1].trim().replace(/^is\s+/i,'')
-   const numeric=/^(\d{1,2})[/.–-](\d{1,2})[/.–-](\d{4})$/.exec(token)
-   let parsed=launchDateKey('Launch date is '+token)
-   if(numeric){
-    let [,a,b,y]=numeric.map(Number)
-    if(a>12||b>12||a===b){
-     const day=a>12?a:b,month=a>12?b:a
-     const d=new Date(Date.UTC(y,month-1,day))
-     if(d.getUTCFullYear()===y&&d.getUTCMonth()===month-1&&d.getUTCDate()===day)parsed={year:y,month,day}
-    }
-   }
+   const parsed=launchDateKey('Launch date is '+token)||numericCalendarKey(token)
    if(/^in\s+0+\s+(?:days?|weeks?|months?|hours?)$/i.test(token)){
     add('Timing','Unclear',s,at);ask('Timing','Is immediate delivery feasible, and what exact time applies?',9,'A zero-duration deadline needs confirmation.');continue
    }
@@ -522,13 +524,10 @@ function review(source,held=new Set()) {
  const deadlineKey=f=>{
   const iso=f.quote.match(/\b([1-9]\d{3})-(\d{2})-(\d{2})\b/)?.[0]
   if(iso){const d=launchDateKey('Launch date is '+iso);return d?d.year+'-'+launchMonths[d.month-1]+'-'+d.day:null}
-  const numeric=f.quote.match(/\b(\d{1,2})[/.–-](\d{1,2})[/.–-](\d{4})\b/)
+  const numeric=f.quote.match(/\b\d{1,2}[/.–-]\d{1,2}[/.–-]\d{4}\b/)?.[0]
   if(numeric){
-   const [,a,b,y]=numeric.map(Number)
-   if(a<=12&&b<=12&&a!==b)return null
-   const day=a>12?a:b,month=a>12?b:a
-   const d=new Date(Date.UTC(y,month-1,day))
-   return d.getUTCFullYear()===y&&d.getUTCMonth()===month-1&&d.getUTCDate()===day?y+'-'+launchMonths[month-1]+'-'+day:null
+   const d=numericCalendarKey(numeric)
+   return d?d.year+'-'+launchMonths[d.month-1]+'-'+d.day:null
   }
   const token=f.quote.match(calendar)?.[0]
   if(!token||dateIsUncertain(token))return null
