@@ -168,3 +168,10 @@ test('paraphrased deadlines and unsafe quantitative targets',()=>{
  assert(r.facts.some(f=>f.id===id&&f.kind===kind),input)
  }
 })
+
+test('different implicit capacity targets require explicit scope',()=>{
+ const r=review('Build a website. Support 100 concurrent users. Support exactly 50 concurrent users.')
+ const f=r.facts.filter(f=>f.id==='Capacity')
+ assert.deepEqual(f.map(x=>x.kind),['Unclear','Constraint'])
+ assert(!f.some(x=>x.conflict))
+})
