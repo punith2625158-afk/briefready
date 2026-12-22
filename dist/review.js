@@ -208,6 +208,28 @@ function incompatibleBounds(bounds){
  }
  return lower>upper?bounds.filter(x=>(x.op!=='at most'&&x.n>upper)||(x.op!=='at least'&&x.n<lower)):[]
 }
+// Evidence-linked graph; no inferred permission is promoted to a client fact.
+function semanticGraph(facts){
+ const nodes=[],edges=[],keys=new Map()
+ const node=(type,label)=>{
+  const key=type+'\0'+label
+  if(!keys.has(key)){keys.set(key,'n'+nodes.length);nodes.push({id:keys.get(key),type,label})}
+  return keys.get(key)
+ }
+ for(const [i,f] of facts.entries()){
+  const evidence=node('evidence',String(i))
+  const category=node('category',f.id)
+  edges.push({from:evidence,to:category,relation:'classifies',status:f.kind,at:f.at,quote:f.quote})
+  const scope=explicitScope(f.id,f.quote)|| (f.id==='Export'?scopedExportRole(f.quote,f.kind):'')
+  if(scope)edges.push({from:evidence,to:node('scope',scope),relation:'applies to',status:f.kind,at:f.at,quote:f.quote})
+  if(f.condition){
+   const trigger=node('trigger',f.condition.trigger)
+   const action=node('action',f.condition.action)
+   edges.push({from:trigger,to:action,relation:'triggers',limit:f.condition.limit,status:f.kind,at:f.at,quote:f.quote})
+  }
+ }
+ return {nodes,edges}
+}
 function review(source,held=new Set()) {
  if(typeof source!=='string'||source.length>8000)throw new RangeError('Enter a request of at most 8,000 characters.')
  const facts=[],gaps=[],questions=new Map(),seen=new Set(),decisions=[]
@@ -234,16 +256,28 @@ function review(source,held=new Set()) {
    add('Reported feedback','Unclear',s,at)
    continue
   }
+  const access=/^(doctors?|receptionists?|admins?|patients?|staff|guests?|customers?) (can only|can|may|must not|cannot) (view|read|access) (patient records|appointment details|medical records|personal data)$/i.exec(words)
+  if(access){
+   add('Access rules','Constraint',s,at)
+   continue
+  }
+  const notification=/^(?:if|when) (payment|upload|request|connection|delivery) fails,? notify (admins?|staff|customers?)$/i.exec(words)
+  if(notification){
+   add('Notification policy','Constraint',s,at)
+   ask('Notification policy','Which notification channel and failure escalation policy apply?',8,'The trigger and recipient are explicit, but delivery details are not.')
+   continue
+  }
   // A runtime trigger is not an optional project feature. Preserve the whole rule.
-  const retry=/^(?:if|when) (payment|upload|request|connection|delivery) fails,? retry (\d+|one|two|three|four|five|six|seven|eight|nine|ten) times?$/i.exec(words)
+  const retry=/^(?:if|when) (payment|upload|request|connection|delivery) fails,? retry (?:(at most|at least|exactly) )?((?:-?\d+|one|two|three|four|five|six|seven|eight|nine|ten) times?|once|twice)$/i.exec(words)
   if(retry){
    const numbers={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10}
-   const limit=numbers[retry[2].toLowerCase()]||Number(retry[2])
+   const token=retry[3].toLowerCase().replace(/ times?$/,'')
+   const limit=token==='once'?1:token==='twice'?2:numbers[token]||Number(token)
    const valid=Number.isSafeInteger(limit)&&limit>=0
    add('Retry policy',valid?'Constraint':'Unclear',s,at)
    if(valid){
     const fact=facts[facts.length-1]
-    if(fact?.quote===s)fact.condition={trigger:retry[1].toLowerCase()+' fails',action:'retry',limit}
+    if(fact?.quote===s)fact.condition={trigger:retry[1].toLowerCase()+' fails',action:'retry',limit,...(retry[2]?{operator:retry[2].toLowerCase()}: {})}
    }
    ask('Retry policy',valid?'What retry delay, duplicate-action protection and final failure behavior apply?':'What non-negative retry limit applies?',9,'Retry behavior needs explicit operational safeguards.')
    continue
@@ -532,8 +566,9 @@ function review(source,held=new Set()) {
  const retryPolicies=facts.filter(f=>f.id==='Retry policy'&&f.condition)
  for(const trigger of new Set(retryPolicies.map(f=>f.condition.trigger))){
   const group=retryPolicies.filter(f=>f.condition.trigger===trigger)
-  if(new Set(group.map(f=>f.condition.limit)).size>1){
-   group.forEach(f=>{f.kind='Unclear';f.conflict=true})
+  const affected=incompatibleBounds(group.map(f=>({f,n:f.condition.limit,op:f.condition.operator||'exactly'})))
+  if(affected.length){
+   affected.forEach(({f})=>{f.kind='Unclear';f.conflict=true})
    ask('Retry policy','Which retry limit applies to '+trigger+'?',10,'The same runtime trigger has different retry limits.')
   }
  }
@@ -645,6 +680,11 @@ function review(source,held=new Set()) {
    if(allowedRoles.length&&deniedRoles.length&&allowedRoles.every(Boolean)&&deniedRoles.every(Boolean)&&
      deniedRoles.every(role=>!allowedRoles.includes(role)))denies.forEach(f=>{f.kind='Constraint'})
   }
+  if(id==='Export'){
+   const allows=group.filter(f=>f.kind==='Required'),denies=group.filter(f=>f.kind==='Excluded')
+   const format=f=>f.quote.match(/\b(PDF|CSV|Excel|XLSX)$/i)?.[1].toLowerCase()
+   if(allows.length&&denies.length&&denies.every(f=>allows.every(g=>explicitScope(id,f.quote)&&explicitScope(id,g.quote)&&format(f)&&format(g)&&format(f)!==format(g))))denies.forEach(f=>{f.kind='Constraint'})
+  }
   if(['Export','Outbound email','Login','Notifications'].includes(id)){
    const allows=group.filter(f=>f.kind==='Required'),denies=group.filter(f=>f.kind==='Excluded')
    if(allows.length&&denies.length&&allows.every(f=>explicitScope(id,f.quote))&&denies.every(f=>explicitScope(id,f.quote))&&denies.every(f=>allows.every(g=>explicitScope(id,f.quote)!==explicitScope(id,g.quote))))denies.forEach(f=>{f.kind='Constraint'})
@@ -684,7 +724,7 @@ function review(source,held=new Set()) {
  // Do not infer links from co-occurrence or ambiguous category matches.
  const byTask=new Map()
  for(const f of facts){if(!byTask.has(f.id))byTask.set(f.id,[]);byTask.get(f.id).push(f)}
- const taskEdges=[],edgeKeys=new Set()
+ const taskEdges=[],edgeKeys=new Set(),edgeEvidence=new Map(),inference=[]
  const taskTerms=terms.filter(([id])=>!constraintIds.has(id))
  const taskIdCache=new Map()
  const taskIds=part=>{if(!taskIdCache.has(part))taskIdCache.set(part,taskTerms.filter(([,re])=>re.test(part)).map(([id])=>id));return taskIdCache.get(part)}
@@ -696,7 +736,7 @@ function review(source,held=new Set()) {
   if(left.length!==1||right.length!==1||left[0]===right[0])continue
   if(!byTask.has(left[0])||!byTask.has(right[0]))continue
   const edgeKey=left[0]+'\u0000'+right[0]
-  if(!edgeKeys.has(edgeKey)){edgeKeys.add(edgeKey);taskEdges.push({task:left[0],requires:right[0]})}
+  if(!edgeKeys.has(edgeKey)){edgeKeys.add(edgeKey);taskEdges.push({task:left[0],requires:right[0]});edgeEvidence.set(edgeKey,{at:c.at,quote:c.s})}
   // A recognized edge is a stated constraint, not an ambiguous sentence.
   const candidate=wordingByOffset.get(c.at)
   const generic=candidate?.id==='Review wording'&&candidate.quote===c.s?candidate:undefined
@@ -728,7 +768,7 @@ function review(source,held=new Set()) {
   affected.forEach(f=>{f.kind='Unclear';f.dependency=true})
   ask(start,'Which prerequisite should be resolved first to break the circular dependency involving '+start.toLowerCase()+'?',10,'Explicit task dependencies form a cycle; execution order needs confirmation.')
  }
- const blocked=new Set(),queue=[]
+ const blocked=new Set(),queue=[],causes=new Map()
  for(const [id,group] of byTask)if(group.some(f=>f.kind==='Unclear'||f.kind==='Excluded')||!group.some(f=>f.kind==='Required')){blocked.add(id);queue.push(id)}
  for(let cursor=0;cursor<queue.length;cursor++){
   const prerequisite=queue[cursor]
@@ -736,6 +776,13 @@ function review(source,held=new Set()) {
    const affected=(byTask.get(task)||[]).filter(f=>f.kind==='Required')
    if(!affected.length)continue
    affected.forEach(f=>{f.kind='Unclear';f.dependency=true})
+   causes.set(task,prerequisite)
+   const path=[task,prerequisite],evidence=[edgeEvidence.get(task+'\u0000'+prerequisite)]
+   while(causes.has(path[path.length-1])&&!path.includes(causes.get(path[path.length-1]))){
+    const from=path[path.length-1],to=causes.get(from)
+    path.push(to);evidence.push(edgeEvidence.get(from+'\u0000'+to))
+   }
+   inference.push({rule:'blocked prerequisite',task,path,evidence:evidence.filter(Boolean)})
    ask(task,'Can '+task.toLowerCase()+' proceed before '+prerequisite.toLowerCase()+' is resolved?',10,'An explicit task dependency has an unresolved prerequisite.')
    if(!blocked.has(task)){blocked.add(task);queue.push(task)}
   }
@@ -828,6 +875,6 @@ function review(source,held=new Set()) {
   return {limited:true,facts:[],gaps:['Verify source evidence'],tasks:[],questions:[],choices:[]}
  }
  const requestAction=facts.filter(f=>f.id==='Website'&&f.kind==='Required').map(f=>source.slice(Math.max(0,f.at-80),f.at+f.quote.length).split(/[.?!;\n]/).pop()).join('\n').match(/\b(redesign|revamp|rebuild)\s+(?:(?:a|an|the|my|our|existing|current|wordpress)\s+){0,4}(?:website|site)\b/i)?.[1]
- return {facts,gaps,tasks,choices,dependencies:dependencyFacts,graph:{edges:taskEdges,cycleNodes:[...cycleNodes].sort(),blockedTasks:[...new Set(taskEdges.map(e=>e.task))].filter(id=>blocked.has(id)).sort()},requestAction:requestAction?requestAction[0].toUpperCase()+requestAction.slice(1).toLowerCase():'',questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].sort((a,b)=>b.w-a.w)}
+ return {facts,gaps,tasks,choices,semanticGraph:semanticGraph(facts),inference,dependencies:dependencyFacts,graph:{edges:taskEdges,cycleNodes:[...cycleNodes].sort(),blockedTasks:[...new Set(taskEdges.map(e=>e.task))].filter(id=>blocked.has(id)).sort()},requestAction:requestAction?requestAction[0].toUpperCase()+requestAction.slice(1).toLowerCase():'',questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].sort((a,b)=>b.w-a.w)}
 }
 if(typeof module!=='undefined')module.exports=review

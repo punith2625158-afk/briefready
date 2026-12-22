@@ -228,6 +228,14 @@ function renderFirstAction(root){
   el('p','Requirement states could not be verified. Review the original findings before proceeding.',lifecycle)
  }
 
+ if(report.inference?.length){
+  const reasoning=el('details','',strip,'dependency-graph')
+  el('summary','Why work is blocked',reasoning)
+  for(const trace of report.inference){
+   el('p',trace.path.join(' → ')+' (unresolved prerequisite)',reasoning)
+   for(const evidence of trace.evidence)el('p',evidence.quote,reasoning,'tip')
+  }
+ }
  const readiness=el('section','',strip,'judge-proof')
  readiness.setAttribute('aria-label','Implementation readiness')
  el('b','Implementation readiness',readiness)
