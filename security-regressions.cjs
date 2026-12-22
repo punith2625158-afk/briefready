@@ -264,7 +264,7 @@ test('runtime retry policies preserve trigger action and limit without inventing
  assert.equal(r.tasks.length,0)
  }
  assert.equal(review('If payment fails, retry 999999999999999999999 times.').facts[0].kind,'Unclear')
- assert(review('If payment fails, retry three times. If payment fails, retry twice.').facts.some(f=>f.kind==='Unclear'))
+ assert(review('If payment fails, retry three times. If payment fails, retry twice.').facts.every(f=>f.conflict))
  const r=review('If payment fails, retry three times. If payment fails, retry 2 times.')
  assert.equal(r.facts.filter(f=>f.conflict).length,2)
  assert(!review('If payment fails, retry three times. If upload fails, retry 2 times.').facts.some(f=>f.conflict))
@@ -294,4 +294,20 @@ test('multi-step blocked inference traces retain exact dependency evidence',()=>
  for(const e of trace.evidence)assert.equal(input.slice(e.at,e.at+e.quote.length),e.quote)
  assert(!r.tasks.includes('Dashboard'))
  assert.deepEqual(r.inference,review(input).inference)
+})
+
+test('adversarial policy wording and format-specific permissions',()=>{
+ for(const [word,limit] of [['once',1],['twice',2],['at most three times',3]]){
+ const f=review('If payment fails, retry '+word+'.').facts[0]
+ assert.equal(f.condition.limit,limit)
+ }
+ assert.equal(review('If payment fails, retry -2 times.').facts[0].kind,'Unclear')
+ assert(!review('If payment fails, retry three times. If payment fails, retry at most five times.').facts.some(f=>f.conflict))
+ assert(review('If payment fails, retry three times. If payment fails, retry at most two times.').facts.every(f=>f.conflict))
+ assert(!review('Allow admins to export PDF. Do not allow admins to export CSV.').facts.some(f=>f.conflict))
+ assert(review('Allow admins to export PDF. Do not allow admins to export PDF.').facts.every(f=>f.conflict))
+ const r=review('Doctors can view patient records. Receptionists can only view appointment details.')
+ assert(r.facts.every(f=>f.id==='Access rules'&&f.kind==='Constraint'))
+ assert.equal(r.tasks.length,0)
+ assert.equal(review('If upload fails, notify admins.').facts[0].id,'Notification policy')
 })
