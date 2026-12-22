@@ -205,6 +205,28 @@ function incompatibleBounds(bounds){
  }
  return lower>upper?bounds.filter(x=>(x.op!=='at most'&&x.n>upper)||(x.op!=='at least'&&x.n<lower)):[]
 }
+// Evidence-linked graph; no inferred permission is promoted to a client fact.
+function semanticGraph(facts){
+ const nodes=[],edges=[],keys=new Map()
+ const node=(type,label)=>{
+  const key=type+'\0'+label
+  if(!keys.has(key)){keys.set(key,'n'+nodes.length);nodes.push({id:keys.get(key),type,label})}
+  return keys.get(key)
+ }
+ for(const [i,f] of facts.entries()){
+  const evidence=node('evidence',String(i))
+  const category=node('category',f.id)
+  edges.push({from:evidence,to:category,relation:'classifies',status:f.kind,at:f.at,quote:f.quote})
+  const scope=explicitScope(f.id,f.quote)|| (f.id==='Export'?scopedExportRole(f.quote,f.kind):'')
+  if(scope)edges.push({from:evidence,to:node('scope',scope),relation:'applies to',status:f.kind,at:f.at,quote:f.quote})
+  if(f.condition){
+   const trigger=node('trigger',f.condition.trigger)
+   const action=node('action',f.condition.action)
+   edges.push({from:trigger,to:action,relation:'triggers',limit:f.condition.limit,status:f.kind,at:f.at,quote:f.quote})
+  }
+ }
+ return {nodes,edges}
+}
 function review(source,held=new Set()) {
  if(typeof source!=='string'||source.length>8000)throw new RangeError('Enter a request of at most 8,000 characters.')
  const facts=[],gaps=[],questions=new Map(),seen=new Set(),decisions=[]
@@ -825,6 +847,6 @@ function review(source,held=new Set()) {
   return {limited:true,facts:[],gaps:['Verify source evidence'],tasks:[],questions:[],choices:[]}
  }
  const requestAction=facts.filter(f=>f.id==='Website'&&f.kind==='Required').map(f=>source.slice(Math.max(0,f.at-80),f.at+f.quote.length).split(/[.?!;\n]/).pop()).join('\n').match(/\b(redesign|revamp|rebuild)\s+(?:(?:a|an|the|my|our|existing|current|wordpress)\s+){0,4}(?:website|site)\b/i)?.[1]
- return {facts,gaps,tasks,choices,dependencies:dependencyFacts,graph:{edges:taskEdges,cycleNodes:[...cycleNodes].sort(),blockedTasks:[...new Set(taskEdges.map(e=>e.task))].filter(id=>blocked.has(id)).sort()},requestAction:requestAction?requestAction[0].toUpperCase()+requestAction.slice(1).toLowerCase():'',questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].sort((a,b)=>b.w-a.w)}
+ return {facts,gaps,tasks,choices,semanticGraph:semanticGraph(facts),dependencies:dependencyFacts,graph:{edges:taskEdges,cycleNodes:[...cycleNodes].sort(),blockedTasks:[...new Set(taskEdges.map(e=>e.task))].filter(id=>blocked.has(id)).sort()},requestAction:requestAction?requestAction[0].toUpperCase()+requestAction.slice(1).toLowerCase():'',questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].sort((a,b)=>b.w-a.w)}
 }
 if(typeof module!=='undefined')module.exports=review
