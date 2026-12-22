@@ -62,12 +62,8 @@
   ],
   [
     "Send reminders via email. Do not send email.",
-    [
-      "Reminders"
-    ],
-    [
-      "Outbound email"
-    ]
+    [],
+    []
   ],
   [
     "Our customers ask for a searchable product catalogue. We only need a static brochure.",
@@ -101,9 +97,7 @@
   [
     "Add booking. Add notifications. Notifications depend on booking. No booking.",
     [],
-    [
-      "Booking"
-    ]
+    []
   ],
   [
     "Build a website. Add checkout pending legal approval.",
