@@ -46,7 +46,7 @@ function project(review,source){
   return Object.freeze({id:requirementId(label,evidence),label,state,evidence:Object.freeze(evidence),blockers:Object.freeze(blockers),history:Object.freeze([])})
  })
 }
-function transition(req,to,{evidence,reason,confirmedByHuman=false}={}){
+function transition(req,to,{evidence,reason,confirmedByHuman=false,resolvedBlockers=false}={}){
  if(!req||!TRANSITIONS[req.state]?.has(to))throw new Error('Illegal requirement transition: '+req?.state+' -> '+to)
  if(!Array.isArray(evidence)||!evidence.length)throw new Error('A transition requires evidence')
  if(!clean(reason))throw new Error('A transition requires a reason')
@@ -54,8 +54,9 @@ function transition(req,to,{evidence,reason,confirmedByHuman=false}={}){
  if(to===STATES.READY&&confirmedByHuman!==true)throw new Error('READY requires explicit human confirmation')
  const seen=new Set((req.evidence||[]).map(evidenceKey)),added=[]
  for(const e of evidence){if(!e||!Number.isInteger(e.sourceStart)||e.sourceStart<0||!clean(e.quote))throw new Error('Invalid transition evidence');if(!seen.has(evidenceKey(e))){seen.add(evidenceKey(e));added.push(Object.freeze({...e}))}}
+ if(resolvedBlockers&&(req.state!==STATES.BLOCKED||to!==STATES.PROPOSED||confirmedByHuman!==true||!added.length))throw new Error('Blocker resolution requires human confirmation and new evidence')
  const event=Object.freeze({from:req.state,to,evidence:Object.freeze(added),reason:clean(reason),confirmedByHuman:Boolean(confirmedByHuman)})
- return Object.freeze({...req,state:to,evidence:Object.freeze([...(req.evidence||[]),...added]),blockers:to===STATES.READY?Object.freeze([]):req.blockers,history:Object.freeze([...(req.history||[]),event])})
+ return Object.freeze({...req,state:to,evidence:Object.freeze([...(req.evidence||[]),...added]),blockers:to===STATES.READY||resolvedBlockers?Object.freeze([]):req.blockers,history:Object.freeze([...(req.history||[]),event])})
 }
 const api=Object.freeze({STATES,project,transition,requirementId})
 if(typeof module!=='undefined'&&module.exports)module.exports=api
