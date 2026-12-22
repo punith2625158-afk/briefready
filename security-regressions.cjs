@@ -322,3 +322,16 @@ test('explicit resource permissions and language constraints preserve evidence',
  assert(l.tasks.includes('Dashboard'))
  assert(l.facts.some(f=>f.id==='Language'&&f.quote==='in French'))
 })
+
+test('language negation alternatives and exclusive resource permissions fail conservatively',()=>{
+ for(const input of ['Build a dashboard. Do not use the interface in French.','Build a dashboard in French or English.']){
+ const r=review(input)
+ assert(r.facts.some(f=>f.id==='Language'&&f.kind==='Unclear'))
+ assert(!r.facts.some(f=>f.id==='Language'&&f.kind==='Constraint'))
+ assert(r.questions.some(q=>q.id==='Language'))
+ }
+ assert(review('Doctors can only view appointment details. Doctors can view patient records.').facts.every(f=>f.conflict))
+ assert(!review('Doctors can only view appointment details. Doctors cannot view patient records.').facts.some(f=>f.conflict))
+ assert(!review('Doctors can only view appointment details. Patients can view patient records.').facts.some(f=>f.conflict))
+ assert(review('Allow admins to export Excel. Do not allow admins to export XLSX.').facts.filter(f=>f.id==='Export').every(f=>f.conflict))
+})
