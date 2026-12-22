@@ -223,6 +223,11 @@ function renderFirstAction(root){
 }
 
 function renderFindings(){
+ // Rebuilding findings removes their buttons; discard stale evidence navigation.
+ evidenceTrigger=null
+ $('source-info').hidden=true
+ raw.setAttribute('aria-describedby',requestDescription)
+ raw.setSelectionRange(0,0)
  const root=$('facts')
  root.replaceChildren()
  const {facts,gaps,questions}=report
@@ -370,6 +375,10 @@ $('manual-copy').onclose=()=>$('manual-text').value=''
 function returnToEvidence(){
  if(evidenceTrigger?.isConnected&&selected===0)evidenceTrigger.focus()
  else focusPanel()
+ $('source-info').hidden=true
+ raw.setAttribute('aria-describedby',requestDescription)
+ raw.setSelectionRange(0,0)
+ evidenceTrigger=null
 }
 $('back-result').onclick=returnToEvidence
 $('back-result').onkeydown=e=>{
