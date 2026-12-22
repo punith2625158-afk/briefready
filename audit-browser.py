@@ -334,34 +334,10 @@ with sync_playwright() as w:
   p.keyboard.press('Enter')
   expect(trigger).to_be_focused()
   assert not errors,errors
-  # Optional recovery stays collapsed until opened via a native keyboard action.
+  # Requests must not persist across reloads.
   p.reload()
-  p.locator('#raw').fill('Build a website.')
-  p.locator('#run').click()
-  p.get_by_role('radio',name='Checklist',exact=True).click()
-  p.locator('#out').fill('Recovery regression marker')
-  p.on('dialog',lambda d:d.accept())
-  summary=p.locator('details > summary').filter(has_text='Draft options')
-  save=p.get_by_role('button',name='Save recovery copy',exact=True)
-  restore=p.get_by_role('button',name='Restore saved copy',exact=True)
-  for key in ('Enter','Space'):
-   expect(save).to_be_hidden()
-   summary.focus()
-   expect(summary).to_be_focused()
-   summary.press(key)
-   expect(summary.locator('..')).to_have_attribute('open','')
-   if key=='Enter':
-    expect(restore).to_be_disabled()
-    save.click()
-    expect(restore).to_be_enabled()
-    p.reload(wait_until='domcontentloaded')
-   else:
-    restore.click()
-    p.get_by_role('radio',name='Checklist',exact=True).click()
-    expect(p.locator('#out')).to_have_value('Recovery regression marker')
-    p.get_by_role('button',name='Delete saved copy',exact=True).click()
-    expect(restore).to_be_disabled()
-    assert p.evaluate('document.documentElement.scrollWidth')<=p.viewport_size['width']
+  expect(p.get_by_text('Draft options',exact=True)).to_have_count(0)
+  assert p.evaluate("localStorage.getItem('briefready.recovery.v1')") is None
   assert not errors,errors
   con.close()
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')
