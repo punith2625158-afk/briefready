@@ -77,3 +77,11 @@ for(const [source,websiteActive,hasDependency] of [
   assert.ok(!result.questions.some(q=>q.q.includes('Could you clarify “Website depends on dashboard”')))
  })
 }
+
+for(const source of ["Add booking. Add notifications. Notifications depend on booking. No booking.","Add booking. Add notifications. Notifications depend on booking. Booking depends on notifications."]){
+ test('accept plural dependency wording: '+source,()=>{
+  const result=review(source)
+  assert.equal(result.tasks.includes('Notifications'),false)
+  assert.ok(result.facts.some(f=>f.id==='Task dependency'&&f.kind==='Constraint'&&/^Notifications depend on booking/i.test(f.quote)&&source.slice(f.at,f.at+f.quote.length)===f.quote))
+ })
+}
