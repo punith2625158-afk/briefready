@@ -1,5 +1,7 @@
 # BriefReady
 
+**Round 2 judges:** [Open the verified submission links, test evidence and one-minute replay](docs/VERIFIED_SUBMISSION.md).
+
 **[Try BriefReady](https://briefready-team-lion.vercel.app/)** · [Submission report](docs/BriefReady_Round2.pdf) · [One-minute review](docs/JUDGE_GUIDE.md) · [Test cases](qa/scenarios.json) · [Engineering reference](docs/ENGINEERING.md)
 
 Team Lion · CodeUnited India 2026 · Round 2
