@@ -46,12 +46,23 @@ jobs:
               expect(p.get_by_role('dialog',name='How it works')).to_be_visible()
               p.keyboard.press('Escape')
               expect(p.locator('#help-btn')).to_be_focused()
+              def open_draft_options():
+                  # Backward-compatible with the previously published expanded controls.
+                  summary=p.locator('details > summary').filter(has_text='Draft options')
+                  if summary.count():
+                      expect(p.get_by_role('button',name='Save recovery copy',exact=True)).to_be_hidden()
+                      summary.focus()
+                      expect(summary).to_be_focused()
+                      summary.press('Enter')
+                      expect(summary.locator('..')).to_have_attribute('open','')
               # Recovery must preserve edits across a reload in the same browser.
               p.on('dialog',lambda d:d.accept())
+              open_draft_options()
               p.locator('#out').fill('Recovery regression marker')
               p.get_by_role('button',name='Save recovery copy',exact=True).click()
               expect(p.get_by_role('button',name='Restore saved copy',exact=True)).to_be_enabled()
               p.reload(wait_until='domcontentloaded')
+              open_draft_options()
               p.get_by_role('button',name='Restore saved copy',exact=True).click()
               p.get_by_role('radio',name='Checklist',exact=True).click()
               expect(p.locator('#out')).to_have_value('Recovery regression marker')
