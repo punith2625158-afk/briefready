@@ -28,3 +28,43 @@ Paste **“Add booking. Add notifications. Notifications depend on booking. No b
 9. Copy the edited result.
 
 The analyzer uses deterministic English rules in the browser, with no runtime LLM. It can miss paraphrased or implicit requirements; verify findings before committing to work. Current source removes local recovery; copy or export work before leaving. This sheet is not a judging score or submission receipt.
+
+## Independent execution of repository tests — 22 December 2026
+
+A fresh isolated Linux cloud checkout of [commit 8eacaa1](https://github.com/punith2625158-afk/briefready/tree/8eacaa1cde578547fccb1297b8d6ee2a97a12510) was tested separately from the pinned production release above. The following results are from actual command execution, not inferred from test definitions.
+
+| Check | Observed result |
+| --- | --- |
+| Node regression suite | 1,254 passed, 0 failed, 0 skipped |
+| Regression suite duration | 5.04 seconds (one run; not a performance benchmark) |
+| Strict semantic gate | Exit code 0 |
+| Exact active task sets | 16/16 |
+| Exact evidence quotations | 45/45 |
+| Unambiguous exclusions recognized | 8/8 |
+| Task precision / recall / F1 | 17/17 / 17/17 / 1.0 |
+
+### Reproduce
+
+Use Node.js 20 or newer and a clean checkout:
+
+```sh
+git clone https://github.com/punith2625158-afk/briefready.git
+cd briefready
+git checkout 8eacaa1cde578547fccb1297b8d6ee2a97a12510
+STRICT_SEMANTIC_GATE=1 node qa/semantic-review.cjs
+node --test *regressions.cjs tests.cjs benchmark.cjs generated-audit.cjs
+```
+
+### Interpretation and limitations
+
+The first semantic run failed the strict gate: 15/16 exact task sets, 17 true positives, zero false positives, one false negative and 8/9 recognized exclusions. Inspection showed that two annotations treated contradictory scope as unambiguous. The benchmark annotations were corrected to reflect the documented fail-closed policy: contradictory booking and email-reminder requests must not generate executable tasks. No analyzer code changed. The final results therefore demonstrate regression consistency, not an improvement in semantic generalization. These 16 cases are curated synthetic fixtures, not an independent holdout or a human study.
+
+The strict gate fails on unexpected executable tasks, missing unambiguous exclusions, missing evidence or invalid quotation offsets. Recall misses are reported but do not independently fail this gate. A passing gate does not establish comprehensive accuracy.
+
+### Release and submission decision
+
+- Use the pinned production links at the top of this document for judging.
+- Treat repository test results and production verification as separate evidence; this checkout was not freshly deployed or interactively tested.
+- Before submission, manually replay the nine acceptance interactions on the primary public URL, repeat on the backup, and confirm that the report opens.
+- Remaining assurance gaps: independent human usability, manual assistive-technology testing, independent penetration testing, and unseen semantic evaluation.
+- Submission receipt and official judging outcome remain unconfirmed.
