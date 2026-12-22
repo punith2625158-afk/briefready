@@ -113,3 +113,10 @@ Recovery procedure (documented, not exercised against production):
 4. Record the incident and restored deployment ID. Review automatic domain assignment before resuming releases.
 
 The Sites backup is not equivalent: app.css, app.js and review.js differed at the last comparison. Do not advertise it as the latest release until verified. Monitoring workflow aa572ed10ce50f96813f4720ba07a905872cbe03 passed on push; scheduled execution remains unverified. Documentation-only commits do not require a new application deployment when all published bytes remain identical.
+
+
+## Latest verified release — 22 December 2026
+
+Application snapshot: `76a0b8c77852011b297230f80983e636d3da4689`. Production deployment: `dpl_7n45k1tQDv2RPHQFH8fj687q3V7e`. All seven published assets matched byte-for-byte. 1,315 Node tests passed; full browser regression passed at 360 and 1280px after updating assertions to use named regions. Live axe scans of the capacity ambiguity result at 320, 360, 709 and 1280px returned zero violations and zero incomplete checks. These are scenario-specific automated checks, not a WCAG conformance certification.
+
+Strict semantic fixture gate: 16/16 exact task sets, 17 TP, zero FP/FN, 45/45 evidence quotes and 8/8 exclusions. Fixtures are development regression cases, not independent holdout data. Performance audit: 90 inputs, 900 measurements, p50 0.161 ms, p95 0.311 ms, max 4.888 ms on Node 22.24.0/Linux/Xeon, excluding browser rendering. Six additional boundary probes (long clauses, repeated clauses, Unicode, markup) preserved evidence offsets and returned empty facts on limited requests; slowest observed probe 37.609 ms. Production headers verified CSP, HSTS, nosniff, permissions policy and no-referrer. No independent penetration test, human UAT or manual screen-reader certification. Git integration and backup Sites synchronization remain outstanding. Use the primary Vercel URL only for judging.
