@@ -21,4 +21,22 @@ for(const [index,[source,expected,excluded]] of fixtures.entries()){
  }
  if(extra.length||missing.length)mismatches.push({case:index+1,source,extra,missing})
 }
-console.log(JSON.stringify({...totals,mismatches},null,2))
+// Report task quality separately from exact quotation integrity.
+const ratio=(n,d)=>d===0?null:n/d
+const precision=ratio(totals.TP,totals.TP+totals.FP)
+const recall=ratio(totals.TP,totals.TP+totals.FN)
+const metrics={
+ precision,recall,
+ f1:ratio(2*totals.TP,2*totals.TP+totals.FP+totals.FN),
+ exactTaskSetRate:ratio(totals.exactTaskSets,totals.briefs),
+ evidenceIntegrity:ratio(totals.exactQuotes,totals.quotes),
+ exclusionRecall:ratio(totals.recognizedExclusions,totals.unambiguousExclusions)
+}
+console.log(JSON.stringify({...totals,metrics,mismatches},null,2))
+// Optional strict release gate: never silently pass an evidence corruption
+// or an unexpected executable task. Recall misses remain visible for review.
+if(process.env.STRICT_SEMANTIC_GATE==='1' &&
+ (totals.briefs===0 || totals.quotes===0 || totals.exactQuotes!==totals.quotes ||
+ totals.FP!==0 || totals.recognizedExclusions!==totals.unambiguousExclusions)){
+ process.exitCode=1
+}
