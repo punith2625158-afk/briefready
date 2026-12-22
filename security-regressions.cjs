@@ -2,6 +2,24 @@
 const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const review=require('./dist/review')
+
+test('redacted export covers Basic authorization and whole unquoted passphrases',()=>{
+ const redact=require('./dist/drafts').redactExport
+ const input='Authorization: Basic ZmFrZTpmYWtl\npassword: synthetic pass phrase\nBuild a website.'
+ const out=redact(input)
+ assert(!out.includes('ZmFrZTpmYWtl'))
+ assert(!out.includes('synthetic pass phrase'))
+ assert(out.endsWith('Build a website.'))
+})
+test('redacted export preserves unrelated lines while masking earlier credential formats',()=>{
+ const redact=require('./dist/drafts').redactExport
+ const original='Contact alice@example.com.\nBearer abcdefghijklmnop\napi_key="example key words"\npostgres://synthetic:fake@invalid.example/db\nBuild a website.'
+ const out=redact(original)
+ for(const value of ['alice@example.com','abcdefghijklmnop','example key words','synthetic:fake'])assert(!out.includes(value))
+ assert(out.endsWith('Build a website.'))
+ assert(original.includes('alice@example.com'))
+})
+
 test('reject oversized and non-string input',()=>{
  for(const value of [null,{},[],42,'x'.repeat(8001)]) assert.throws(()=>review(value),RangeError)
 })
