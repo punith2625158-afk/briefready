@@ -47,3 +47,12 @@ test('dependency safety benchmark: 120 controlled scenarios',()=>{
  }
  assert.equal(checked,120)
 })
+
+test('cycle isolation and downstream safety',()=>{
+ const source='Add booking. Add notifications. Add search. Add blog. Booking depends on notifications. Notifications depends on booking. Search depends on booking.'
+ const result=review(source)
+ for(const id of ['Booking','Notifications','Search'])assert.ok(!result.tasks.includes(id),id+' must be blocked')
+ assert.ok(result.tasks.includes('Blog'),'Independent blog must remain ready')
+ assert.ok(result.questions.some(q=>/circular dependency/i.test(q.q)))
+ for(const f of result.facts)assert.equal(source.slice(f.at,f.at+f.quote.length),f.quote)
+})
