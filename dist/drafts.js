@@ -7,11 +7,17 @@ const Drafts = (() => {
  const block=(title,rows)=>rows.length?title+'\n'+rows.join('\n'):''
  const combine=parts=>parts.filter(Boolean).join('\n\n')
  const bullet=f=>'- '+label(f)+' — “'+f.quote+'”'
+ const verbs=Object.freeze({'Custom page':'Build',Website:'Build',App:'Build',Dashboard:'Create',Booking:'Implement',Store:'Set up',Design:'Design',Documentation:'Prepare',Menu:'Include',Gallery:'Include',Blog:'Add',Login:'Implement',Payments:'Support',Chat:'Add',Export:'Support',Filters:'Include',Search:'Add',Map:'Include',Profile:'Include',Notifications:'Set up',Reviews:'Display','Data migration':'Deliver','Data pipeline':'Build','Contact form':'Implement'})
  function make(r) {
-  const ofKind=kind=>r.facts.filter(f=>f.kind===kind)
+  // Index facts once; preserve original order within each category.
+  const factsByKind=new Map()
+  for(const fact of r.facts){
+   if(!factsByKind.has(fact.kind))factsByKind.set(fact.kind,[])
+   factsByKind.get(fact.kind).push(fact)
+  }
+  const ofKind=kind=>factsByKind.get(kind)||[]
   const required=ofKind('Required')
   const open=ofKind('Unclear')
-  const verbs={'Custom page':'Build',Website:'Build',App:'Build',Dashboard:'Create',Booking:'Implement',Store:'Set up',Design:'Design',Documentation:'Prepare',Menu:'Include',Gallery:'Include',Blog:'Add',Login:'Implement',Payments:'Support',Chat:'Add',Export:'Support',Filters:'Include',Search:'Add',Map:'Include',Profile:'Include',Notifications:'Set up',Reviews:'Display','Data migration':'Deliver','Data pipeline':'Build','Contact form':'Implement'}
   const scope=r.tasks.flatMap(id=>{
    if(id==='User action')return unique(required.filter(f=>f.id===id).map(f=>f.quote))
    const values=unique(required.filter(f=>f.id===id).map(f=>f.field||f.quote))
