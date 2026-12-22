@@ -214,6 +214,13 @@ function renderFirstAction(root){
     const types=[...new Set(r.blockers.map(b=>({DEPENDENCY:'Unresolved prerequisite',HOLD:'Held for review',CONTRADICTION:'Conflicting instructions',APPROVAL:'Approval required',CLARIFICATION:'Client clarification required'}[b.type]||'Unresolved decision')))]
     el('p',types.join(' · ')||'Review the original request and obtain confirmation.',explanation,'tip')
     el('p','Update the request with the confirmed decision, then regenerate the brief.',explanation,'tip')
+    const resolve=el('button','Review source request',explanation,'first-action-link')
+    resolve.setAttribute('aria-label','Review source request for '+r.label)
+    resolve.onclick=()=>{
+     raw.focus()
+     const evidence=r.evidence[0]
+     if(evidence)raw.setSelectionRange(evidence.sourceStart,evidence.sourceEnd)
+    }
    }
   }
   if(!states.length)el('p','No requirement states detected.',lifecycle)
