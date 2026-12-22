@@ -196,6 +196,15 @@ function explicitScope(id,words){
  if(id==='Login')m=/^(?:no )?login is required for (public|admin) pages$/i.exec(words)
  return m?m[1].toLowerCase().replace(/s$/,'').replace(/[ -]/g,''):''
 }
+// Shared interval algebra: exact values constrain both endpoints.
+function incompatibleBounds(bounds){
+ let lower=-Infinity,upper=Infinity
+ for(const x of bounds){
+  if(x.op!=='at most')lower=Math.max(lower,x.n)
+  if(x.op!=='at least')upper=Math.min(upper,x.n)
+ }
+ return lower>upper?bounds.filter(x=>(x.op!=='at most'&&x.n>upper)||(x.op!=='at least'&&x.n<lower)):[]
+}
 function review(source,held=new Set()) {
  if(typeof source!=='string'||source.length>8000)throw new RangeError('Enter a request of at most 8,000 characters.')
  const facts=[],gaps=[],questions=new Map(),seen=new Set(),decisions=[]
@@ -256,7 +265,7 @@ function review(source,held=new Set()) {
   if(/^budget\s*(?:is\s+|[:=]\s*)?\d[\d,]*(?:\.\d+)?\s+(?:USD|INR|EUR|GBP)$/i.test(words)){
    add('Budget','Constraint',s,at);continue
   }
-  if(/^budget\s+(?:must not exceed|shall not exceed|at most|maximum)\s+(?:USD|INR|EUR|GBP|[$₹£€])\s*\d[\d,]*(?:\.\d+)?$/i.test(words)){
+  if(/^budget\s+(?:must not exceed|shall not exceed|at most|at least|exactly|maximum|minimum)\s+(?:USD|INR|EUR|GBP|[$₹£€])\s*\d[\d,]*(?:\.\d+)?$/i.test(words)){
    add('Budget','Constraint',s,at);continue
   }
   if(/^(?:do not|never|don't)\s+(?:store|save|log)\s+(?:credit card numbers?|card security codes?)$/i.test(words)){
@@ -483,21 +492,24 @@ function review(source,held=new Set()) {
   missing('Reminder channel','The request specifies and prohibits email reminders. Which channel is permitted?',11,'One channel is both requested and excluded.')
  }
  // Compare only explicitly stated total budgets in the same currency.
- const totalBudgets=facts.filter(f=>f.id==='Budget'&&f.kind==='Constraint'&&/\b(?:total budget|overall budget|maximum budget|budget)\b/i.test(f.quote)&&!/\b(?:per|monthly|annual|phase|deposit|remaining|minimum|range|between|from|or)\b/i.test(f.quote))
+ const totalBudgets=facts.filter(f=>f.id==='Budget'&&f.kind==='Constraint'&&/\b(?:total budget|overall budget|maximum budget|budget)\b/i.test(f.quote)&&!/\b(?:per|monthly|annual|phase|deposit|remaining|range|between|from|or)\b/i.test(f.quote))
  const budgetValue=f=>{
-  const m=f.quote.match(/(₹|\$|£|€|\bINR|\bUSD|\bRs\.?)\s*(\d[\d,]*(?:\.\d+)?)(k)?/i)
+  const m=f.quote.match(/(₹|\$|£|€|\bINR|\bUSD|\bEUR|\bGBP|\bRs\.?)\s*(\d[\d,]*(?:\.\d+)?)(k)?/i)
   if(!m){
    const suffix=f.quote.match(/\b(\d[\d,]*(?:\.\d+)?)\s+(USD|INR|EUR|GBP)\b/i)
    return suffix?{currency:suffix[2].toUpperCase(),value:Number(suffix[1].replace(/,/g,''))}:null
   }
-  const currency= /^(?:₹|inr|rs\.?)/i.test(m[1])?'INR':/^(?:\$|usd)/i.test(m[1])?'USD':m[1]==='£'?'GBP':m[1]==='€'?'EUR':m[1]
+  const currency= /^(?:₹|inr|rs\.?)/i.test(m[1])?'INR':/^(?:\$|usd)/i.test(m[1])?'USD':m[1]==='£'?'GBP':m[1]==='€'?'EUR':m[1].toUpperCase()
   return {currency,value:Number(m[2].replace(/,/g,''))*(m[3]?1000:1)}
  }
- for(const currency of new Set(totalBudgets.map(f=>budgetValue(f)?.currency).filter(Boolean))){
-  const group=totalBudgets.filter(f=>budgetValue(f)?.currency===currency)
-  if(new Set(group.map(f=>budgetValue(f).value)).size>1&&!group.every(f=>/\b(?:at most|maximum|must not exceed|shall not exceed)\b/i.test(f.quote))){
-   group.forEach(f=>{f.kind='Unclear';f.conflict=true})
-   ask('Budget','The stated budget amounts differ. Which total budget applies?',10,'Multiple amounts in the same currency need reconciliation.')
+ const currencies=new Set(totalBudgets.map(f=>budgetValue(f)?.currency).filter(Boolean))
+ if(currencies.size>1)ask('Budget','Which currency is authoritative, and are these separate budgets?',10,'Amounts in different currencies cannot be compared without an agreed conversion basis.')
+ for(const currency of currencies){
+  const bounds=totalBudgets.filter(f=>budgetValue(f)?.currency===currency).map(f=>({f,n:budgetValue(f).value,op:/\b(?:at most|maximum|must not exceed|shall not exceed)\b/i.test(f.quote)?'at most':/\b(?:at least|minimum)\b/i.test(f.quote)?'at least':'exactly'}))
+  const affected=incompatibleBounds(bounds)
+  if(affected.length){
+   affected.forEach(({f})=>{f.kind='Unclear';f.conflict=true})
+   ask('Budget','The stated budget amounts differ. Which total budget applies?',10,'The budget constraints have no common feasible amount.')
   }
  }
  const retentionRules=facts.filter(f=>f.id==='Retention'&&f.kind==='Constraint').map(f=>({f,m:/^(delete|retain) (?:all )?personal data (?:after|for) (\d+) days?$/i.exec(f.quote)})).filter(x=>x.m)
@@ -519,17 +531,9 @@ function review(source,held=new Set()) {
   const m=f.quote.match(/\b(at least|at most|exactly)\s+(\d[\d,]*)\s+concurrent users?\b/i)
   return m?{f,op:m[1].toLowerCase(),n:Number(m[2].replace(/,/g,''))}:null
  }).filter(Boolean)
- let highestLower=-Infinity,lowestUpper=Infinity
- for(const x of capacityBounds){
-  if(x.op!=='at most')highestLower=Math.max(highestLower,x.n)
-  if(x.op!=='at least')lowestUpper=Math.min(lowestUpper,x.n)
- }
- if(highestLower>lowestUpper){
-  for(const x of capacityBounds){
-   if((x.op!=='at most'&&x.n>lowestUpper)||(x.op!=='at least'&&x.n<highestLower)){
-    x.f.kind='Unclear';x.f.conflict=true
-   }
-  }
+ const incompatibleCapacity=incompatibleBounds(capacityBounds)
+ if(incompatibleCapacity.length){
+  incompatibleCapacity.forEach(({f})=>{f.kind='Unclear';f.conflict=true})
   ask('Capacity','The minimum concurrent capacity exceeds the maximum. Which bound applies?',11,'The explicit capacity bounds cannot both hold.')
  }
  // Compare only equivalent launch milestones with comparable dates.
