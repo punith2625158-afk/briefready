@@ -448,49 +448,6 @@ window.onbeforeprint=()=>$('printout').textContent=report?full():raw.value
 window.onafterprint=()=>$('printout').textContent=''
 window.addEventListener('pageshow',count)
 
- // Explicit local recovery: no request is persisted without a user action.
-const recoveryKey='briefready.recovery.v1'
-const recoveryMenu=el('details','',$('clear').parentElement)
-const recoverySummary=el('summary','Draft options',recoveryMenu)
-const recovery=el('div','',recoveryMenu,'actions')
-const saveDraft=el('button','Save recovery copy',recovery,'plain')
-const restoreDraft=el('button','Restore saved copy',recovery,'plain')
-const deleteDraft=el('button','Delete saved copy',recovery,'plain')
-for(const b of [saveDraft,restoreDraft,deleteDraft])b.type='button'
-function recoveryStatus(){
- let exists=false
- try{exists=localStorage.getItem(recoveryKey)!==null}catch{}
- restoreDraft.disabled=deleteDraft.disabled=!exists
-}
-saveDraft.onclick=()=>{
- if(!raw.value.trim()||raw.value.length>8000)return note('Enter a valid request before saving.')
- if(!confirm('Save a recovery copy on this browser? Anyone with access to this browser profile may read it.'))return
- try{
-  localStorage.setItem(recoveryKey,JSON.stringify({v:1,raw:raw.value,reviewed:!!report,drafts,held:[...held]}))
-  note('Recovery copy saved on this browser.')
-  recoveryStatus()
- }catch{note('Could not save recovery copy. Export your review instead.')}
-}
-restoreDraft.onclick=()=>{
- let d
- try{
-  d=JSON.parse(localStorage.getItem(recoveryKey))
-  if(!d||d.v!==1||typeof d.raw!=='string'||!d.raw.trim()||d.raw.length>8000||typeof d.reviewed!=='boolean'||!Array.isArray(d.drafts)||d.drafts.length!==(d.reviewed?4:0)||!d.drafts.every(x=>typeof x==='string'&&x.length<=262144)||!Array.isArray(d.held)||d.held.length>1000||!d.held.every(x=>typeof x==='string'&&x.length<=8000))throw Error('Invalid recovery copy')
-  if(d.reviewed){const test=review(d.raw,new Set(d.held));if(test.limited)throw Error('Invalid review');Drafts.make(test)}
- }catch{return note('Saved recovery copy is unavailable or invalid.')}
- if(raw.value.trim()&&!edited()&&!held.size&&!confirm('Replace the current request with the saved copy?'))return
- if(!resetView(d.raw))return
- if(d.reviewed){
-  held=new Set(d.held)
-  if(generate()){drafts=d.drafts.slice();render(0)}
- }
- syncLeaveGuard()
- note('Recovery copy restored.')
-}
-deleteDraft.onclick=()=>{
- if(!confirm('Delete the saved recovery copy from this browser?'))return
- try{localStorage.removeItem(recoveryKey);recoveryStatus();note('Recovery copy deleted.')}catch{note('Could not delete recovery copy.')}
-}
-recoveryStatus()
-
+ // Remove legacy recovery data; requests are no longer persisted.
+try{localStorage.removeItem('briefready.recovery.v1')}catch{}
 count()
