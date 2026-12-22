@@ -436,7 +436,9 @@ window.addEventListener('pageshow',count)
 
  // Explicit local recovery: no request is persisted without a user action.
 const recoveryKey='briefready.recovery.v1'
-const recovery=el('div','',$('clear').parentElement,'actions')
+const recoveryMenu=el('details','',$('clear').parentElement)
+const recoverySummary=el('summary','Draft options',recoveryMenu)
+const recovery=el('div','',recoveryMenu,'actions')
 const saveDraft=el('button','Save recovery copy',recovery,'plain')
 const restoreDraft=el('button','Restore saved copy',recovery,'plain')
 const deleteDraft=el('button','Delete saved copy',recovery,'plain')
