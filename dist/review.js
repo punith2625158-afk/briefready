@@ -231,6 +231,20 @@ function review(source,held=new Set()) {
    add('Reported feedback','Unclear',s,at)
    continue
   }
+  // A runtime trigger is not an optional project feature. Preserve the whole rule.
+  const retry=/^(?:if|when) (payment|upload|request|connection|delivery) fails,? retry (\d+|one|two|three|four|five|six|seven|eight|nine|ten) times?$/i.exec(words)
+  if(retry){
+   const numbers={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10}
+   const limit=numbers[retry[2].toLowerCase()]||Number(retry[2])
+   const valid=Number.isSafeInteger(limit)&&limit>=0
+   add('Retry policy',valid?'Constraint':'Unclear',s,at)
+   if(valid){
+    const fact=facts[facts.length-1]
+    if(fact?.quote===s)fact.condition={trigger:retry[1].toLowerCase()+' fails',action:'retry',limit}
+   }
+   ask('Retry policy',valid?'What retry delay, duplicate-action protection and final failure behavior apply?':'What non-negative retry limit applies?',9,'Retry behavior needs explicit operational safeguards.')
+   continue
+  }
   // Validate explicit deadline clauses before general feature extraction.
   const due=/^(?:(?:the )?(?:final deadline|deadline)|due(?: by)?|deliver by|launch date is|we need it (?:by|before))\s*[: ]\s*(.+)$/i.exec(words)
   if(due){
@@ -510,6 +524,14 @@ function review(source,held=new Set()) {
   if(affected.length){
    affected.forEach(({f})=>{f.kind='Unclear';f.conflict=true})
    ask('Budget','The stated budget amounts differ. Which total budget applies?',10,'The budget constraints have no common feasible amount.')
+  }
+ }
+ const retryPolicies=facts.filter(f=>f.id==='Retry policy'&&f.condition)
+ for(const trigger of new Set(retryPolicies.map(f=>f.condition.trigger))){
+  const group=retryPolicies.filter(f=>f.condition.trigger===trigger)
+  if(new Set(group.map(f=>f.condition.limit)).size>1){
+   group.forEach(f=>{f.kind='Unclear';f.conflict=true})
+   ask('Retry policy','Which retry limit applies to '+trigger+'?',10,'The same runtime trigger has different retry limits.')
   }
  }
  const retentionRules=facts.filter(f=>f.id==='Retention'&&f.kind==='Constraint').map(f=>({f,m:/^(delete|retain) (?:all )?personal data (?:after|for) (\d+) days?$/i.exec(f.quote)})).filter(x=>x.m)
