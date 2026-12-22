@@ -494,7 +494,10 @@ function review(source,held=new Set()) {
  const byTask=new Map()
  for(const f of facts){if(!byTask.has(f.id))byTask.set(f.id,[]);byTask.get(f.id).push(f)}
  const taskEdges=[],edgeKeys=new Set()
- const taskIds=part=>terms.filter(([id,re])=>!constraintIds.has(id)&&re.test(part)).map(([id])=>id)
+ const taskTerms=terms.filter(([id])=>!constraintIds.has(id))
+ const taskIdCache=new Map()
+ const taskIds=part=>{if(!taskIdCache.has(part))taskIdCache.set(part,taskTerms.filter(([,re])=>re.test(part)).map(([id])=>id));return taskIdCache.get(part)}
+ const wordingByOffset=new Map(facts.filter(f=>f.id==='Review wording').map(f=>[f.at,f]))
  for(const c of decisions){
   const m=/^(?:please\s+)?(?:the\s+)?(.+?)\s+(?:depends? on|requires? completion of|can only start after)\s+(.+)$/i.exec(c.words)
   if(!m||/\b(?:not|never|without|unless|maybe|optional|or)\b/i.test(c.words))continue
@@ -504,7 +507,8 @@ function review(source,held=new Set()) {
   const edgeKey=left[0]+'\u0000'+right[0]
   if(!edgeKeys.has(edgeKey)){edgeKeys.add(edgeKey);taskEdges.push({task:left[0],requires:right[0]})}
   // A recognized edge is a stated constraint, not an ambiguous sentence.
-  const generic=facts.find(f=>f.id==='Review wording'&&f.at===c.at&&f.quote===c.s)
+  const candidate=wordingByOffset.get(c.at)
+  const generic=candidate?.id==='Review wording'&&candidate.quote===c.s?candidate:undefined
   if(generic){generic.id='Task dependency';generic.kind='Constraint'}
   else add('Task dependency','Constraint',c.s,c.at)
  }
