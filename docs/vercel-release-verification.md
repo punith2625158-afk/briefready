@@ -84,3 +84,19 @@ Source `3e41f77eee9cb0c709356ec56d45a08d28a6fa20`; deployment `dpl_77vFDKaj9uMoi
 ## Production security hardening
 
 Release source `c8052f5b5016becf605f91a1999ca2948d8913ff`; Vercel deployment `dpl_4G9ksZc4RE9ggVDZPJDfwLSd4b9n` READY. On 22 December 2026 at 02:44 UTC, production returned HTTP 200 with all nine expected security headers, including COOP same-origin, CORP same-origin and X-Permitted-Cross-Domain-Policies none. All six application assets matched decoded source content. Security regression 50956601830, core checks 50956601801 and browser smoke 50956602027 passed. The rerun of deployment verification 50956601817, job 157309329726, completed its asset and header assertion step successfully; final job cleanup was still running when checked. Independent penetration testing, post-deployment interactive browser testing and automatic Git deployment integration remain outstanding.
+
+
+## UI and interaction release — 22 December 2026
+
+Production: https://briefready-team-lion.vercel.app/
+
+Source commit: `bbe43f12c8d0da5ea549963602df0c9788dbf0dc`. Vercel deployment `dpl_GvryDvcyXDfRmncKkBbgohme2RAS` reached READY with the production alias assigned. All six application assets returned HTTP 200 and matched repository content; the deployment CI rerun also passed byte-for-byte comparisons and security header assertions.
+
+| Check | Evidence | Result |
+|---|---|---|
+| Functional and desktop/mobile regression | [CI](https://github.com/punith2625158-afk/briefready/actions/runs/50957600302) | Passed |
+| Security regression | [CI](https://github.com/punith2625158-afk/briefready/actions/runs/50957600299) | Passed |
+| Existing deployment browser smoke | [CI](https://github.com/punith2625158-afk/briefready/actions/runs/50957600234) | Passed |
+| Production asset and header verification | [CI](https://github.com/punith2625158-afk/briefready/actions/runs/50957599859) | Passed after deployment |
+
+The release improves responsive layout, focus feedback, workflow guidance and character-limit feedback. A disabled-button regression was corrected before deployment without weakening existing tests. Independent human usability testing and manual accessibility verification are not claimed. Deployment used pinned repository files rather than automatic Git integration.
