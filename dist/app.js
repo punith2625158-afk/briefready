@@ -479,3 +479,25 @@ if(legacyCopy()!==null){
  }
 }
 count()
+
+/* Explicit privacy-safe export: never mutates the original evidence. */
+const safeExport=el('button','Redacted export + fingerprint',$('exports'));
+safeExport.type='button';
+function redactExport(text){
+ return text.replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,'[EMAIL REDACTED]')
+ .replace(/\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[A-Z0-9]{16})\b/g,'[TOKEN REDACTED]')
+ .replace(/\b(password|api[_ -]?key|secret|access[_ -]?token)(\s*[:=]\s*)(?:"[^"\n]*"|'[^'\n]*'|[^\s,;]+)/gi,'$1$2[SECRET REDACTED]');
+}
+safeExport.onclick=async()=>{
+ if(!report)return;
+ if(!globalThis.crypto?.subtle){note('Fingerprint unavailable in this browser context.');return;}
+ const clean=redactExport(full());
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(clean));
+ const hex=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+ const body=clean+'\n\nSHA-256 of redacted review (UTF-8): '+hex+'\n';
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([body],{type:'text/plain;charset=utf-8'}));
+ a.download='BriefReady-redacted-review.txt';document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+ note('Redacted review exported. Check for remaining sensitive details before sharing.');
+};
