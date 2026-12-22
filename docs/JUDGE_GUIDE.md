@@ -1,6 +1,6 @@
 # Team Lion · BriefReady · Round 2
 
-[Open the live app](https://briefready-team-lion.fitpeacock64.chatgpt.site/) · [Verified application source](https://github.com/punith2625158-afk/briefready/tree/b714c0a487ca85d2cbc393ff3da5b4d3633d872e) · [Round 2 PDF](https://briefready-team-lion.fitpeacock64.chatgpt.site/BriefReady_Round2.pdf)
+[Open the live app](https://briefready-team-lion.vercel.app/) · [Verified application source](https://github.com/punith2625158-afk/briefready/tree/b079d563612715335422320260815e92ed485df4) · [Round 2 PDF](BriefReady_Round2.pdf)
 
 **BriefReady keeps a vague client message from becoming an overpromised project.** It shows which work is confirmed, which work is ruled out or on hold, and which questions still need answers. Findings link to the original words. You can edit and copy the handoff without changing that evidence.
 
@@ -18,7 +18,20 @@ The replay was checked against the analyzer and export code for the linked relea
 
 [Engineering reference](ENGINEERING.md) provides architecture, module contracts, security trade-offs, performance measurements and operations.
 
-## Final release evidence
+## Current production evidence — 22 December 2026
+
+| Check | Result | Evidence |
+|---|---|---|
+| Production application | READY | [Vercel](https://briefready-team-lion.vercel.app/) |
+| Raw-byte comparison | 6/6 passed | [Deployment CI](https://github.com/punith2625158-afk/briefready/actions/runs/50955539465) |
+| Security header assertions | Passed | [Deployment CI](https://github.com/punith2625158-afk/briefready/actions/runs/50955539465) |
+| Security regression | Passed | [Run](https://github.com/punith2625158-afk/briefready/actions/runs/50955539911) |
+| Browser smoke workflow | Passed; target not independently rechecked | [Run](https://github.com/punith2625158-afk/briefready/actions/runs/50955539422) |
+| Core checks for CI correction | In progress at evidence capture | [Run](https://github.com/punith2625158-afk/briefready/actions/runs/50955540153) |
+
+Application assets are pinned to [b079d56](https://github.com/punith2625158-afk/briefready/tree/b079d563612715335422320260815e92ed485df4). The verification workflow was corrected in [9b77b78](https://github.com/punith2625158-afk/briefready/commit/9b77b786767c8125dfd347c1d4f928350e99d7a6). Automatic Git deployment, independent Vercel interaction testing, manual accessibility and human usability studies remain unverified. Raw-byte equality was established using cmp, not a separately recorded SHA-256 manifest.
+
+## Historical benchmark evidence
 
 | Check | Verified result |
 |---|---:|
