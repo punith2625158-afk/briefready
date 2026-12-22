@@ -228,6 +228,16 @@ function renderFirstAction(root){
   el('p','Requirement states could not be verified. Review the original findings before proceeding.',lifecycle)
  }
 
+ const readiness=el('aside','',strip,'judge-proof')
+ readiness.setAttribute('aria-label','Implementation readiness')
+ el('b','Implementation readiness',readiness)
+ const statesForReadiness=RequirementLifecycle.project(report,source)
+ const candidates=statesForReadiness.filter(r=>r.state!=='EXCLUDED')
+ const blocked=candidates.filter(r=>r.state==='BLOCKED')
+ const confirmedCount=candidates.filter(r=>r.state==='CONFIRMED').length
+ el('p',confirmedCount+' confirmed / '+candidates.length+' detected non-excluded requirements',readiness)
+ el('p',blocked.length+' blocked · '+report.gaps.length+' missing decisions',readiness,'tip')
+ el('p','Detection summary, not client approval or a probability of project success. Hold or resume a finding to recalculate.',readiness,'tip')
  const proof=el('aside','',strip,'judge-proof')
  proof.setAttribute('aria-label','Scope safety summary')
  const excluded=facts.filter(f=>f.kind==='Excluded').length
