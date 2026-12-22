@@ -42,3 +42,10 @@ console.log(cases.length+' classification cases and 4 dependency/priority checks
  const independent=review('Add booking. No payments.')
  assert(independent.tasks.includes('Booking'),'Independent tasks must remain ready')
  console.log('Explicit dependency chain and independent-task checks passed')
+
+const circular=review('Add booking. Add notifications. Booking depends on notifications. Notifications depends on booking.')
+for(const id of ['Booking','Notifications'])assert(!circular.tasks.includes(id),'Circular prerequisite must block '+id)
+assert(circular.questions.some(q=>/circular dependency/i.test(q.q)),'Explain the cycle')
+const acyclic=review('Add booking. Add notifications. Notifications depends on booking.')
+for(const id of ['Booking','Notifications'])assert(acyclic.tasks.includes(id),'Resolved acyclic prerequisite must not block '+id)
+console.log('Circular and acyclic dependency checks passed')
