@@ -61,3 +61,18 @@ Functionality 98, automated testing 98, security 97, reliability 97, deployment 
 Source commit: `b079d563612715335422320260815e92ed485df4`. Hardened draft verb lookup against inherited object properties. Core checks, security regression and production browser smoke workflows reported success; legacy deployment verification failed. Workflow run IDs: 50953941223, 50953941201, 50953941461 and 50953941239 respectively.
 
 Vercel deployment `dpl_4emCoAQzf7dnHJLSW5kUuvE9kqNX` reached READY with production alias `briefready-team-lion.vercel.app` and no alias error. At 02:30 UTC, all six production assets returned HTTP 200 and matched the complete decoded GitHub file contents at the pinned source commit. All six previously listed root security headers retained their expected values. The latest reliability patch is therefore present in production. Direct file deployment was used; automatic Git integration, raw-byte hash verification, fresh interactive Vercel testing and human UAT remain outstanding. Historical browser smoke success is not evidence of fresh testing against this Vercel release.
+
+## Current production evidence — 22 December 2026
+
+| Check | Result | Evidence |
+|---|---|---|
+| Production application | READY | [Vercel](https://briefready-team-lion.vercel.app/) |
+| Raw-byte comparison | 6/6 passed | [Deployment CI](https://github.com/punith2625158-afk/briefready/actions/runs/50955539465) |
+| Security header assertions | Passed | [Deployment CI](https://github.com/punith2625158-afk/briefready/actions/runs/50955539465) |
+| Security regression | Passed | [Run](https://github.com/punith2625158-afk/briefready/actions/runs/50955539911) |
+| Browser smoke workflow | Passed; target not independently rechecked | [Run](https://github.com/punith2625158-afk/briefready/actions/runs/50955539422) |
+| Core checks for CI correction | In progress at evidence capture | [Run](https://github.com/punith2625158-afk/briefready/actions/runs/50955540153) |
+
+Application assets are pinned to [b079d56](https://github.com/punith2625158-afk/briefready/tree/b079d563612715335422320260815e92ed485df4). The verification workflow was corrected in [9b77b78](https://github.com/punith2625158-afk/briefready/commit/9b77b786767c8125dfd347c1d4f928350e99d7a6). Automatic Git deployment, independent Vercel interaction testing, manual accessibility and human usability studies remain unverified. Raw-byte equality was established using cmp, not a separately recorded SHA-256 manifest.
+
+The earlier outstanding deployment-target and raw-byte comparison items are superseded by the successful CI run above. A separate SHA-256 manifest remains optional and has not been produced.
