@@ -1,10 +1,10 @@
 # BriefReady
 
-**[Try BriefReady](https://briefready-team-lion.fitpeacock64.chatgpt.site/)** · [Submission report](docs/BriefReady_Round2.pdf) · [One-minute review](docs/JUDGE_GUIDE.md) · [Test cases](qa/scenarios.json) · [Engineering reference](docs/ENGINEERING.md)
+**[Try BriefReady](https://briefready-team-lion.vercel.app/)** · [Submission report](docs/BriefReady_Round2.pdf) · [One-minute review](docs/JUDGE_GUIDE.md) · [Test cases](qa/scenarios.json) · [Engineering reference](docs/ENGINEERING.md)
 
 Team Lion · CodeUnited India 2026 · Round 2
 
-**Submission release · 22 December 2026.** The final application candidate is pinned at [b714c0a](https://github.com/punith2625158-afk/briefready/tree/b714c0a487ca85d2cbc393ff3da5b4d3633d872e). Start with the [one-minute judge guide](docs/JUDGE_GUIDE.md), which includes a reproducible approval-blocking example and the final evidence links.
+**Submission release · 22 December 2026.** The verified production application assets are pinned at [b079d56](https://github.com/punith2625158-afk/briefready/tree/b079d563612715335422320260815e92ed485df4). Start with the [one-minute judge guide](docs/JUDGE_GUIDE.md), which includes a reproducible approval-blocking example and the final evidence links.
 
 Freelancers can check a client message before agreeing to a scope of work. BriefReady separates required work from exclusions, unclear phrases and missing decisions. Every quoted finding links back to the exact text in the original message. The result screen also shows a **Scope safety summary**: how many items were excluded, how many still need a decision, and how many findings can be traced to exact source text. It deliberately avoids invented confidence scores.
 
@@ -85,7 +85,20 @@ flowchart TD
 
 The original request is the source of truth. Evidence offsets must reproduce the exact quoted substring. Unclear or excluded requirements must not silently become tasks. Approval-dependent features remain unclear until the client resolves the prerequisite. Oversized or excessively dense requests fail closed. Suspicious markup, instruction overrides and selected invisible control characters are quarantined for review; legitimate multilingual input may also trigger this safeguard.
 
-## Release verification
+## Current production evidence — 22 December 2026
+
+| Check | Result | Evidence |
+|---|---|---|
+| Production application | READY | [Vercel](https://briefready-team-lion.vercel.app/) |
+| Raw-byte comparison | 6/6 passed | [Deployment CI](https://github.com/punith2625158-afk/briefready/actions/runs/50955539465) |
+| Security header assertions | Passed | [Deployment CI](https://github.com/punith2625158-afk/briefready/actions/runs/50955539465) |
+| Security regression | Passed | [Run](https://github.com/punith2625158-afk/briefready/actions/runs/50955539911) |
+| Browser smoke workflow | Passed; target not independently rechecked | [Run](https://github.com/punith2625158-afk/briefready/actions/runs/50955539422) |
+| Core checks for CI correction | In progress at evidence capture | [Run](https://github.com/punith2625158-afk/briefready/actions/runs/50955540153) |
+
+Application assets are pinned to [b079d56](https://github.com/punith2625158-afk/briefready/tree/b079d563612715335422320260815e92ed485df4). The verification workflow was corrected in [9b77b78](https://github.com/punith2625158-afk/briefready/commit/9b77b786767c8125dfd347c1d4f928350e99d7a6). Automatic Git deployment, independent Vercel interaction testing, manual accessibility and human usability studies remain unverified. Raw-byte equality was established using cmp, not a separately recorded SHA-256 manifest.
+
+## Historical release verification
 
 | Check | Evidence |
 |---|---|
@@ -98,18 +111,27 @@ The seeded stress test covers 5,000 generated mixed requests, each evaluated twi
 
 Production browser checks cover 320, 360 and 1280 pixel viewports. Automated keyboard checks do not establish WCAG conformance or replace manual screen-reader testing.
 
-### Verified application release
+### Historical Sites application release
 
 The engine revision `ee7b4dbe69410b104fbe148003dbdbe2c0690126` passed all four GitHub workflows, including [logic and browser regressions](https://github.com/punith2625158-afk/briefready/actions/runs/50903554673) and [security regressions](https://github.com/punith2625158-afk/briefready/actions/runs/50903554635). Deployment verification matched all six application assets and checked required response security headers after Version 28 was published. The subsequent approval-question patch consolidates duplicate approval clarifications. Its fresh local replay passed 1,237 Node entries and the same 90 scenario requests; deployment verification should be run against the current source. A Cloudflare Worker serves these assets and two public downloads; client analysis takes place in the browser.
 
 The [scope evaluation](qa/SCOPE_UPGRADE.md) records 1,234 passing Node test entries, 30/30 targeted requests (previously 4/30), 48/48 original scenarios, 12/12 additional follow-up scenarios and 244/244 source spans. These synthetic cases overlap and do not estimate population-level accuracy.
 
-### Release procedure
+### Historical Sites release procedure
 
 1. Run the regression and browser checks above. Review any changed findings against their original quotes.
 2. Sync the six files from `dist/` into the existing Sites checkout. Preserve the report and source download. Run `node scripts/build.mjs` and `node scripts/validate-artifact.mjs` in that checkout. The build checks response bodies, headers, HEAD, unknown paths and unsupported methods.
 3. Publish to the existing project and verify the live URL. A GitHub commit alone does not publish the Worker. The Vercel configuration has no effect on this host.
 4. Run the [deployment verification workflow](https://github.com/punith2625158-afk/briefready/actions/workflows/live-verification.yml) and production browser smoke checks. If a body differs, inspect the diff before releasing. If delivery breaks, redeploy the previous working Sites version and repeat both checks.
+
+### Current Vercel release procedure
+
+1. Run repository regression checks and review the changed source.
+2. Deploy the six pinned dist assets and vercel.json to Vercel; Git integration is not yet established.
+3. Confirm production READY and run the deployment integrity workflow against the public alias.
+4. Inspect all six byte comparisons and security assertions. Run browser checks against the production target and record limitations. If verification fails, restore the previous verified deployment and repeat the gate.
+
+[Detailed release evidence](docs/vercel-release-verification.md).
 
 ## Troubleshooting
 
@@ -136,4 +158,4 @@ See [the targeted scope upgrade evidence](qa/SCOPE_UPGRADE.md) for the paired be
 
 ### Accessibility candidate update
 
-The CSS-only accessibility candidate `8d1dde8` passed core and security CI. The live stylesheet is not yet synchronized; see the [accessibility release record](docs/ACCESSIBILITY.md) for changes, evidence and remaining validation. No WCAG conformance claim is made.
+The CSS-only accessibility candidate `8d1dde8` passed core and security CI. The historical Sites stylesheet was not synchronized at the time of that record; the current Vercel release passed byte-for-byte verification. see the [accessibility release record](docs/ACCESSIBILITY.md) for changes, evidence and remaining validation. No WCAG conformance claim is made.
