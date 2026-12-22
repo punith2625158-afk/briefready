@@ -185,7 +185,7 @@ function renderFirstAction(root){
   if(start>=0)out.setSelectionRange(start,start+ask.q.length)
  }
  if(report.dependencies?.length){
-  const graph=el('aside','',strip,'dependency-graph')
+  const graph=el('section','',strip,'dependency-graph')
   graph.setAttribute('aria-label','Blocked dependency graph')
   el('b','Blocked dependency graph',graph)
   el('p','Confirmed work is separated from work that depends on unresolved approval.',graph,'tip')
@@ -228,7 +228,7 @@ function renderFirstAction(root){
   el('p','Requirement states could not be verified. Review the original findings before proceeding.',lifecycle)
  }
 
- const readiness=el('aside','',strip,'judge-proof')
+ const readiness=el('section','',strip,'judge-proof')
  readiness.setAttribute('aria-label','Implementation readiness')
  el('b','Implementation readiness',readiness)
  const statesForReadiness=RequirementLifecycle.project(report,source)
@@ -277,7 +277,7 @@ function renderFirstAction(root){
    el('p','Hypothetical only. Existing hold keys are carried into the comparison where they match; no changes have been applied.',delta,'tip')
   }catch{el('p','Unable to compare this request safely.',delta)}
  }
- const proof=el('aside','',strip,'judge-proof')
+ const proof=el('section','',strip,'judge-proof')
  proof.setAttribute('aria-label','Scope safety summary')
  const excluded=facts.filter(f=>f.kind==='Excluded').length
  const unresolved=facts.filter(f=>f.kind==='Unclear'||f.held||f.conflict).length
