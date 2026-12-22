@@ -194,6 +194,9 @@ function explicitScope(id,words){
  if(id==='Export')m=/^(?:do not allow|allow) (admins?|guests?|managers?|viewers?) to export(?: (?:PDF|CSV|Excel|XLSX))?$/i.exec(words)
  if(id==='Outbound email')m=/^(?:do not )?send email to (admins?|customers?|guests?|staff)$/i.exec(words)
  if(id==='Login')m=/^(?:no )?login is required for (public|admin) pages$/i.exec(words)
+ // Only compare explicit, narrowly recognized audience classes. Broad groups
+ // such as staff may overlap teachers, so they remain unresolved.
+ if(id==='Notifications')m=/^(?:do not |don't |don’t |never )?send notifications to (teachers?|students?)$/i.exec(words)
  return m?m[1].toLowerCase().replace(/s$/,'').replace(/[ -]/g,''):''
 }
 // Shared interval algebra: exact values constrain both endpoints.
@@ -642,7 +645,7 @@ function review(source,held=new Set()) {
    if(allowedRoles.length&&deniedRoles.length&&allowedRoles.every(Boolean)&&deniedRoles.every(Boolean)&&
      deniedRoles.every(role=>!allowedRoles.includes(role)))denies.forEach(f=>{f.kind='Constraint'})
   }
-  if(['Export','Outbound email','Login'].includes(id)){
+  if(['Export','Outbound email','Login','Notifications'].includes(id)){
    const allows=group.filter(f=>f.kind==='Required'),denies=group.filter(f=>f.kind==='Excluded')
    if(allows.length&&denies.length&&allows.every(f=>explicitScope(id,f.quote))&&denies.every(f=>explicitScope(id,f.quote))&&denies.every(f=>allows.every(g=>explicitScope(id,f.quote)!==explicitScope(id,g.quote))))denies.forEach(f=>{f.kind='Constraint'})
   }

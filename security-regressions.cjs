@@ -3,6 +3,32 @@ const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const review=require('./dist/review')
 
+test('student notification prohibition does not block notifications for teachers',()=>{
+ const input='Build a dashboard. Do not send notifications to students. Send notifications to teachers.'
+ const r=review(input)
+ const findings=r.facts.filter(f=>f.id==='Notifications')
+ assert.equal(findings.length,2)
+ assert(findings.some(f=>f.kind==='Constraint'&&f.quote==='Do not send notifications to students'))
+ assert(findings.some(f=>f.kind==='Required'&&f.quote==='Send notifications to teachers'))
+ assert(findings.every(f=>!f.conflict&&input.slice(f.at,f.at+f.quote.length)===f.quote))
+ assert(r.tasks.includes('Notifications'))
+ assert(!r.questions.some(q=>q.id==='Notifications'))
+})
+
+test('same or unspecified notification recipients still require clarification',()=>{
+ for(const input of [
+ 'Send notifications to students. Do not send notifications to students.',
+ 'Send notifications to students. Do not send notifications.',
+ 'Send notifications. Do not send notifications to students.',
+ 'Send notifications to staff. Do not send notifications to teachers.'
+ ]){
+  const r=review(input)
+  assert(r.facts.filter(f=>f.id==='Notifications').every(f=>f.kind==='Unclear'&&f.conflict),input)
+  assert(!r.tasks.includes('Notifications'),input)
+ }
+})
+
+
 test('redacted export covers Basic authorization and whole unquoted passphrases',()=>{
  const redact=require('./dist/drafts').redactExport
  const input='Authorization: Basic ZmFrZTpmYWtl\npassword: synthetic pass phrase\nBuild a website.'
