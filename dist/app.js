@@ -15,6 +15,12 @@ const examples=[
 ]
 let report,source='',originals=[],drafts=[],selected=0,timer,held=new Set(),filter='All'
 const edited=()=>drafts.some((s,i)=>s!==originals[i])
+// Register the navigation guard only while user-created work is at risk.
+function warnBeforeLeave(event){event.preventDefault();event.returnValue=''}
+function syncLeaveGuard(){
+ window.removeEventListener('beforeunload',warnBeforeLeave)
+ if(raw.value.trim()||edited()||held.size)window.addEventListener('beforeunload',warnBeforeLeave)
+}
 const full=()=>Drafts.full(source,drafts,originals)
 function el(tag,value,parent,cls){
  const item=document.createElement(tag)
@@ -46,6 +52,7 @@ function count(){
  $('placeholder').hidden=n>0
  $('msg').textContent=n>8000?'The request exceeds 8,000 characters. Shorten it before reviewing.':''
  raw.setAttribute('aria-invalid',n>8000)
+ syncLeaveGuard()
 }
 function resetView(value){
  if((edited()||held.size)&&!confirm('Replace this review? Any edits and items on hold will be cleared.'))return false
