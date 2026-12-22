@@ -107,3 +107,21 @@ test('invalid constraints and security prohibitions retain evidence',()=>{
  for(const f of r.facts)assert.equal(source.slice(f.at,f.at+f.quote.length),f.quote)
  }
 })
+
+test('quantitative feasibility and passive security constraints',()=>{
+ for(const [input,id,kind] of [
+ ['Due 15/05/2099','Timing','Constraint'],
+ ['Due in 0 days','Timing','Unclear'],
+ ['Budget 500 USD','Budget','Constraint'],
+ ['Passwords must never be stored in plaintext','Security','Constraint'],
+ ['Encrypt passwords using SHA-256','Security','Unclear'],
+ ['Support 100 concurrent users','Capacity','Constraint'],
+ ['The website must load within 2 seconds','Performance','Constraint'],
+ ['Availability must be 150%','Availability','Unclear'],
+ ['Store customer data for -5 days','Retention','Unclear']
+ ]){
+ const source='Build a website. '+input,r=review(source)
+ assert(r.facts.some(f=>f.id===id&&f.kind===kind),input)
+ for(const f of r.facts)assert.equal(source.slice(f.at,f.at+f.quote.length),f.quote)
+ }
+})
