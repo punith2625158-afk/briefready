@@ -17,7 +17,7 @@ jobs:
         shell: bash
         run: |
           set -eu
-          base=https://briefready-team-lion.fitpeacock64.chatgpt.site
+          base=https://briefready-team-lion.vercel.app
           tmp=$(mktemp -d)
           mismatch=0
           for file in index.html app.js review.js drafts.js app.css requirement-state.js; do
