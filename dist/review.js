@@ -214,10 +214,13 @@ function review(source,held=new Set()) {
    continue
   }
   // Validate explicit deadline clauses before general feature extraction.
-  const due=/^(?:final deadline|deadline|due(?: by)?|deliver by|launch date is)\s*[: ]\s*(.+)$/i.exec(words)
+  const due=/^(?:(?:the )?(?:final deadline|deadline)|due(?: by)?|deliver by|launch date is|we need it by)\s*[: ]\s*(.+)$/i.exec(words)
   if(due){
    const token=due[1].trim().replace(/^is\s+/i,'')
    const parsed=launchDateKey('Launch date is '+token)||numericCalendarKey(token)
+   if(/^yesterday$/i.test(token)){
+    add('Timing','Unclear',s,at);ask('Timing','What future delivery date applies?',10,'Yesterday is already past.');continue
+   }
    if(/^in\s+0+\s+(?:days?|weeks?|months?|hours?)$/i.test(token)){
     add('Timing','Unclear',s,at);ask('Timing','Is immediate delivery feasible, and what exact time applies?',9,'A zero-duration deadline needs confirmation.');continue
    }
@@ -238,15 +241,15 @@ function review(source,held=new Set()) {
   if(/^(?:passwords?|credentials?|secrets?)\s+(?:must|shall)\s+(?:never|not)\s+be\s+(?:stored|saved|logged|transmitted)\s+in\s+(?:plain[ -]?text|clear[ -]?text)$/i.test(words)){
    add('Security','Constraint',s,at);continue
   }
-  if(/\b(?:encrypt|hash|store)\s+passwords?\s+(?:using|with)\s+(?:SHA[- ]?(?:1|256|512)|MD5)\b/i.test(words)){
+  if(/\b(?:(?:encrypt|hash|store)\s+passwords?|passwords?\s+(?:must|shall)\s+be\s+(?:hashed|encrypted|stored))\s+(?:using|with)\s+(?:SHA[- ]?(?:1|256|512)|MD5)\b/i.test(words)){
    add('Security','Unclear',s,at);ask('Security','Can we use a salted password hashing algorithm such as Argon2id instead?',10,'A bare fast hash is unsuitable for password storage.');continue
   }
-  if(/^budget\s*[:=]?\s*\d[\d,]*(?:\.\d+)?\s+(?:USD|INR|EUR|GBP)$/i.test(words)){
+  if(/^budget\s*(?:is\s+|[:=]\s*)?\d[\d,]*(?:\.\d+)?\s+(?:USD|INR|EUR|GBP)$/i.test(words)){
    add('Budget','Constraint',s,at);continue
   }
-  const availability=/^(?:availability|uptime)\s+(?:must be|shall be|of|is|target)?\s*(\d+(?:\.\d+)?)\s*%$/i.exec(words)
+  const availability=/^(?:availability|uptime)\s+(?:must be|shall be|of|is|target)?\s*(-?\d+(?:\.\d+)?)\s*%$/i.exec(words)
   if(availability){
-   const valid=Number(availability[1])<=100
+   const valid=Number(availability[1])>=0&&Number(availability[1])<=100
    add('Availability',valid?'Constraint':'Unclear',s,at)
    ask('Availability',valid?'What measurement window and exclusions apply to uptime?':'What availability target between 0 and 100 percent applies?',9,'Availability requires a valid percentage and measurement window.');continue
   }
@@ -254,9 +257,12 @@ function review(source,held=new Set()) {
    add('Retention','Unclear',s,at);ask('Retention','What non-negative retention period applies?',10,'Negative retention is invalid.');continue
   }
   if(/^(?:the\s+)?(?:website|site|app|page|API)\s+must\s+(?:load|respond)\s+within\s+\d+(?:\.\d+)?\s*(?:milliseconds?|seconds?|ms)$/i.test(words)){
+   if(/within\s+0+(?:\.0+)?\s/i.test(words)){
+    add('Performance','Unclear',s,at);ask('Performance','What positive response-time target applies?',9,'A zero latency target is not realistic.');continue
+   }
    add('Performance','Constraint',s,at);ask('Performance','What device, network, workload and measurement percentile apply?',8,'A latency target needs reproducible measurement conditions.');continue
   }
-  if(/^budget\s*[:=]?\s*(?:[$₹£€]\s*)?-\s*\d/i.test(words)){
+  if(/^budget\s*(?:is\s+|[:=]\s*)?(?:[$₹£€]\s*)?-\s*\d/i.test(words)){
    add('Budget','Unclear',s,at);ask('Budget','What non-negative budget and currency apply?',9,'A negative project budget needs clarification.');continue
   }
   const capacity=/^(?:(?:must|should)\s+)?support\s+(?:(?:at least|at most|exactly)\s+)?(\d[\d,]*)\s+(?:concurrent\s+)?users?$/i.exec(words)
