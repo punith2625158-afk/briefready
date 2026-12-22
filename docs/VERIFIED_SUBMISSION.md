@@ -1,6 +1,17 @@
 # BriefReady · Team Lion · Round 2 verification
 
-**Verified snapshot: Sites v33, December 22, 2026.** [Open the judge app](https://briefready-team-lion.fitpeacock64.chatgpt.site/) · [Round 2 PDF](https://briefready-team-lion.fitpeacock64.chatgpt.site/BriefReady_Round2.pdf) · [Exact tested source](https://github.com/punith2625158-afk/briefready/tree/d875b064ca7a2036839b0082f6d51501eaccb38b)
+## Public release observations — December 22, 2026, 15:20 UTC
+
+| Public deployment | Exact matched GitHub source | Verification |
+| --- | --- | --- |
+| [Sites primary](https://briefready-team-lion.fitpeacock64.chatgpt.site/) | [216da824](https://github.com/punith2625158-afk/briefready/tree/216da82400b15a4b624314e25c905328eaacae1b) | Six application assets and PDF matched. |
+| [Vercel alternate](https://briefready-team-lion.vercel.app/) | [8e25c9d](https://github.com/punith2625158-afk/briefready/tree/8e25c9debde7a06aa59298691957ba1c6753c95b) | Six application assets and PDF matched. |
+
+At this observation the two hosts served distinct software releases. Both PDFs opened anonymously and matched SHA-256 `106cd96c1857c4995f11c55e0dae5bb22b509b4c3b81e16600f55b306258b800`. These checks are historical observations, not evidence that either host runs the latest main. Recheck all submission links immediately before submitting.
+
+## Historical Sites v33 snapshot — December 22, 2026
+
+**Verified at that release.** [Open the judge app](https://briefready-team-lion.fitpeacock64.chatgpt.site/) · [Round 2 PDF](https://briefready-team-lion.fitpeacock64.chatgpt.site/BriefReady_Round2.pdf) · [Exact tested source](https://github.com/punith2625158-afk/briefready/tree/d875b064ca7a2036839b0082f6d51501eaccb38b)
 
 This sheet describes release `d875b06`, not the moving `main` branch. At release, the six application files and the PDF matched the pin byte-for-byte on both Sites and the [Vercel backup](https://briefready-team-lion.vercel.app/). The PDF includes earlier benchmark results; those historical counts are not the results for this release.
 
@@ -27,7 +38,7 @@ Paste **“Add booking. Add notifications. Notifications depend on booking. No b
 8. Edit the generated content without changing the original evidence.
 9. Copy the edited result.
 
-The analyzer uses deterministic English rules in the browser, with no runtime LLM. It can miss paraphrased or implicit requirements; verify findings before committing to work. Current source removes local recovery; copy or export work before leaving. This sheet is not a judging score or submission receipt.
+The analyzer uses deterministic English rules in the browser, with no runtime LLM. It can miss paraphrased or implicit requirements; verify findings before committing to work. Copy or export work before leaving; new requests are not saved automatically. This sheet is not a judging score or submission receipt.
 
 ## Independent execution of repository tests — 22 December 2026
 

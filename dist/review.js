@@ -58,7 +58,8 @@ const terms = [
  ['Reviews',/\b(?:testimonials|product reviews?|customer reviews?)\b/i],
  ['Revisions',/\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:rounds? of )?revisions?\b/i],
  ['Documentation',/\b(?:API )?documentation\b/i],
- ['Design',/\b(?:logo|brochure|poster|banner|illustration|wireframe|mockup|brand identity|flyer|video|presentation|report|spreadsheet|script|newsletter|prototype|infographic|business card)s?\b(?! (?:sign[ -]?up|registration) form)/i],
+ ['Report',/\breports?\b/i],
+ ['Design',/\b(?:logo|brochure|poster|banner|illustration|wireframe|mockup|brand identity|flyer|video|presentation|spreadsheet|script|newsletter|prototype|infographic|business card)s?\b(?! (?:sign[ -]?up|registration) form)/i],
  ['Layout',/\b(?:mobile[- ]friendly|responsive|mobile[- ]first|dark mode|accessible)\b/i],
  ['Technology',/\b(?:wordpress|shopify|webflow|react|figma|android|ios|python|excel|next\.js|elementor|flutter|vue\.?js|wix|squarespace)\b/i],
  ['Pages',pageCount],
@@ -70,6 +71,9 @@ const uncertainWords = /\b(?:if|unless|maybe|might|optional(?:ly)?|perhaps|possi
 const restricted = /\b(?:except|unless|only (?:for|if|when|after)|after (?:the )?launch|in (?:the )?(?:next|second|later) (?:phase|release)|(?:for|in) phase (?:2|two)|for (?:the )?next release)\b/i
 const releaseCount = /\b(?:launch|release|ship|deliver|publish)\s+(?:only\s+)?(?:the first\s+)?(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s*(?:pages?\s+)?(?:first|initially|at launch|at first|for now)\b/i
 const negative = /\b(?:no|without|exclude[sd]?|excluding|avoid|never|not|don’t|don't|cannot|won't|won’t|isn't|isn’t|mustn't|skip|remove|omit|except)\b/i
+// A global outbound SMS prohibition is distinct from collecting a phone field.
+const smsProhibition = /^(?:please\s+)?(?:never|do not|don['’]t|must not)\s+send\s+(?:SMS|text messages?)$/i
+const smsReminderChannel = /\b(?:(?:via|by|over)\s+(?:SMS|text messages?)|(?:SMS|text message)\s+reminders?)\b/i
 const postNegative = /^\s*(?:(?:is|are|will be|must be|shall be|should be)\s+)?(?:explicitly\s+)?(?:not (?:needed|required|allowed|included)|excluded|disabled|isn['’]t (?:needed|required)|aren['’]t (?:needed|required)|out of scope)\b/i
 const route = /\b(?:(?:send|forward|route|deliver|email)\s+(?:all\s+)?(?:form\s+)?(?:submissions|entries|responses|leads|enquir(?:y|ies))|(?:form\s+)?(?:submissions|entries|responses|leads)\s+(?:(?:should|must|will)\s+)?(?:go|are sent))\s+(?:to|into)\s+(?!(?:there|somewhere|TBD|an? inbox|the usual|someone|our email address)\b)\S+/i
 const windowRule = /\b(?:book\w*|slots?|available|appointments?|hours)\b/i
@@ -307,9 +311,10 @@ function review(source,held=new Set()) {
   const paymentEmail=/\bpayment\s+(?:(?:confirmation|notification)\s+)?e-?mails?\b/i.exec(words)
   const emailSend=/\b(?:send|deliver|sending)\s+(?:(?:confirmation|notification|reminder|marketing|payment(?:\s+(?:confirmation|notification))?)\s+)?(?:e-?mails?|(?:notifications?|reminders?)\s+(?:by|via)\s+e-?mail)\b/i
   if(emailSend.test(words)||negative.test(words)&&/\b(?:use|via|by|over)\s+e-?mail\b/i.test(words))add('Outbound email',role,s,at)
+  if(smsProhibition.test(words))add('Outbound SMS','Excluded',s,at)
   if(/\b(?:send|provide|schedule|set up|enable|add)\b[^.!?]*\breminders?\b/i.test(words))add('Reminders',role,s,at)
   for(const [id,re] of terms) {
-   if(owner&&id==='Design')continue
+   if(owner&&['Report','Design'].includes(id))continue
    if(retention&&['Timing','Store'].includes(id))continue
    if(id==='Timing'&&/\b(?:retention|delete after|keep (?:the )?(?:data|records)|retain|opening hours|open \d|warranty|free trial|per week)\b/i.test(words)&&!/\b(?:launch|deliver|due|deadline)\b/i.test(words))continue
    if(id==='Booking'&&/\bcancel (?:their |a |the )?(?:bookings?|appointments?|reservations?)\b/i.test(words))continue
@@ -322,6 +327,15 @@ function review(source,held=new Set()) {
     if(id==='Store'&&/^e-?commerce$/i.test(hit[0])&&/\bstore\b/i.test(words))continue
     if(id==='App'&&/^system$/i.test(hit[0])&&approves.test(words))continue
     if(id==='App'&&/^api$/i.test(hit[0])&&datasets.test(words))continue
+    // A report as a deliverable differs from a verb such as "report errors".
+    // Require an explicit deliverable command, passive requirement or direct exclusion.
+    if(id==='Report'){
+     const before=words.slice(0,hit.index),after=words.slice(hit.index+hit[0].length)
+     const commission=/\b(?:build|create|set up|generate|prepare|produce|design|make|develop|add|include|implement|provide)\s+(?:(?!to\b|and\b|or\b|can\b|must\b|should\b|will\b|not\b)(?:[a-z][a-z'-]{0,28}|\d{1,3})\s+){0,6}$/i.test(before)
+     const stated=/^\s*(?:is|are)\s+(?:explicitly\s+)?(?:required|needed|not required|not needed)\b|^\s*(?:must|shall|should)\s+(?:not\s+)?be\s+(?:generated|created|prepared|produced|included)\b/i.test(after)
+     const excluded=/^\s*(?:no|without|exclude|omit|skip)\s+(?:(?:a|an|the|weekly|monthly|daily|pdf|automated)\s+){0,5}$/i.test(before)&&!/^\s+(?:sharing|sending|delivery|access|upload)/i.test(after)
+     if(!commission&&!stated&&!excluded)continue
+    }
     if(id==='Design'&&datasets.test(words)&&/^spreadsheet/i.test(hit[0]))continue
     if(id==='Store'&&/^store$/i.test(hit[0])&&/\bstore (?:the |all )?(?:data|personal|submissions|email|responses|files)\b/i.test(words))continue
     if(id==='Timing'&&/\bWCAG\s*$/i.test(words.slice(0,hit.index)))continue
@@ -338,7 +352,7 @@ function review(source,held=new Set()) {
     // Keep exact role-qualified Export clauses intact for later comparison.
     const exportRole = id==='Export' ? scopedExportRole(words,kind) : ''
     const exact=kind==='Required'||(kind==='Constraint'&&['Technology','Layout','Pages'].includes(id))
-    const fullFeature=['File upload','Password reset','Cancellation','Wishlist'].includes(id)
+    const fullFeature=['File upload','Password reset','Cancellation','Wishlist','Report'].includes(id)
     add(id,kind,exact&&!fullFeature&&!exportRole?hit[0]:s,exact&&!fullFeature&&!exportRole?at+hit.index:at)
    }
   }
@@ -359,6 +373,14 @@ function review(source,held=new Set()) {
  const confirmed=re=>decisions.some(c=>c.eligible&&re.test(c.words))
  const revokedRoute=decisions.some(c=>negative.test(c.words)&&/\b(?:submissions|entries|responses|leads)\b/i.test(c.words)&&/\b(?:send|route|forward|deliver)\b/i.test(c.words))
  if(revokedRoute)for(const f of facts)if(f.id==='Form destination'&&f.kind==='Constraint')f.kind='Unclear'
+ // Hold only the explicit SMS reminder clause; other confirmed channels may remain.
+ if(present('Outbound SMS','Excluded')){
+  const affected=facts.filter(f=>f.id==='Reminders'&&f.kind==='Required'&&smsReminderChannel.test(f.quote))
+  if(affected.length){
+   affected.forEach(f=>{f.kind='Unclear';f.conflict=true})
+   ask('Reminders','The request specifies and prohibits SMS reminders. Which channel is permitted?',11,'One channel is both requested and excluded.')
+  }
+ }
  const emailProhibited=present('Outbound email','Excluded')
  const conflictChannel=emailProhibited&&facts.some(f=>f.id==='Reminders'&&f.kind==='Required'&&/\b(?:via|by|over)\s+e-?mail\b/i.test(f.quote))
  const reminderOnlyEmailConflict=conflictChannel&&facts.filter(f=>f.id==='Outbound email'&&f.kind==='Required').every(f=>/\breminders?\s+(?:via|by|over)\s+e-?mail\b/i.test(f.quote))
@@ -569,11 +591,11 @@ function review(source,held=new Set()) {
  const scope=facts.filter(f=>f.kind==='Required'||f.kind==='Constraint').map(f=>f.quote).join(' ')
  if(!tasks.length&&!held.size&&!conflictChannel)missing('Deliverable','What should be delivered, and who will use it?',9,'The request has no clear builder task yet.')
  if(explicitReportDelivery&&!present('Report recipient','Constraint'))missing('Report recipient','Who should receive the recurring report?',8,'A repeating delivery needs a confirmed recipient.')
- if((!explicitReportDelivery||tasks.some(id=>id!=='Design')||facts.some(f=>f.id==='Design'&&f.kind==='Required'&&!/^reports?$/i.test(f.quote)))&&!facts.some(f=>['Timing','Launch date'].includes(f.id)&&f.kind!=='Excluded'))missing('Deadline','What is the target delivery date?',6,'The delivery date affects the work schedule.')
+ if((!explicitReportDelivery||tasks.some(id=>id!=='Report'))&&!facts.some(f=>['Timing','Launch date'].includes(f.id)&&f.kind!=='Excluded'))missing('Deadline','What is the target delivery date?',6,'The delivery date affects the work schedule.')
  else if(present('Timing','Unclear')&&!questions.has('Timing'))ask('Timing','What exact delivery date should we plan for?',8,'The timing needs a calendar date or clarification.')
  const pages=facts.find(f=>f.id==='Pages'&&f.kind==='Constraint')
  // Page count and visitor actions are independent decisions. Exclusions are not features.
- if(active('Website')&&tasks.every(t=>['Website','Design','Documentation'].includes(t))&&!present('Visitor goal','Constraint')){
+ if(active('Website')&&tasks.every(t=>['Website','Design','Report','Documentation'].includes(t))&&!present('Visitor goal','Constraint')){
   missing('Visitor actions','What should visitors be able to do on the site?',7,'The client has named a site without specifying a visitor task.')
  }
  const listedPages=facts.filter(f=>f.id==='Page details'&&f.kind==='Constraint').flatMap(f=>f.quote.match(pageName)||[])
@@ -614,9 +636,8 @@ function review(source,held=new Set()) {
  if(active('Blog')&&!confirmed(/\b(?:team|staff|admins?|editors?|we) (?:can |will )?publish\b/i))missing('Publishing','Who should be able to publish blog posts?',4,'Publishing permissions determine the editing workflow.')
  if(active('Data migration')&&!confirmed(/\bfrom .{1,50} to .+/i))missing('Migration','Which source and destination systems are involved, and what must be transferred?',7,'Migration depends on source and destination formats.')
  if(active('Data pipeline')&&!confirmed(/\bfrom .{1,50} (?:to|into) .+/i))missing('Pipeline','Which inputs, outputs and refresh schedule should the pipeline support?',7,'Data sources, destination and frequency shape the pipeline.')
- const requiredDesign=facts.filter(f=>f.id==='Design'&&f.kind==='Required')
- const hasReport=requiredDesign.some(f=>/^reports?$/i.test(f.quote))
- const otherDesign=requiredDesign.some(f=>!/^reports?$/i.test(f.quote))
+ const hasReport=active('Report')
+ const otherDesign=active('Design')
  // Scope each source independently. A dashboard's source is not evidence about a report.
  const competingSource=tasks.some(id=>['Dashboard','Data pipeline','Data migration'].includes(id))
  const reportSource=facts.some(f=>f.id==='Data source'&&f.kind==='Constraint'&&(

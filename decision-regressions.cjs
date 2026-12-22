@@ -137,3 +137,38 @@ test('positive mandatory wording remains required',()=>{
  const r=review('Build a website. Login must be enabled.')
  assert(r.tasks.includes('Login'))
 })
+
+test('SMS reminder conflict preserves exact prohibition evidence and withholds only the affected task',()=>{
+ for(const source of [
+  'Build a website. Never send SMS. Send reminders via SMS.',
+  'Build a website. Send reminders by SMS. Do not send SMS.',
+  'Build a website. Send text message reminders. Never send text messages.',
+  'Build a website. Send SMS reminders. Do not send SMS.'
+ ]){
+  const r=review(source)
+  assert(r.tasks.includes('Website'));assert(!r.tasks.includes('Reminders'),JSON.stringify(r))
+  assert(r.facts.some(f=>f.id==='Outbound SMS'&&f.kind==='Excluded'),JSON.stringify(r))
+  assert(r.facts.some(f=>f.id==='Reminders'&&f.kind==='Unclear'&&f.conflict),JSON.stringify(r))
+  assert(r.facts.every(f=>source.slice(f.at,f.at+f.quote.length)===f.quote))
+  assert(r.questions.some(q=>q.id==='Reminders'&&/SMS.*Which channel is permitted/i.test(q.q)))
+  const brief=require('./dist/drafts').make(r)
+  assert.match(brief[1],/Outbound SMS/);assert.doesNotMatch(brief[2],/^\[ \] Reminders/m)
+ }
+})
+test('SMS prohibition does not prohibit collecting phone numbers or an independent email reminder',()=>{
+ const r=review('Build a website. Collect phone numbers. Send reminders by SMS. Never send SMS. Send reminders by email.')
+ assert(r.facts.some(f=>f.id==='Contact fields'&&f.kind==='Required'&&f.field==='phone number'))
+ assert(r.facts.some(f=>f.id==='Reminders'&&f.kind==='Required'&&f.quote==='Send reminders by email'))
+ assert(r.facts.some(f=>f.id==='Reminders'&&f.kind==='Unclear'&&f.quote==='Send reminders by SMS'))
+ const checklist=require('./dist/drafts').make(r)[2]
+ assert.match(checklist,/Send reminders by email/);assert.doesNotMatch(checklist,/^\[ \].*Send reminders by SMS/m)
+})
+test('SMS-only alternatives remain unresolved and scoped prohibitions are not inferred globally',()=>{
+ const alternative=review('Build a website. Send reminders by SMS or email. Never send SMS.')
+ assert(!alternative.tasks.includes('Reminders'))
+ assert(alternative.facts.some(f=>f.id==='Outbound SMS'&&f.kind==='Excluded'))
+ const scoped=review('Build a website. Send reminders by SMS. Never send SMS to visitors.')
+ assert(!scoped.facts.some(f=>f.id==='Outbound SMS'&&f.kind==='Excluded'))
+ const positive=review('Build a website. Send reminders by SMS.')
+ assert(positive.tasks.includes('Reminders'))
+})
