@@ -47,3 +47,33 @@ test('dependency safety benchmark: 120 controlled scenarios',()=>{
  }
  assert.equal(checked,120)
 })
+
+for(const [source,websiteActive,hasDependency] of [
+ [
+  "Build a website. Build a dashboard. Website depends on dashboard.",
+  true,
+  true
+ ],
+ [
+  "Build a website. The website depends on a dashboard.",
+  true,
+  true
+ ],
+ [
+  "Build a website. Build a dashboard. Website depends on dashboard. Do not build the dashboard.",
+  false,
+  true
+ ],
+ [
+  "Build a website. Build a dashboard. Website does not depend on dashboard.",
+  true,
+  false
+ ]
+]){
+ test('exact task dependency evidence: '+source,()=>{
+  const result=review(source)
+  assert.equal(result.tasks.includes('Website'),websiteActive)
+  assert.equal(result.facts.some(f=>f.id==='Task dependency'&&f.kind==='Constraint'&&source.slice(f.at,f.at+f.quote.length)===f.quote),hasDependency)
+  assert.ok(!result.questions.some(q=>q.q.includes('Could you clarify “Website depends on dashboard”')))
+ })
+}
