@@ -241,6 +241,9 @@ with sync_playwright() as w:
   expect(p.get_by_role('radio',name='Checklist',exact=True)).to_be_visible()
   p.emulate_media(reduced_motion='reduce',forced_colors='active')
   p.locator('#copy').focus()
+  p.keyboard.press('Tab')
+  p.keyboard.press('Shift+Tab')
+  expect(p.locator('#copy')).to_be_focused()
   assert p.locator('#copy').evaluate("(el)=>parseFloat(getComputedStyle(el).outlineWidth)>=2")
   assert p.evaluate('document.documentElement.scrollWidth')==width
   assert not errors,errors
