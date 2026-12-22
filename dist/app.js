@@ -259,6 +259,16 @@ function renderFirstAction(root){
     const a=before.get(label)||'NOT DETECTED',b=after.get(label)||'NOT DETECTED'
     if(a!==b){el('p',label+': '+a+' → '+b,delta);changes++}
    }
+   const graph=next.graph
+   if(graph){
+    if(graph.cycleNodes.length)el('p','Circular dependencies: '+graph.cycleNodes.join(', '),delta)
+    if(graph.blockedTasks.length)el('p','Blocked downstream tasks: '+graph.blockedTasks.join(', '),delta)
+    if(graph.edges.length){
+     el('b','Explicit prerequisite relationships',delta)
+     const links=el('ul','',delta)
+     for(const edge of graph.edges)el('li',edge.task+' requires '+edge.requires,links)
+    }
+   }
    const oldDeps=new Set((report.dependencies||[]).map(d=>d.task+' → '+d.prerequisite))
    const newDeps=new Set((next.dependencies||[]).map(d=>d.task+' → '+d.prerequisite))
    for(const d of newDeps)if(!oldDeps.has(d))el('p','New blocked dependency: '+d,delta)
