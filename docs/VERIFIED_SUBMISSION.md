@@ -97,3 +97,19 @@ Release source: `8e25c9debde7a06aa59298691957ba1c6753c95b`. Vercel deployment: `
 Fresh HTTPS downloads of all six application assets and the submission PDF matched the release source byte-for-byte. Chromium tests against the public URL at widths 320, 360 and 1280 verified readiness rendering, hypothetical payment scope comparison, unchanged original source, email/password redaction and independent SHA-256 recomputation. No page errors were observed in those scenarios. Permanent regression tests are in `audit-browser.py`.
 
 Limitations: redaction is pattern-based; hashes require an independently trusted reference and do not authenticate authorship. Simulation compares detected states, not cost estimates. Independent penetration testing, manual screen-reader testing and fresh automated accessibility checks remain outstanding. The separate Sites deployment was not updated in this release.
+
+
+## Production release recovery — 22 December 2026
+
+Primary URL: https://briefready-team-lion.vercel.app/
+Verified application snapshot: d84508fe161b6500a48c7e9b76b9c9f22325de85.
+Known-good Vercel deployment: dpl_G3AjRtbtvvYqxMPNsBPHaSH7o9Gi.
+All six application assets and submission PDF matched the snapshot byte-for-byte; 1,297 regression tests passed. Live graph diagnostics and secure export passed at 320, 360 and 1280px. Automated accessibility scans found zero violations with one incomplete check per viewport.
+
+Recovery procedure (documented, not exercised against production):
+1. Confirm the full primary URL fails from independent clients; inspect the current deployment and CI results.
+2. In the existing Vercel project, select the known-good deployment above and use Instant Rollback if available. Do not create a replacement project or change the submission URL.
+3. Verify HTTP 200, compare all seven published assets with the pinned GitHub snapshot, verify security headers and replay the browser smoke workflow.
+4. Record the incident and restored deployment ID. Review automatic domain assignment before resuming releases.
+
+The Sites backup is not equivalent: app.css, app.js and review.js differed at the last comparison. Do not advertise it as the latest release until verified. Monitoring workflow aa572ed10ce50f96813f4720ba07a905872cbe03 passed on push; scheduled execution remains unverified. Documentation-only commits do not require a new application deployment when all published bytes remain identical.
