@@ -236,3 +236,20 @@ test('explicit disjoint scopes avoid false conflicts while same and unknown scop
  for(const x of f)assert.equal(input.slice(x.at,x.at+x.quote.length),x.quote)
  }
 })
+
+test('shared interval algebra reconciles budgets and preserves currency uncertainty',()=>{
+ for(const [input,conflict] of [
+ ['Budget at least USD 350. Budget at most USD 500.',false],
+ ['Budget at least USD 600. Budget at most USD 500.',true],
+ ['Budget exactly EUR 400. Budget at most EUR 500.',false],
+ ['Budget exactly GBP 600. Budget at most GBP 500.',true],
+ ['Budget at least USD 500. Budget at most USD 500.',false]
+ ]){
+ const r=review(input),f=r.facts.filter(x=>x.id==='Budget')
+ assert.equal(f.length,2,input)
+ assert.equal(f.some(x=>x.conflict),conflict,input)
+ }
+ const r=review('Budget $500. Budget INR 500.')
+ assert(!r.facts.some(x=>x.conflict))
+ assert(r.questions.some(q=>q.id==='Budget'&&/currency is authoritative/.test(q.q)))
+})
