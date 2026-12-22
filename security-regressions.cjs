@@ -217,3 +217,22 @@ test('adversarial quantitative and security constraints preserve source evidence
  const b=review('Budget at most $500. Budget at most $300.')
  assert(b.facts.every(f=>f.kind==='Constraint'&&!f.conflict))
 })
+
+test('explicit disjoint scopes avoid false conflicts while same and unknown scopes remain protected',()=>{
+ for(const [input,id,conflict] of [
+ ['Use React for frontend. Do not use React for backend.','Technology',false],
+ ['Use React for frontend. Do not use React for frontend.','Technology',true],
+ ['Use React for frontend. Do not use React.','Technology',true],
+ ['Allow admins to export PDF. Do not allow guests to export PDF.','Export',false],
+ ['Allow admins to export PDF. Do not allow admins to export PDF.','Export',true],
+ ['Do not send email to customers. Send email to admins.','Outbound email',false],
+ ['Do not send email to admins. Send email to admins.','Outbound email',true],
+ ['No login is required for public pages. Login is required for admin pages.','Login',false],
+ ['No login is required for admin pages. Login is required for admin pages.','Login',true]
+ ]){
+ const r=review(input),f=r.facts.filter(x=>x.id===id)
+ assert.equal(f.length,2,input)
+ assert.equal(f.some(x=>x.conflict),conflict,input)
+ for(const x of f)assert.equal(input.slice(x.at,x.at+x.quote.length),x.quote)
+ }
+})
