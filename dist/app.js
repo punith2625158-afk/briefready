@@ -448,6 +448,33 @@ window.onbeforeprint=()=>$('printout').textContent=report?full():raw.value
 window.onafterprint=()=>$('printout').textContent=''
 window.addEventListener('pageshow',count)
 
- // Remove legacy recovery data; requests are no longer persisted.
-try{localStorage.removeItem('briefready.recovery.v1')}catch{}
+ // Preserve old, explicitly saved work without enabling new in-browser persistence.
+const legacyKey='briefready.recovery.v1'
+function legacyCopy(){
+ try{return localStorage.getItem(legacyKey)}catch{return null}
+}
+if(legacyCopy()!==null){
+ const legacy=el('details','',$('clear').parentElement)
+ el('summary','Previously saved on this browser',legacy)
+ const actions=el('div','',legacy,'actions')
+ const download=el('button','Download saved copy',actions,'plain')
+ const discard=el('button','Delete saved copy',actions,'plain')
+ download.type=discard.type='button'
+ download.onclick=()=>{
+  const data=legacyCopy()
+  if(data===null){legacy.remove();return note('The previously saved copy is no longer available.')}
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([data],{type:'application/json;charset=utf-8'}))
+  a.download='BriefReady-saved-copy.json'
+  document.body.append(a);a.click();a.remove()
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+  note('Saved copy downloaded. The browser copy has not been deleted.')
+ }
+ discard.onclick=()=>{
+  if(!confirm('Delete the previously saved copy from this browser?'))return
+  try{localStorage.removeItem(legacyKey)}catch{return note('Could not delete the saved copy.')}
+  legacy.remove()
+  note('Saved copy deleted.')
+ }
+}
 count()
