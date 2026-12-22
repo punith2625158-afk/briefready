@@ -75,6 +75,21 @@ with sync_playwright() as w:
   if width==1280:
    p.get_by_role('radio',name='Findings',exact=True).click()
    p.screenshot(path='briefready-judge.png',full_page=True)
+  # Long reviews retain section navigation on tall phones, but not desktop.
+  p.reload()
+  p.locator('#raw').fill('Build a modern website. Add a contact form, a blog, checkout, login, a dashboard, chat and CSV export. No maps. Make it quick. Deliver by May 6.')
+  p.locator('#run').click()
+  tabs=p.locator('#tabs')
+  position=tabs.evaluate("el=>getComputedStyle(el).position")
+  if width==360:
+   assert position=='sticky', position
+   p.evaluate("window.scrollTo(0, document.querySelector('#tabs').getBoundingClientRect().top + window.scrollY + 180)")
+   assert tabs.bounding_box()['y']>=0 and tabs.bounding_box()['y']<2,tabs.bounding_box()
+   p.get_by_role('radio',name='Questions',exact=True).click()
+   expect(p.locator('#out')).to_have_attribute('aria-label','Edit Questions')
+  else:
+   assert position=='static',position
+  assert p.evaluate('document.documentElement.scrollWidth')==width
   p.reload()
   p.locator('#raw').fill('Build an appointment page. Send reminders via email. Do not send email.')
   p.locator('#run').click()
