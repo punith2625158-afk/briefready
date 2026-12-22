@@ -1,6 +1,8 @@
 'use strict'
 const $ = id => document.getElementById(id)
 const raw=$('raw'), out=$('out')
+const requestDescription=raw.getAttribute('aria-describedby')
+let evidenceTrigger=null
 const examples=[
  '',
  'Build a modern website with three pages and a contact form. We will provide the logo. No payments. Maybe add a blog if budget allows. Need it ASAP.',
@@ -48,10 +50,11 @@ function count(){
 function resetView(value){
  if((edited()||held.size)&&!confirm('Replace this review? Any edits and items on hold will be cleared.'))return false
  source='';report=null;held.clear();filter='All'
+ evidenceTrigger=null;raw.setAttribute('aria-describedby',requestDescription)
  $('manual-text').value=''
  if($('manual-copy').open)$('manual-copy').close()
  selected=0;drafts=[];originals=[];raw.readOnly=false;raw.value=value;out.value=''
- for(const id of ['facts','tabs','printout','evidence','evidence-label'])$(id).replaceChildren()
+ for(const id of ['facts','tabs','printout','evidence','evidence-label','evidence-location','evidence-quote'])$(id).replaceChildren()
  $('reasons').querySelector('ol').replaceChildren()
  $('source-info').hidden=$('result').hidden=$('exports').hidden=$('all').hidden=true
  $('empty').hidden=$('reminder').hidden=false
@@ -74,7 +77,13 @@ function focusPanel(){
 function selectFact(f,b){
  $('facts').querySelectorAll('.chosen').forEach(x=>x.classList.remove('chosen'))
  b.classList.add('chosen')
+ evidenceTrigger=b
  $('source-info').hidden=false
+ const line=source.slice(0,f.at).split(/\r\n|\r|\n/).length
+ const endLine=line+f.quote.split(/\r\n|\r|\n/).length-1
+ $('evidence-location').textContent=line===endLine?'Line '+line:'Lines '+line+'–'+endLine
+ $('evidence-quote').textContent=f.quote
+ raw.setAttribute('aria-describedby',requestDescription+' evidence-label evidence-location evidence-quote evidence evidence-keyboard')
  $('evidence-label').textContent=Drafts.label(f)+' · '+(f.held?'On hold':f.kind)
  const text=f.held?'Held for confirmation. This item is outside the task list.':
   f.conflict?'The wording conflicts. This item needs a client decision.':
@@ -302,6 +311,7 @@ function generate(){
   return
  }
  source=raw.value;report=next
+ evidenceTrigger=null;raw.setAttribute('aria-describedby',requestDescription)
  originals=nextOriginals;drafts=originals.slice()
  raw.readOnly=true
  $('run').replaceChildren(icon('edit'),document.createTextNode('Edit request'))
@@ -357,9 +367,17 @@ $('help-btn').onclick=()=>$('how').showModal()
 $('close-help').onclick=()=>$('how').close()
 $('manual-close').onclick=()=>$('manual-copy').close()
 $('manual-copy').onclose=()=>$('manual-text').value=''
-$('back-result').onclick=()=>{focusPanel();$('facts').querySelector('.chosen')?.focus()}
+function returnToEvidence(){
+ if(evidenceTrigger?.isConnected&&selected===0)evidenceTrigger.focus()
+ else focusPanel()
+}
+$('back-result').onclick=returnToEvidence
+$('back-result').onkeydown=e=>{
+ if(e.key==='Escape'){e.preventDefault();returnToEvidence()}
+}
 raw.oninput=count
 raw.onkeydown=e=>{
+ if(e.key==='Escape'&&evidenceTrigger&&!$('source-info').hidden){e.preventDefault();returnToEvidence();return}
  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!raw.readOnly){e.preventDefault();generate()}
 }
 $('examples').onchange=e=>{const i=e.target.selectedIndex;e.target.selectedIndex=0;example(i,false)}
