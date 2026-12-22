@@ -4,6 +4,17 @@
 
 **BriefReady keeps a vague client message from becoming an overpromised project.** It shows which work is confirmed, which work is ruled out or on hold, and which questions still need answers. Findings link to the original words. You can edit and copy the handoff without changing that evidence.
 
+## 60-second evaluation
+
+| Time | Action | What to verify |
+|---|---|---|
+| 0–10 s | Open the live app and paste the request below. | No account or setup required. |
+| 10–25 s | Review the checklist and requirement states. | Checkout is blocked; login is excluded. |
+| 25–40 s | Select the approval finding. | The exact source clause is highlighted. |
+| 40–60 s | Open Questions and copy the handoff. | Missing decisions remain visible; original evidence is retained. |
+
+**Success criterion:** The app must not silently convert blocked or excluded scope into executable work. This is a reproducible demonstration, not a claim of universal accuracy.
+
 ## Judge replay: one request, three decisions
 
 Open the live app, paste this request and select **Review request**:
