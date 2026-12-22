@@ -477,6 +477,15 @@ function review(source,held=new Set()) {
   }
  }
  // Compare explicit concurrent capacity bounds without treating minima as exact values.
+ const capacityTargets=facts.filter(f=>f.id==='Capacity'&&f.kind==='Constraint')
+ const implicitCapacity=capacityTargets.filter(f=>!/\b(?:at least|at most|exactly)\b/i.test(f.quote))
+ if(capacityTargets.length>1&&implicitCapacity.length){
+  const amounts=new Set(capacityTargets.map(f=>Number(f.quote.match(/(\d[\d,]*)\s+concurrent users?/i)?.[1].replace(/,/g,''))))
+  if(amounts.size>1){
+   implicitCapacity.forEach(f=>{f.kind='Unclear'})
+   ask('Capacity','Is the unqualified concurrent-user target a minimum, maximum or exact value?',10,'Different capacity targets need explicit scope before reconciliation.')
+  }
+ }
  const capacityBounds=facts.filter(f=>f.id==='Capacity'&&f.kind==='Constraint').map(f=>{
   const m=f.quote.match(/\b(at least|at most|exactly)\s+(\d[\d,]*)\s+concurrent users?\b/i)
   return m?{f,op:m[1].toLowerCase(),n:Number(m[2].replace(/,/g,''))}:null
