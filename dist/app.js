@@ -55,6 +55,7 @@ function count(){
  syncLeaveGuard()
 }
 function resetView(value){
+ if(value===''&&raw.value.trim()&&!edited()&&!held.size&&!confirm('Clear the current request?'))return false
  if((edited()||held.size)&&!confirm('Replace this review? Any edits and items on hold will be cleared.'))return false
  source='';report=null;held.clear();filter='All'
  evidenceTrigger=null;raw.setAttribute('aria-describedby',requestDescription)
@@ -291,6 +292,13 @@ function hint(){
  }
 }
 function render(i){
+ if(i!==0){
+  evidenceTrigger=null
+  $('source-info').hidden=true
+  raw.setAttribute('aria-describedby',requestDescription)
+  raw.setSelectionRange(0,0)
+  $('facts').querySelectorAll('.chosen').forEach(x=>x.classList.remove('chosen'))
+ }
  selected=i
  for(const [k,b] of [...$('tabs').children].entries()){
   b.setAttribute('aria-checked',k===i)
@@ -380,6 +388,7 @@ $('close-help').onclick=()=>$('how').close()
 $('manual-close').onclick=()=>$('manual-copy').close()
 $('manual-copy').onclose=()=>$('manual-text').value=''
 function returnToEvidence(){
+ $('facts').querySelectorAll('.chosen').forEach(x=>x.classList.remove('chosen'))
  if(evidenceTrigger?.isConnected&&selected===0)evidenceTrigger.focus()
  else focusPanel()
  $('source-info').hidden=true
