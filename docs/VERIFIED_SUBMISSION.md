@@ -27,4 +27,4 @@ Paste **“Add booking. Add notifications. Notifications depend on booking. No b
 8. Edit the generated content without changing the original evidence.
 9. Copy the edited result.
 
-The analyzer uses deterministic English rules in the browser, with no runtime LLM. It can miss paraphrased or implicit requirements; verify findings before committing to work. Recovery is opt-in and local to the browser, not an account or server backup. This sheet is not a judging score or submission receipt.
+The analyzer uses deterministic English rules in the browser, with no runtime LLM. It can miss paraphrased or implicit requirements; verify findings before committing to work. Current source removes local recovery; copy or export work before leaving. This sheet is not a judging score or submission receipt.
