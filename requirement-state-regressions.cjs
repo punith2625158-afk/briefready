@@ -58,3 +58,17 @@ test('inline approval prerequisite is BLOCKED in the browser projection',()=>{
  assert.equal(row.state,'BLOCKED')
  assert.ok(row.blockers.some(b=>b.type==='APPROVAL'))
 })
+
+test('transition rejects malformed evidence spans',()=>{
+ const req={state:'CONFIRMED',evidence:[],blockers:[],history:[]}
+ for(const e of [
+  {quote:'Approved',sourceStart:0,sourceEnd:7},
+  {quote:'Approved',sourceStart:-1,sourceEnd:7},
+  {quote:'Approved',sourceStart:0},
+  {quote:123,sourceStart:0,sourceEnd:3},
+  {quote:' ',sourceStart:0,sourceEnd:1},
+  {quote:'Approved',sourceStart:0.5,sourceEnd:8.5}
+ ])assert.throws(()=>Lifecycle.transition(req,'READY',{evidence:[e],reason:'Approval',confirmedByHuman:true}),/Invalid transition evidence/)
+ const e={quote:'Approved',sourceStart:10,sourceEnd:18}
+ assert.equal(Lifecycle.transition(req,'READY',{evidence:[e],reason:'Approval',confirmedByHuman:true}).state,'READY')
+})
