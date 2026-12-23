@@ -404,3 +404,33 @@ with sync_playwright() as w:
   assert not errors,errors
   con.close()
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')
+
+ # Dedicated mobile contexts: touch, mobile viewport and device user agent.
+ for engine,device in [(b,'Pixel 7'),(b,'iPhone 13')]:
+  con=engine.new_context(**w.devices[device])
+  p=con.new_page()
+  errors=[]
+  p.on('pageerror',lambda e:errors.append(str(e)))
+  p.goto(url)
+  assert p.evaluate('navigator.maxTouchPoints')>0
+  source='Build a website. Add a contact form. Do not accept payments.'
+  p.locator('#raw').tap()
+  p.locator('#raw').fill(source)
+  p.locator('#run').tap()
+  expect(p.locator('#facts')).to_contain_text('Payments')
+  p.get_by_role('radio',name='Checklist',exact=True).tap()
+  assert '[ ] Support payments' not in p.locator('#out').input_value()
+  assert p.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+  original=p.viewport_size
+  p.set_viewport_size({'width':original['height'],'height':original['width']})
+  expect(p.locator('#raw')).to_have_value(source)
+  assert p.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+  p.set_viewport_size(original)
+  p.evaluate("Object.defineProperty(navigator.clipboard,'writeText',{value:async()=>{throw Error('Denied in test')}});document.execCommand=()=>false")
+  p.locator('#all').tap()
+  expect(p.locator('#manual-copy')).to_be_visible()
+  assert p.locator('#manual-text').input_value()
+  p.locator('#manual-close').tap()
+  assert not errors,errors
+  con.close()
+ print('PASS: mobile Chromium touch profiles, rotation resize and denied clipboard fallback.')
