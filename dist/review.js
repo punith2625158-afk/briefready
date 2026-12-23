@@ -47,6 +47,10 @@ const pageCount = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|zer
 const terms = [
  ['Website',/\b(?:web\s?site|site|landing page|home ?page|web portal|webpage|web shop|portfolio site)s?\b/i],
  ['App',/\b(?:mobile app|web app|app|application|platform|software|portal|tool|system|bot|chatbot|(?:REST )?API|plugin)s?\b/i],
+ ['Audit log',/\b(?:audit logs?|audit trails?|activity logs?)\b/i],
+ ['Inventory tracking',/\b(?:inventory tracking|stock tracking|stock level monitoring)\b/i],
+ ['Barcode scanning',/\b(?:barcode scanning|scan barcodes?|QR code scanning)\b/i],
+ ['Data retention',/\b(?:data retention policy|retention period|data deletion policy)\b/i],
  ['Data migration',/\b(?:database migration|data migration|migration utility)\b/i],
  ['Data pipeline',/\b(?:data pipeline|ETL pipeline|data ingestion pipeline)\b/i],
  ['Dashboard',/\b(?:(?:sales|revenue|admin|analytics|inventory) )?dashboards?\b/i],
