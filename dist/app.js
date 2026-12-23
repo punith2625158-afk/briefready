@@ -236,6 +236,21 @@ function renderFirstAction(root){
    for(const evidence of trace.evidence)el('p',evidence.quote,reasoning,'tip')
   }
  }
+ if(report.graph?.impact?.length){
+  const impact=el('details','',strip,'dependency-graph')
+  el('summary','Requirement change impact',impact)
+  el('p','Explore which tasks may need review if a prerequisite changes. Paths use explicit client wording only; they do not imply automatic scope changes.',impact,'tip')
+  for(const entry of report.graph.impact){
+   const group=el('details','',impact)
+   el('summary',entry.prerequisite+' — '+entry.affected.length+' affected '+(entry.affected.length===1?'task':'tasks'),group)
+   const list=el('ul','',group)
+   for(const item of entry.affected){
+    const row=el('li','',list)
+    el('strong',item.path.join(' → '),row)
+    for(const evidence of item.evidence)el('p',evidence.quote,row,'tip')
+   }
+  }
+ }
  const readiness=el('section','',strip,'judge-proof')
  readiness.setAttribute('aria-label','Implementation readiness')
  el('b','Implementation readiness',readiness)
