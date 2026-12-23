@@ -188,6 +188,12 @@ function scopedExportRole(words,kind){
  return ''
 }
 // Explicit scopes only; unknown or overlapping scopes remain subject to review.
+// Preserve exact affirmative role grants separately from allow/deny reconciliation.
+function explicitExportAllow(words){
+ const m=/^(only\s+)?(administrators?|admins?|managers?|viewers?)\s+(?:can|may|must be allowed to)\s+export\s+(CSV|PDF|Excel|XLSX)$/i.exec(words)
+ if(!m)return null
+ return {only:!!m[1],role:m[2].toLowerCase().replace(/s$/,'').replace(/^administrator$/,'admin'),format:m[3].toLowerCase().replace(/^xlsx$/,'excel')}
+}
 function explicitScope(id,words){
  let m
  if(id==='Technology')m=/\bfor (?:the )?(front[ -]?end|back[ -]?end)$/i.exec(words)
@@ -256,6 +262,19 @@ function review(source,held=new Set()) {
   if(/^(?:hello|hi(?: there)?|thank you|thanks|regards|(?:client |project |scope |meeting |review |draft from )?(?:note|notes|intake|brief|request|message|email):)$/i.test(s))continue
   // Blank links with spaces of the same length, including UTF-16 surrogate pairs.
   const words=s.replace(urls,t=>' '.repeat(t.length))
+  // Bounded explicit storage scopes: a verb about personal data is not a shop.
+  const scopedNameStorage=/^(?:please\s+)?(?:(do not|don't|don’t|never|must not)\s+)?store\s+(?:the\s+)?(student|teacher)\s+names$/i.exec(words)
+  if(scopedNameStorage){
+   add('Data storage',scopedNameStorage[1]?'Excluded':'Required',s,at,scopedNameStorage[2].toLowerCase()+' names');continue
+  }
+  const storageBan=/^(?:please\s+)?(?:do not|don't|don’t|never|must not)\s+store\s+(?:any\s+)?(data|names|personal data|personal information)$/i.exec(words)
+  if(storageBan||/^(?:no|without)\s+data storage$/i.test(words)){
+   add('Data storage','Excluded',s,at);continue
+  }
+  // An explicit external API restriction is not an exclusion of the app itself.
+  if(/^(?:please\s+)?(?:(?:use\s+)?no|(?:do not|don't|don’t|never)\s+use)\s+(?:external|third-party)\s+APIs?$/i.test(words)){
+   add('External APIs','Excluded',s,at);continue
+  }
   if(/^(?:our |the )?(?:customers?|users?|visitors?)\s+(?:ask(?:s|ed)?|have asked)\s+for\b/i.test(words)){
    add('Reported feedback','Unclear',s,at)
    continue
@@ -532,7 +551,7 @@ function review(source,held=new Set()) {
     if(!owner && kind==='Required' && /^(?:contact|reach|send (?:it|the files)|email) (?:us|me|at)\b/i.test(words))continue
     if(id==='Login'&&kind==='Required'&&/^(?:only |the )?(?:staff|admins?|members?|employees?|clients?|customers?|managers?|teachers?|students?)\b/i.test(words))continue
     // Keep exact role-qualified Export clauses intact for later comparison.
-    const exportRole = (id==='Export' ? scopedExportRole(words,kind) : '')||explicitScope(id,words)
+    const exportRole = (id==='Export' ? scopedExportRole(words,kind)||(kind==='Required'&&explicitExportAllow(words)?.role) : '')||explicitScope(id,words)
     const exact=kind==='Required'||(kind==='Constraint'&&['Technology','Layout','Pages'].includes(id))
     const fullFeature=['File upload','Password reset','Cancellation','Wishlist','Report'].includes(id)
     add(id,kind,exact&&!fullFeature&&!exportRole?hit[0]:s,exact&&!fullFeature&&!exportRole?at+hit.index:at)
@@ -553,6 +572,23 @@ function review(source,held=new Set()) {
  const active=id=>facts.some(f=>f.id===id&&f.kind==='Required')
  const present=(id,kind)=>facts.some(f=>f.id===id&&f.kind===kind)
  const confirmed=re=>decisions.some(c=>c.eligible&&re.test(c.words))
+ // A global prohibition covers explicitly named storage fields, even if a different field is requested.
+ if(facts.some(f=>f.id==='Data storage'&&f.kind==='Excluded'&&!f.field)){
+  for(const f of facts.filter(f=>f.id==='Data storage'&&f.kind==='Required'&&f.field)){
+   f.kind='Unclear';f.conflict=true
+   ask(findingKey(f),'The request prohibits storing data or names. Is storage of '+f.field+' permitted?',11,'A global storage restriction covers this named field.')
+  }
+ }
+ // Hold explicit named integration commands, not independent payment tasks.
+ if(present('External APIs','Excluded')&&!present('Payments','Excluded')){
+  let affected=false
+  for(const c of decisions.filter(c=>c.eligible&&/^(?:please\s+)?integrate\s+(?:Stripe|PayPal|Razorpay)$/i.test(c.words))){
+   for(const f of facts.filter(f=>f.id==='Payments'&&f.kind==='Required'&&f.at>=c.at&&f.at+f.quote.length<=c.at+c.s.length)){
+    f.kind='Unclear';f.at=c.at;f.quote=c.s;affected=true
+   }
+  }
+  if(affected)ask('Payments','How should the named payment integration work without external APIs, or is an exception permitted?',11,'The provider is requested but the integration method must respect the explicit external API exclusion.')
+ }
  // Match only direct recurring deliveries with the same explicit object and payload.
  const deliveryKey=q=>{
   const m=reportDelivery.exec(q)
@@ -746,8 +782,18 @@ function review(source,held=new Set()) {
     id==='Pages'&&new Set(group.map(numberOfPages).filter(Number.isFinite)).size>1){
    group.forEach(f=>{f.kind='Unclear';f.conflict=true})
    if(id==='Outbound email'&&reminderOnlyEmailConflict)continue
-   ask(key,'The request conflicts on '+(field||id.toLowerCase())+'. '+(field?'Which fields should be collected?':'Which version applies?'),10,'The original wording supports incompatible interpretations.')
+   ask(key,'The request conflicts on '+(field||id.toLowerCase())+'. '+(id==='Data storage'?'Should these names be stored?':field?'Which fields should be collected?':'Which version applies?'),10,'The original wording supports incompatible interpretations.')
   }
+ }
+ // Exclusive grants can overlap in membership; ask rather than invent a role hierarchy.
+ const exportGrants=facts.filter(f=>f.id==='Export'&&f.kind==='Required').map(f=>({f,grant:explicitExportAllow(f.quote)})).filter(x=>x.grant)
+ const related=new Set()
+ for(const a of exportGrants.filter(x=>x.grant.only))for(const b of exportGrants){
+  if(a.grant.role!==b.grant.role&&a.grant.format===b.grant.format){related.add(a.f);related.add(b.f)}
+ }
+ if(related.size){
+  for(const f of related)f.kind='Unclear'
+  ask('Export','A format is restricted to one role but another role is also allowed. Is that role included in the restricted role, an exception, or excluded?',11,'Role membership is unspecified; the overlapping export permissions require confirmation.')
  }
  // Evidence-backed cross-clause dependency graph. A separately requested task
  // cannot remain confirmed when another clause explicitly gates that same task.
