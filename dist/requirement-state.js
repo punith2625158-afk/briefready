@@ -53,7 +53,7 @@ function transition(req,to,{evidence,reason,confirmedByHuman=false,resolvedBlock
  if(to===STATES.READY&&(req.blockers||[]).length)throw new Error('READY requires resolution of all blockers')
  if(to===STATES.READY&&confirmedByHuman!==true)throw new Error('READY requires explicit human confirmation')
  const seen=new Set((req.evidence||[]).map(evidenceKey)),added=[]
- for(const e of evidence){if(!e||!Number.isInteger(e.sourceStart)||e.sourceStart<0||!clean(e.quote))throw new Error('Invalid transition evidence');if(!seen.has(evidenceKey(e))){seen.add(evidenceKey(e));added.push(Object.freeze({...e}))}}
+ for(const e of evidence){if(!e||typeof e.quote!=='string'||!e.quote.trim()||!Number.isSafeInteger(e.sourceStart)||!Number.isSafeInteger(e.sourceEnd)||e.sourceStart<0||e.sourceEnd-e.sourceStart!==e.quote.length)throw new Error('Invalid transition evidence');if(!seen.has(evidenceKey(e))){seen.add(evidenceKey(e));added.push(Object.freeze({...e}))}}
  if(typeof resolvedBlockers!=='boolean')throw new Error('Blocker resolution flag must be boolean')
  if(resolvedBlockers&&(req.state!==STATES.BLOCKED||to!==STATES.PROPOSED||confirmedByHuman!==true||!added.length))throw new Error('Blocker resolution requires human confirmation and new evidence')
  const event=Object.freeze({from:req.state,to,evidence:Object.freeze(added),reason:clean(reason),confirmedByHuman:confirmedByHuman===true,resolvedBlockers:resolvedBlockers===true,previousBlockers:Object.freeze(resolvedBlockers?[...(req.blockers||[])]:[])})
