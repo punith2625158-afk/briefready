@@ -94,3 +94,14 @@ console.log('Circular and acyclic dependency checks passed')
  for(const entry of cycle.graph.impact)for(const item of entry.affected)assert.notEqual(entry.prerequisite,item.task)
  console.log('Explicit downstream impact regression checks passed')
  }
+
+ // Impact-aware ordering must preserve severity and expose only explicit reachability.
+ {
+ const result=review('Add payments. Add booking. Add notifications. No payments. Booking depends on payments. Notifications depends on booking.')
+ for(const q of result.questions)assert.equal(q.downstreamImpact,result.graph.impact.find(x=>x.prerequisite===q.id)?.affected.length||0)
+ for(let i=1;i<result.questions.length;i++){
+  const a=result.questions[i-1],b=result.questions[i]
+  assert(a.w>b.w||a.w===b.w&&a.downstreamImpact>=b.downstreamImpact)
+ }
+ console.log('Impact-aware clarification ordering passed')
+ }
