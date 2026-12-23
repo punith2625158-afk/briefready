@@ -37,7 +37,7 @@ function launchDateKey(clause){
 const requiredContentDelivery=/^(?:(?:the|our|your)\s+)?(?:we|i|(?:[a-z][a-z'-]{0,30}\s+){0,4}(?:team|client|owner|customer|editor|manager))\s+(?:will|shall|must)\s+(?:provide|deliver|supply|send|share)\s+(?:(?:the|all)\s+)?required\s+(?:(?:website|site|page|launch)\s+)?(?:copy|content|text)\s+on\s+(.+)$/i
 const namedLaunchApproval=/^(?:(?:the|our|your)\s+)?(?:[a-z][a-z'-]{0,30}\s+){0,5}(?:lead|owner|manager|director|coordinator|supervisor|reviewer|approver|client|committee|team)\s+needs? to\s+approve\s+[^!?;]+?\s+before\s+(?:the\s+)?(?:launch|release|publication|go-live|(?:it|they|invoices?)\s+(?:is|are)\s+(?:sent|issued|published))$/i
 const reportMention=/\b(?:pdf|excel|sales|weekly|monthly|daily|scheduled|automated)\s+(?:[a-z]+\s+){0,3}reports?\b/i
-const reportDelivery=/^(?:please\s+)?(?:(do not|don't|don’t|never)\s+)?(?:send|email|deliver)\s+(it|(?:the\s+)?(?:(?:pdf|sales|weekly|monthly|daily)\s+){0,3}report)\b\s+(.+)$/i
+const reportDelivery=/^(?:please\s+)?(?:(do not|don't|don’t|never)\s+)?(?:send|email|deliver)\s+(it|(?:(?:the|a|an)\s+)?(?:(?:pdf|sales|weekly|monthly|daily|email)\s+){0,3}report)\b\s+(.+)$/i
 const reportCadence=/\b(?:every\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekday|day|week|month)|daily|weekly|monthly)(?:\s+at\s+(?:[01]?\d|2[0-3])(?::[0-5]\d)?(?:\s*[ap]m)?)?$/i
 const reportClock=/\bat\s+(?:[01]?\d|2[0-3])(?::[0-5]\d)?(?:\s*[ap]m)?\s*$/i
 const reportUploadExclusion=/^(?:do not|don't|don’t|never)\s+upload\s+(?:it|the (?:pdf )?report)\s+(?:to|onto|in)\s+(?:(?:the|our|your)\s+)?(?:client\s+)?portal$/i
@@ -415,6 +415,7 @@ function review(source,held=new Set()) {
    }
    const kind=delivery[1]?'Excluded':'Constraint'
    if((cadence&&(!recipientText||recipient))||(!cadence&&recipient)){
+    if(!delivery[1]&&/^an?\s+/i.test(delivery[2])&&cadence)add('Report','Required',s,at)
     if(recipient&&(!cadence||!delivery[1])&&!/^(?:someone|anyone|tbd|the right person|whoever)$/i.test(recipient[1])){
      const recipientAt=payloadAt+recipientText.length-recipient[1].length
      add('Report recipient',kind,s.slice(recipientAt,recipientAt+recipient[1].length),at+recipientAt)
@@ -552,6 +553,23 @@ function review(source,held=new Set()) {
  const active=id=>facts.some(f=>f.id===id&&f.kind==='Required')
  const present=(id,kind)=>facts.some(f=>f.id===id&&f.kind===kind)
  const confirmed=re=>decisions.some(c=>c.eligible&&re.test(c.words))
+ // Match only direct recurring deliveries with the same explicit object and payload.
+ const deliveryKey=q=>{
+  const m=reportDelivery.exec(q)
+  return m&&/^an?\s+/i.test(m[2])&&reportCadence.test(m[3])?[m[2],m[3]].map(v=>v.toLowerCase().replace(/\s+/g,' ').trim()).join('\0'):''
+ }
+ const globalEmailBan=facts.some(f=>f.id==='Outbound email'&&f.kind==='Excluded'&&/^(?:do not|don't|don’t|never)\s+(?:send|deliver)\s+(?:any\s+)?e-?mails?$/i.test(f.quote))
+ for(const positive of facts.filter(f=>f.id==='Report'&&f.kind==='Required'&&deliveryKey(f.quote))){
+  const key=deliveryKey(positive.quote)
+  const denies=facts.filter(f=>f.id==='Report schedule'&&f.kind==='Excluded'&&deliveryKey(f.quote)===key)
+  const emailed=/^(?:please\s+)?email\s/i.test(positive.quote)||/\bemail\s+report\b/i.test(positive.quote)
+  if(!denies.length&&!(emailed&&globalEmailBan))continue
+  const sameClause=facts.filter(f=>f.id==='Report schedule'&&f.kind==='Constraint'&&f.at>=positive.at&&f.at+f.quote.length<=positive.at+positive.quote.length)
+  for(const f of [positive,...denies,...sameClause]){f.kind='Unclear';f.conflict=true}
+  const q=denies.length?'The same recurring report delivery is requested and prohibited. Should it be sent?':'The email report is requested but sending email is prohibited. Which delivery channel is permitted?'
+  const reason=denies.length?'Recipient and schedule match in both commands.':'The request explicitly rules out its proposed delivery channel.'
+  ask('Report',q,11,reason);ask('Report schedule',q,11,reason)
+ }
  const revokedRoute=decisions.some(c=>negative.test(c.words)&&/\b(?:submissions|entries|responses|leads)\b/i.test(c.words)&&/\b(?:send|route|forward|deliver)\b/i.test(c.words))
  if(revokedRoute)for(const f of facts)if(f.id==='Form destination'&&f.kind==='Constraint')f.kind='Unclear'
  // Hold only the explicit SMS reminder clause; other confirmed channels may remain.
@@ -842,7 +860,7 @@ function review(source,held=new Set()) {
  const scope=facts.filter(f=>f.kind==='Required'||f.kind==='Constraint').map(f=>f.quote).join(' ')
  if(!tasks.length&&!held.size&&!conflictChannel)missing('Deliverable','What should be delivered, and who will use it?',9,'The request has no clear builder task yet.')
  if(explicitReportDelivery&&!present('Report recipient','Constraint'))missing('Report recipient','Who should receive the recurring report?',8,'A repeating delivery needs a confirmed recipient.')
- if((!explicitReportDelivery||tasks.some(id=>id!=='Report'))&&!facts.some(f=>['Timing','Launch date'].includes(f.id)&&f.kind!=='Excluded'))missing('Deadline','What is the target delivery date?',6,'The delivery date affects the work schedule.')
+ if((!explicitReportDelivery||tasks.some(id=>id!=='Report'))&&!facts.some(f=>['Timing','Launch date'].includes(f.id)&&f.kind!=='Excluded'))missing('Deadline',explicitReportDelivery?'What is the target project delivery date (separate from the report schedule)?':'What is the target delivery date?',6,'The delivery date affects the work schedule.')
  else if(present('Timing','Unclear')&&!questions.has('Timing'))ask('Timing','What exact delivery date should we plan for?',8,'The timing needs a calendar date or clarification.')
  const pages=facts.find(f=>f.id==='Pages'&&f.kind==='Constraint')
  // Page count and visitor actions are independent decisions. Exclusions are not features.
