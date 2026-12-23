@@ -125,3 +125,13 @@ Purushothaman R · Team Lion · VIT Vellore. ChatGPT/Codex assisted with design,
 Use this request: "Add payments. Add booking. Add notifications. No payments. Booking depends on payments. Notifications depends on booking."
 
 The regression suite verifies that unresolved prerequisites block dependent work, and that the impact graph traces Payments → Booking → Notifications using exact source excerpts. Open Requirement change impact to inspect downstream paths. Clarification questions preserve severity and use downstream reachability as a tie-breaker. Impact counts describe potential review scope, not a prediction of effort or automatic authorization. These features require the corresponding production release; check release verification before demonstrating them.
+
+## Live challenge: change a client's mind (60–90 seconds)
+
+1. Enter: `Add payments. Add booking. Add notifications. No payments. Booking depends on payments. Notifications depend on booking.`
+2. Generate the brief. Inspect the contradictory payment requirement, clarification questions and explicit dependency paths.
+3. Open **Simulate a scope change**. Remove the sentence `No payments.` and compare.
+4. Inspect downstream review recommendations, including the path from Payments through Booking to Notifications. The original request must remain unchanged.
+5. Ask the judge to change a dependency or introduce a new constraint and compare again.
+
+The differentiator is evidence-linked, deterministic decision support, not generative text. Hypothetical findings are recommendations, not approvals. This walkthrough targets the latest source implementation; confirm the deployed revision and browser regression results before presenting it as verified live functionality.
