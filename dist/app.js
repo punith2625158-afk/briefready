@@ -283,6 +283,25 @@ function renderFirstAction(root){
     const a=before.get(label)||'NOT DETECTED',b=after.get(label)||'NOT DETECTED'
     if(a!==b){el('p',label+': '+a+' → '+b,delta);changes++}
    }
+   // A state change can affect tasks even when their own classification is unchanged.
+   const affected=new Map()
+   for(const label of new Set([...before.keys(),...after.keys()])){
+    if(before.get(label)===after.get(label))continue
+    for(const g of [report.graph,next.graph]){
+     for(const entry of g?.impact||[]){
+      if(entry.prerequisite!==label)continue
+      for(const item of entry.affected){
+       if(!affected.has(item.task))affected.set(item.task,item.path)
+      }
+     }
+    }
+   }
+   if(affected.size){
+    el('b','Downstream review recommended',delta)
+    el('p','Changed prerequisites may affect these tasks even if their own status has not changed.',delta,'tip')
+    const list=el('ul','',delta)
+    for(const [task,path] of affected)el('li',task+': '+path.join(' → '),list)
+   }
    const graph=next.graph
    if(graph){
     if(graph.cycleNodes.length)el('p','Circular dependencies: '+graph.cycleNodes.join(', '),delta)
