@@ -10,6 +10,19 @@ Team Lion · CodeUnited India 2026 · Round 2
 
 Freelancers can check a client message before agreeing to a scope of work. BriefReady separates required work from exclusions, unclear phrases and missing decisions. Every quoted finding links back to the exact text in the original message. The result screen also shows a **Scope safety summary**: how many items were excluded, how many still need a decision, and how many findings can be traced to exact source text. It deliberately avoids invented confidence scores.
 
+## Latest verified production snapshot — 23 December 2026
+
+Production was verified against source commit [`4454b3c`](https://github.com/punith2625158-afk/briefready/commit/4454b3c62f8ffdca61093b617431e41224accf09). Vercel reported READY and the production alias matched that source commit.
+
+| Release gate | Evidence |
+|---|---|
+| Production browser smoke | [Passed](https://github.com/punith2625158-afk/briefready/actions/runs/51113870420) |
+| Security and functional regressions | [Passed](https://github.com/punith2625158-afk/briefready/actions/runs/51113870523) |
+| Logic, phone and desktop regressions; submission PDF | [Passed](https://github.com/punith2625158-afk/briefready/actions/runs/51113870536) |
+| Deployed assets and security headers | [Passed](https://github.com/punith2625158-afk/briefready/actions/runs/51113870517) |
+
+These results apply to the pinned snapshot, not automatically to subsequent commits. Independent usability, accessibility and penetration testing remain unverified.
+
 ## BriefReady at a glance
 
 | Question | Answer |
