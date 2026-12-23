@@ -406,7 +406,7 @@ with sync_playwright() as w:
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')
 
  # Dedicated mobile contexts: touch, mobile viewport and device user agent.
- for engine,device in [(b,'Pixel 7'),(b,'iPhone 13')]:
+ for engine,device in [(b,'Pixel 7'),(w.webkit.launch(),'iPhone 13')]:
   con=engine.new_context(**w.devices[device])
   p=con.new_page()
   errors=[]
@@ -433,4 +433,4 @@ with sync_playwright() as w:
   p.locator('#manual-close').tap()
   assert not errors,errors
   con.close()
- print('PASS: mobile Chromium touch profiles, rotation resize and denied clipboard fallback.')
+ print('PASS: Chromium and WebKit mobile touch profiles, rotation resize and denied clipboard fallback.')
