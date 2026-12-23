@@ -287,3 +287,58 @@ test('direct and passive report requests and generation exclusions remain correc
  assert(excluded.facts.some(f=>f.id==='Report'&&f.kind==='Excluded'))
  assert(!excluded.tasks.includes('Report'))
 })
+
+test('a directly commissioned recurring email report retains delivery evidence',()=>{
+ const input='Build a dashboard. Send a weekly email report to teachers every Friday at 4pm.'
+ const r=review(input)
+ assert(r.tasks.includes('Dashboard'))
+ assert(r.tasks.includes('Report'))
+ for(const [id,kind,quote] of [['Report','Required','Send a weekly email report to teachers every Friday at 4pm'],['Report recipient','Constraint','teachers'],['Report schedule','Constraint','every Friday at 4pm']]){
+  const f=r.facts.find(f=>f.id===id&&f.kind===kind&&f.quote===quote)
+  assert.ok(f,id)
+  assert.equal(input.slice(f.at,f.at+f.quote.length),quote)
+ }
+ assert(!r.facts.some(f=>f.id==='Timing'))
+ assert(!r.gaps.includes('Report recipient'))
+ assert(r.gaps.includes('Report data source'))
+ assert.match(r.questions.find(q=>q.id==='Deadline').q,/project delivery date.*separate from the report schedule/i)
+})
+
+test('direct recurring report does not commission optional or prohibited reports',()=>{
+ for(const input of ['Maybe send a weekly email report to teachers every Friday at 4pm.','Never send a weekly email report to teachers every Friday at 4pm.','Send it to teachers every Friday at 4pm.']){
+  const r=review(input)
+  assert(!r.tasks.includes('Report'),input)
+ }
+ const r=review('Send a weekly email report to teachers every Friday at 4pm.')
+ assert(r.tasks.includes('Report'))
+ assert(!r.gaps.includes('Deadline'))
+})
+
+test('the exact same directly commissioned recurring delivery cannot be both required and prohibited',()=>{
+ const text='Send a weekly email report to teachers every Friday at 4pm. Do not send a weekly email report to teachers every Friday at 4pm.'
+ const r=review(text)
+ assert(!r.tasks.includes('Report'))
+ assert(r.questions.some(q=>q.q.includes('same recurring report delivery')))
+ assert.equal(r.facts.filter(f=>f.id==='Report schedule'&&f.kind==='Unclear'&&f.conflict).length,2)
+ for(const f of r.facts)assert.equal(text.slice(f.at,f.at+f.quote.length),f.quote)
+ assert(review('Create a weekly PDF report. '+text).tasks.includes('Report'))
+})
+
+test('a different recipient or schedule remains distinct from the recurring delivery',()=>{
+ const yes='Send a weekly email report to teachers every Friday at 4pm. '
+ for(const no of ['Do not send a weekly email report to students every Friday at 4pm.','Do not send a weekly email report to teachers every Monday at 4pm.']){
+  const r=review(yes+no)
+  assert(r.tasks.includes('Report'))
+  assert(!r.questions.some(q=>q.q.includes('same recurring report delivery')))
+ }
+})
+
+test('a directly commissioned email report does not override an explicit global ban on sending email',()=>{
+ const input='Build a dashboard. Send a weekly email report to teachers every Friday at 4pm. Never send emails.'
+ const r=review(input)
+ assert(r.tasks.includes('Dashboard'))
+ assert(!r.tasks.includes('Report'))
+ assert(r.questions.some(q=>q.q.includes('email report')&&q.q.includes('channel')))
+ assert(r.facts.some(f=>f.id==='Outbound email'&&f.kind==='Excluded'))
+ assert(review('Send a weekly PDF report to teachers every Friday at 4pm. Never send emails.').tasks.includes('Report'))
+})
