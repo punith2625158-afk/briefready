@@ -276,31 +276,14 @@ function renderFirstAction(root){
    if(!text||text.length>8000){el('p','Enter a request of 1–8,000 characters.',delta);return}
    const next=review(text,new Set(held))
    if(next.limited){el('p','Request exceeds analysis limits.',delta);return}
-   const before=new Map(statesForReadiness.map(r=>[r.label,r.state]))
-   const after=new Map(RequirementLifecycle.project(next,text).map(r=>[r.label,r.state]))
-   let changes=0
-   for(const label of new Set([...before.keys(),...after.keys()])){
-    const a=before.get(label)||'NOT DETECTED',b=after.get(label)||'NOT DETECTED'
-    if(a!==b){el('p',label+': '+a+' → '+b,delta);changes++}
-   }
-   // A state change can affect tasks even when their own classification is unchanged.
-   const affected=new Map()
-   for(const label of new Set([...before.keys(),...after.keys()])){
-    if(before.get(label)===after.get(label))continue
-    for(const g of [report.graph,next.graph]){
-     for(const entry of g?.impact||[]){
-      if(entry.prerequisite!==label)continue
-      for(const item of entry.affected){
-       if(!affected.has(item.task))affected.set(item.task,item.path)
-      }
-     }
-    }
-   }
-   if(affected.size){
+   const comparison=RequirementLifecycle.compareSnapshots(statesForReadiness,RequirementLifecycle.project(next,text),report,next)
+   const changes=comparison.changes.length
+   for(const change of comparison.changes)el('p',change.label+': '+change.before+' → '+change.after,delta)
+   if(comparison.affected.length){
     el('b','Downstream review recommended',delta)
     el('p','Changed prerequisites may affect these tasks even if their own status has not changed.',delta,'tip')
     const list=el('ul','',delta)
-    for(const [task,path] of affected)el('li',task+': '+path.join(' → '),list)
+    for(const item of comparison.affected)el('li',item.task+': '+item.path.join(' → '),list)
    }
    const graph=next.graph
    if(graph){
@@ -312,24 +295,16 @@ function renderFirstAction(root){
      for(const edge of graph.edges)el('li',edge.task+' requires '+edge.requires,links)
     }
    }
-   // Compare explicit dependency relationships, not only blocked states.
-   const edgeKey=e=>e.task+' requires '+e.requires
-   const oldEdges=new Set((report.graph?.edges||[]).map(edgeKey))
-   const newEdges=new Set((next.graph?.edges||[]).map(edgeKey))
-   const added=[...newEdges].filter(e=>!oldEdges.has(e))
-   const removed=[...oldEdges].filter(e=>!newEdges.has(e))
-   if(added.length||removed.length){
+   if(comparison.added.length||comparison.removed.length){
     el('b','Dependency changes',delta)
     const list=el('ul','',delta)
-    for(const edge of added)el('li','Added: '+edge,list)
-    for(const edge of removed)el('li','No longer detected: '+edge,list)
+    for(const edge of comparison.added)el('li','Added: '+edge,list)
+    for(const edge of comparison.removed)el('li','No longer detected: '+edge,list)
    }
-   const oldQuestions=new Set(report.questions.map(q=>q.q))
-   const newQuestions=next.questions.filter(q=>!oldQuestions.has(q.q))
-   if(newQuestions.length){
+   if(comparison.newQuestions.length){
     el('b','New client decisions to review',delta)
     const list=el('ol','',delta)
-    for(const q of newQuestions)el('li',q.q,list)
+    for(const q of comparison.newQuestions)el('li',q,list)
    }
    const oldDeps=new Set((report.dependencies||[]).map(d=>d.task+' → '+d.prerequisite))
    const newDeps=new Set((next.dependencies||[]).map(d=>d.task+' → '+d.prerequisite))
