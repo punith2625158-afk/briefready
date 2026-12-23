@@ -369,6 +369,14 @@ with sync_playwright() as w:
   expect(p.locator('#raw')).to_have_value(chain)
   assert p.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
   assert not errors,errors
+  # Counterfactual impact must expose indirect consequences without changing the original.
+  p.get_by_text('Simulate a scope change',exact=True).click()
+  p.get_by_role('textbox',name='Hypothetical client request').fill('Add payments. Add booking. Add notifications. Booking depends on payments. Notifications depend on booking.')
+  p.get_by_role('button',name='Compare scope').click()
+  expect(p.get_by_text('Downstream review recommended',exact=True)).to_be_visible()
+  expect(p.get_by_text('Notifications: Payments → Booking → Notifications',exact=True)).to_be_visible()
+  expect(p.locator('#raw')).to_have_value(chain)
+  assert not errors,errors
   # Requests must not persist across reloads.
   p.reload()
   expect(p.get_by_text('Draft options',exact=True)).to_have_count(0)
