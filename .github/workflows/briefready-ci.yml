@@ -35,6 +35,6 @@ jobs:
       - name: Install browser test dependencies
         run: |
           python -m pip install -r requirements-test.txt
-          python -m playwright install --with-deps chromium
+          python -m playwright install --with-deps chromium webkit
       - name: Run phone and desktop regressions
         run: python audit-browser.py
