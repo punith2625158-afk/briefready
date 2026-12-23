@@ -1,3 +1,16 @@
+# Release verification — 2026-12-23 (latest)
+
+- Runtime source: `5930168f76f9146fc17c4de774f37e1187d19237`.
+- Production deployment: `dpl_BZNtXMba9h8f6vvYKtutZb9afnjT`, READY, original alias preserved.
+- Core CI: [51310792336](https://github.com/punith2625158-afk/briefready/actions/runs/51310792336), success; 1,228 logic tests and 10,000 expanded scenarios passed (9,400 distinct inputs).
+- Semantic evaluation: 16 existing and 8 author-labeled domain briefs, all expected task sets matched; exact evidence and exclusion recognition passed. Not independent human validation.
+- Asset/header verification: [51310792433](https://github.com/punith2625158-afk/briefready/actions/runs/51310792433), success.
+- Security regressions: [51310792418](https://github.com/punith2625158-afk/briefready/actions/runs/51310792418), success.
+- Fresh production smoke: [51310792518](https://github.com/punith2625158-afk/briefready/actions/runs/51310792518), observed completed/success.
+- Direct deployment from pinned source; automatic Git linkage remains unresolved. Physical-device and independent human validation remain outstanding.
+
+---
+
 # Current release record — 23 December 2026
 
 ## Release identity and decision
