@@ -412,9 +412,11 @@ with sync_playwright() as w:
   errors=[]
   p.on('pageerror',lambda e:errors.append(str(e)))
   p.goto(url)
-  assert p.evaluate('navigator.maxTouchPoints')>0
+  # Verify actual touch event delivery rather than engine-specific navigator metadata.
+  p.evaluate("window.qaTouchSeen=false; document.addEventListener('touchstart',()=>window.qaTouchSeen=true,{once:true})")
   source='Build a website. Add a contact form. Do not accept payments.'
   p.locator('#raw').tap()
+  assert p.evaluate('window.qaTouchSeen'),device
   p.locator('#raw').fill(source)
   p.locator('#run').tap()
   expect(p.locator('#facts')).to_contain_text('Payments')
