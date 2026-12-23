@@ -59,7 +59,26 @@ function transition(req,to,{evidence,reason,confirmedByHuman=false,resolvedBlock
  const event=Object.freeze({from:req.state,to,evidence:Object.freeze(added),reason:clean(reason),confirmedByHuman:confirmedByHuman===true,resolvedBlockers:resolvedBlockers===true,previousBlockers:Object.freeze(resolvedBlockers?[...(req.blockers||[])]:[])})
  return Object.freeze({...req,state:to,evidence:Object.freeze([...(req.evidence||[]),...added]),blockers:to===STATES.READY||resolvedBlockers?Object.freeze([]):req.blockers,history:Object.freeze([...(req.history||[]),event])})
 }
-const api=Object.freeze({STATES,project,transition,requirementId})
+// Pure comparison of two projected requirement snapshots and explicit graphs.
+function compareSnapshots(before,after,oldReport,newReport){
+ const a=new Map(before.map(r=>[r.label,r.state])),b=new Map(after.map(r=>[r.label,r.state]))
+ const changes=[],affected=new Map()
+ for(const label of new Set([...a.keys(),...b.keys()])){
+  if(a.get(label)===b.get(label))continue
+  changes.push({label,before:a.get(label)||'NOT DETECTED',after:b.get(label)||'NOT DETECTED'})
+  for(const graph of [oldReport.graph,newReport.graph]){
+   for(const entry of graph?.impact||[]){
+    if(entry.prerequisite!==label)continue
+    for(const item of entry.affected)if(!affected.has(item.task))affected.set(item.task,{task:item.task,path:[...item.path]})
+   }
+  }
+ }
+ const key=e=>e.task+' requires '+e.requires
+ const oldEdges=new Set((oldReport.graph?.edges||[]).map(key)),newEdges=new Set((newReport.graph?.edges||[]).map(key))
+ const oldQuestions=new Set(oldReport.questions.map(q=>q.q))
+ return {changes,affected:[...affected.values()],added:[...newEdges].filter(e=>!oldEdges.has(e)),removed:[...oldEdges].filter(e=>!newEdges.has(e)),newQuestions:newReport.questions.filter(q=>!oldQuestions.has(q.q)).map(q=>q.q)}
+}
+const api=Object.freeze({STATES,project,transition,requirementId,compareSnapshots})
 if(typeof module!=='undefined'&&module.exports)module.exports=api
 else root.RequirementLifecycle=api
 })(globalThis)
