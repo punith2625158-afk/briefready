@@ -945,6 +945,6 @@ function review(source,held=new Set()) {
   return {limited:true,facts:[],gaps:['Verify source evidence'],tasks:[],questions:[],choices:[]}
  }
  const requestAction=facts.filter(f=>f.id==='Website'&&f.kind==='Required').map(f=>source.slice(Math.max(0,f.at-80),f.at+f.quote.length).split(/[.?!;\n]/).pop()).join('\n').match(/\b(redesign|revamp|rebuild)\s+(?:(?:a|an|the|my|our|existing|current|wordpress)\s+){0,4}(?:website|site)\b/i)?.[1]
- return {facts,gaps,tasks,choices,semanticGraph:semanticGraph(facts),inference,dependencies:dependencyFacts,graph:{edges:taskEdges,impact,cycleNodes:[...cycleNodes].sort(),blockedTasks:[...new Set(taskEdges.map(e=>e.task))].filter(id=>blocked.has(id)).sort()},requestAction:requestAction?requestAction[0].toUpperCase()+requestAction.slice(1).toLowerCase():'',questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].sort((a,b)=>b.w-a.w)}
+ return {facts,gaps,tasks,choices,semanticGraph:semanticGraph(facts),inference,dependencies:dependencyFacts,graph:{edges:taskEdges,impact,cycleNodes:[...cycleNodes].sort(),blockedTasks:[...new Set(taskEdges.map(e=>e.task))].filter(id=>blocked.has(id)).sort()},requestAction:requestAction?requestAction[0].toUpperCase()+requestAction.slice(1).toLowerCase():'',questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].map(q=>({...q,downstreamImpact:impact.find(entry=>entry.prerequisite===q.id)?.affected.length||0})).sort((a,b)=>b.w-a.w||b.downstreamImpact-a.downstreamImpact)}
 }
 if(typeof module!=='undefined')module.exports=review
