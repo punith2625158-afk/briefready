@@ -312,6 +312,25 @@ function renderFirstAction(root){
      for(const edge of graph.edges)el('li',edge.task+' requires '+edge.requires,links)
     }
    }
+   // Compare explicit dependency relationships, not only blocked states.
+   const edgeKey=e=>e.task+' requires '+e.requires
+   const oldEdges=new Set((report.graph?.edges||[]).map(edgeKey))
+   const newEdges=new Set((next.graph?.edges||[]).map(edgeKey))
+   const added=[...newEdges].filter(e=>!oldEdges.has(e))
+   const removed=[...oldEdges].filter(e=>!newEdges.has(e))
+   if(added.length||removed.length){
+    el('b','Dependency changes',delta)
+    const list=el('ul','',delta)
+    for(const edge of added)el('li','Added: '+edge,list)
+    for(const edge of removed)el('li','No longer detected: '+edge,list)
+   }
+   const oldQuestions=new Set(report.questions.map(q=>q.q))
+   const newQuestions=next.questions.filter(q=>!oldQuestions.has(q.q))
+   if(newQuestions.length){
+    el('b','New client decisions to review',delta)
+    const list=el('ol','',delta)
+    for(const q of newQuestions)el('li',q.q,list)
+   }
    const oldDeps=new Set((report.dependencies||[]).map(d=>d.task+' → '+d.prerequisite))
    const newDeps=new Set((next.dependencies||[]).map(d=>d.task+' → '+d.prerequisite))
    for(const d of newDeps)if(!oldDeps.has(d))el('p','New blocked dependency: '+d,delta)
