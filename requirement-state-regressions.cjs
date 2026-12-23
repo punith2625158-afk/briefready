@@ -72,3 +72,26 @@ test('transition rejects malformed evidence spans',()=>{
  const e={quote:'Approved',sourceStart:10,sourceEnd:18}
  assert.equal(Lifecycle.transition(req,'READY',{evidence:[e],reason:'Approval',confirmedByHuman:true}).state,'READY')
 })
+
+test('counterfactual comparison is deterministic, nonmutating and tracks indirect impact',()=>{
+ const original='Add payments. Add booking. Add notifications. No payments. Booking depends on payments. Notifications depend on booking.'
+ const candidate=original.replace('No payments. ','')
+ const a=review(original),b=review(candidate),before=Lifecycle.project(a,original),after=Lifecycle.project(b,candidate)
+ const snapshot=JSON.stringify([a,b,before,after])
+ const delta=Lifecycle.compareSnapshots(before,after,a,b)
+ assert.ok(delta.affected.some(x=>x.task==='Notifications'&&x.path.join('/')==='Payments/Booking/Notifications'))
+ assert.deepEqual(delta,Lifecycle.compareSnapshots(before,after,a,b))
+ assert.equal(JSON.stringify([a,b,before,after]),snapshot)
+})
+test('counterfactual comparison detects added and removed explicit edges',()=>{
+ const a={graph:{edges:[{task:'B',requires:'A'}]},questions:[{q:'Old decision?'}]}
+ const b={graph:{edges:[{task:'C',requires:'B'}]},questions:[{q:'New decision?'}]}
+ const delta=Lifecycle.compareSnapshots([],[],a,b)
+ assert.deepEqual(delta.added,['C requires B'])
+ assert.deepEqual(delta.removed,['B requires A'])
+ assert.deepEqual(delta.newQuestions,['New decision?'])
+})
+test('source-bound transition rejects fabricated quotations',()=>{
+ const req={state:'PROPOSED',evidence:[],blockers:[],history:[]}
+ assert.throws(()=>Lifecycle.transition(req,'CONFIRMED',{source:'Rejected',evidence:[{quote:'Approved',sourceStart:0,sourceEnd:8}],reason:'Client response'}),/does not match source/)
+})
