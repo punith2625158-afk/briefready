@@ -822,6 +822,23 @@ function review(source,held=new Set()) {
    if(!blocked.has(task)){blocked.add(task);queue.push(task)}
   }
  }
+ // Explain downstream impact using only explicitly stated dependency edges.
+ const impact=[]
+ for(const prerequisite of [...dependents.keys()].sort()){
+  const visited=new Set([prerequisite]),pending=[{id:prerequisite,path:[prerequisite]}],affected=[]
+  for(let cursor=0;cursor<pending.length;cursor++){
+   const current=pending[cursor]
+   for(const next of [...(dependents.get(current.id)||[])].sort()){
+    if(visited.has(next))continue
+    visited.add(next)
+    const path=[...current.path,next]
+    pending.push({id:next,path})
+    const evidence=path.slice(1).map((task,i)=>edgeEvidence.get(task+'\u0000'+path[i]))
+    affected.push({task:next,path,evidence})
+   }
+  }
+  if(affected.length)impact.push({prerequisite,affected})
+ }
  const tasks=[...new Set(facts.filter(f=>f.kind==='Required').map(f=>f.id))]
  const seenUnclear=new Set()
  for(const f of facts.filter(f=>f.kind==='Unclear')){
@@ -910,6 +927,6 @@ function review(source,held=new Set()) {
   return {limited:true,facts:[],gaps:['Verify source evidence'],tasks:[],questions:[],choices:[]}
  }
  const requestAction=facts.filter(f=>f.id==='Website'&&f.kind==='Required').map(f=>source.slice(Math.max(0,f.at-80),f.at+f.quote.length).split(/[.?!;\n]/).pop()).join('\n').match(/\b(redesign|revamp|rebuild)\s+(?:(?:a|an|the|my|our|existing|current|wordpress)\s+){0,4}(?:website|site)\b/i)?.[1]
- return {facts,gaps,tasks,choices,semanticGraph:semanticGraph(facts),inference,dependencies:dependencyFacts,graph:{edges:taskEdges,cycleNodes:[...cycleNodes].sort(),blockedTasks:[...new Set(taskEdges.map(e=>e.task))].filter(id=>blocked.has(id)).sort()},requestAction:requestAction?requestAction[0].toUpperCase()+requestAction.slice(1).toLowerCase():'',questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].sort((a,b)=>b.w-a.w)}
+ return {facts,gaps,tasks,choices,semanticGraph:semanticGraph(facts),inference,dependencies:dependencyFacts,graph:{edges:taskEdges,impact,cycleNodes:[...cycleNodes].sort(),blockedTasks:[...new Set(taskEdges.map(e=>e.task))].filter(id=>blocked.has(id)).sort()},requestAction:requestAction?requestAction[0].toUpperCase()+requestAction.slice(1).toLowerCase():'',questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].sort((a,b)=>b.w-a.w)}
 }
 if(typeof module!=='undefined')module.exports=review
