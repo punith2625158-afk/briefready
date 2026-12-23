@@ -178,6 +178,7 @@ function renderFirstAction(root){
  el('b','Ask next',next)
  el('p',ask?.q||'No clarification question generated.',next)
  if(ask?.reason)el('p',ask.reason,next,'tip')
+ if(ask?.downstreamImpact)el('p','Potential downstream review: '+ask.downstreamImpact+' '+(ask.downstreamImpact===1?'task':'tasks')+'. Severity remains the primary priority.',next,'tip')
  if(ask)el('button','Open client questions',next,'first-action-link').onclick=()=>{
   render(3)
   out.focus()
@@ -452,6 +453,7 @@ function generate(){
   const li=el('li','',reasons)
   el('b',q.id+' · ',li)
   li.append(q.reason||'This decision affects the proposed scope.')
+  if(q.downstreamImpact)el('p','Potential downstream review: '+q.downstreamImpact+' '+(q.downstreamImpact===1?'task':'tasks')+'.',li,'tip')
  }
  $('reasons').open=false
  renderFindings()
