@@ -72,3 +72,25 @@ console.log('Circular and acyclic dependency checks passed')
  assert.equal(lifecycle.transition(confirmed,'READY',{evidence,reason:'Ready',confirmedByHuman:true}).state,'READY')
  console.log('Evidence-backed blocker resolution checks passed')
  }
+
+
+ // Downstream impact is explicit, transitive, cycle-safe and evidence-backed.
+ {
+ const source='Add payments. Add booking. Add notifications. Booking depends on payments. Notifications depends on booking.'
+ const result=review(source)
+ const payment=result.graph.impact.find(x=>x.prerequisite==='Payments')
+ assert(payment,'Expected payment impact')
+ assert.deepEqual(payment.affected.map(x=>x.task).sort(),['Booking','Notifications'])
+ const downstream=payment.affected.find(x=>x.task==='Notifications')
+ assert.deepEqual(downstream.path,['Payments','Booking','Notifications'])
+ assert.equal(downstream.evidence.length,2)
+ for(const entry of result.graph.impact)for(const item of entry.affected){
+  assert.notEqual(entry.prerequisite,item.task)
+  assert.equal(new Set(item.path).size,item.path.length)
+  for(const e of item.evidence)assert.equal(source.slice(e.at,e.at+e.quote.length),e.quote)
+ }
+ assert.deepEqual(review('Add payments. Add booking.').graph.impact,[])
+ const cycle=review('Add payments. Add booking. Booking depends on payments. Payments depends on booking.')
+ for(const entry of cycle.graph.impact)for(const item of entry.affected)assert.notEqual(entry.prerequisite,item.task)
+ console.log('Explicit downstream impact regression checks passed')
+ }
