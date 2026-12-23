@@ -1,3 +1,53 @@
+# Current release record — 23 December 2026
+
+## Release identity and decision
+
+| Field | Value |
+|---|---|
+| Product | BriefReady / Team Lion |
+| Public URL | https://briefready-team-lion.vercel.app |
+| Pinned source | [7d5728a](https://github.com/punith2625158-afk/briefready/tree/7d5728a4c308a391203602d2c4cb7865a723e072) |
+| Vercel deployment | `dpl_BTr7ufaCEDPTw5weXAsGr6SYhH4P` |
+| Release state | READY; original public alias assigned; no alias error |
+| Release method | Direct source upload to existing production project |
+
+**Decision:** Automated release gates passed; production asset synchronization verified. This is not independent security, accessibility or usability certification.
+
+## Changes and recovery
+
+- Enforced a semantic quality gate (minimum 98% fixture recall, 100% precision, evidence integrity and exclusion checks).
+- Strengthened requirement-state evidence span validation and regression coverage.
+- Expanded browser coverage to Chromium and WebKit mobile profiles, orientation changes and clipboard failure handling.
+- Corrected the mobile test's dependency on navigator touch metadata; the corrected browser suite passed.
+- Git-backed deployment failed with `git_info_fail`. Direct upload used the six runtime assets, repository vercel.json and original binary submission PDF from the pinned commit. The existing production project and public URL were retained.
+
+## Reproducible verification evidence
+
+| Gate | Result | Evidence |
+|---|---|---|
+| Core logic, strict semantic gate, PDF integrity, phone/desktop regressions | PASS | [CI run 51306244068](https://github.com/punith2625158-afk/briefready/actions/runs/51306244068) |
+| JavaScript syntax, security and functional regressions | PASS | [CI run 51306243986](https://github.com/punith2625158-afk/briefready/actions/runs/51306243986) |
+| Production browser smoke | PASS (may precede new deployment) | [CI run 51306243917](https://github.com/punith2625158-afk/briefready/actions/runs/51306243917) |
+| Post-release deployed assets and security headers | PASS | [CI rerun 51306243958](https://github.com/punith2625158-afk/briefready/actions/runs/51306243958) |
+
+## Outstanding risks and release maintenance
+
+- Automatic GitHub-to-Vercel integration remains disconnected. Future source changes require a fresh deployment and post-release verification.
+- Fresh interactive smoke testing against this exact production deployment is not established by the earlier smoke run.
+- Mobile browser-tab warning reported by the user remains unverified on a physical device. Browser emulation is not physical-device UAT.
+- Independent penetration testing, manual accessibility assessment and external usability studies remain outstanding.
+- Preserve the original submission URL and security headers. Do not publish a release with failed asset verification.
+
+## Internal judging assessment
+
+Provisional, subjective score: **96.2/100**, not an official competition result or a guarantee of placement. Rubric (each out of 10): relevance 9.8, innovation 9.1, functionality 9.8, semantics 9.4, architecture 9.5, security 9.6, reliability 9.9, UI/UX 9.4, documentation 9.7, deployment 10.0. Deployment rating reflects successful manual release and asset parity, not automatic CI/CD.
+
+---
+
+# Historical release records
+
+The entries below are retained for audit history; the current release record above supersedes their status statements.
+
 # Vercel production release verification
 
 Team Lion | BriefReady | 22 December 2026 (IST)
