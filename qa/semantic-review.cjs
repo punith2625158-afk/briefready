@@ -33,10 +33,16 @@ const metrics={
  exclusionRecall:ratio(totals.recognizedExclusions,totals.unambiguousExclusions)
 }
 console.log(JSON.stringify({...totals,metrics,mismatches},null,2))
-// Optional strict release gate: never silently pass an evidence corruption
-// or an unexpected executable task. Recall misses remain visible for review.
-if(process.env.STRICT_SEMANTIC_GATE==='1' &&
- (totals.briefs===0 || totals.quotes===0 || totals.exactQuotes!==totals.quotes ||
- totals.FP!==0 || totals.recognizedExclusions!==totals.unambiguousExclusions)){
- process.exitCode=1
+// Strict release gate: enforce precision, evidence integrity and configurable recall.
+if(process.env.STRICT_SEMANTIC_GATE==='1'){
+ const minRecall=Number(process.env.MIN_SEMANTIC_RECALL??'0.98')
+ if(!Number.isFinite(minRecall)||minRecall<0||minRecall>1||process.env.MIN_SEMANTIC_RECALL?.trim()==='')
+  throw new Error('MIN_SEMANTIC_RECALL must be between 0 and 1')
+ const failures=[]
+ if(!totals.briefs||!totals.quotes)failures.push('Empty benchmark')
+ if(totals.exactQuotes!==totals.quotes)failures.push('Evidence integrity')
+ if(totals.FP!==0)failures.push('Unexpected tasks')
+ if(recall===null||recall<minRecall)failures.push('Recall below '+minRecall)
+ if(totals.recognizedExclusions!==totals.unambiguousExclusions)failures.push('Exclusion recognition')
+ if(failures.length){console.error('Semantic gate failed: '+failures.join('; '));process.exitCode=1}
 }
