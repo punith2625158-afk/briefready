@@ -354,6 +354,21 @@ with sync_playwright() as w:
   p.keyboard.press('Enter')
   expect(trigger).to_be_focused()
   assert not errors,errors
+  # Exercise the new dependency-impact interface, including evidence and non-mutation.
+  p.reload()
+  chain='Add payments. Add booking. Add notifications. No payments. Booking depends on payments. Notifications depend on booking.'
+  p.locator('#raw').fill(chain)
+  p.locator('#run').click()
+  impact=p.locator('details').filter(has=p.locator('summary',has_text='Requirement change impact')).first
+  impact.locator('summary').first.click()
+  group=impact.locator('details').filter(has=p.locator('summary',has_text='Payments')).first
+  group.locator('summary').first.click()
+  expect(group).to_contain_text('Payments → Booking → Notifications')
+  expect(group).to_contain_text('Booking depends on payments')
+  expect(group).to_contain_text('Notifications depend on booking')
+  expect(p.locator('#raw')).to_have_value(chain)
+  assert p.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+  assert not errors,errors
   # Requests must not persist across reloads.
   p.reload()
   expect(p.get_by_text('Draft options',exact=True)).to_have_count(0)
