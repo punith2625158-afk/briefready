@@ -53,8 +53,8 @@ console.log('Circular and acyclic dependency checks passed')
  // Explicit blocker resolution must require new evidence and human confirmation.
  {
  const lifecycle=require('./dist/requirement-state')
- const original={state:'BLOCKED',evidence:[{sourceStart:0,quote:'Pending approval'}],blockers:[{type:'APPROVAL'}],history:[]}
- const evidence=[{sourceStart:20,quote:'Approval granted'}]
+ const original={state:'BLOCKED',evidence:[{sourceStart:0,sourceEnd:16,quote:'Pending approval'}],blockers:[{type:'APPROVAL'}],history:[]}
+ const evidence=[{sourceStart:20,sourceEnd:36,quote:'Approval granted'}]
  const options={evidence,reason:'Approval received',confirmedByHuman:true,resolvedBlockers:true}
  assert.throws(()=>lifecycle.transition(original,'PROPOSED',{...options,confirmedByHuman:false}))
  assert.throws(()=>lifecycle.transition(original,'PROPOSED',{...options,evidence:original.evidence}))
