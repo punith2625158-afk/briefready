@@ -119,3 +119,9 @@ Round 1 described a possible model-assisted verification step and a deterministi
 ## Team and disclosure
 
 Purushothaman R · Team Lion · VIT Vellore. ChatGPT/Codex assisted with design, code, tests, deployment and report preparation. There is no runtime language model. No external user study or independent security audit has been conducted.
+
+## Demonstrating explicit change impact
+
+Use this request: "Add payments. Add booking. Add notifications. No payments. Booking depends on payments. Notifications depends on booking."
+
+The regression suite verifies that unresolved prerequisites block dependent work, and that the impact graph traces Payments → Booking → Notifications using exact source excerpts. Open Requirement change impact to inspect downstream paths. Clarification questions preserve severity and use downstream reachability as a tie-breaker. Impact counts describe potential review scope, not a prediction of effort or automatic authorization. These features require the corresponding production release; check release verification before demonstrating them.
