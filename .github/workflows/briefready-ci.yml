@@ -29,6 +29,8 @@ jobs:
           STRICT_SEMANTIC_GATE: '1'
           MIN_SEMANTIC_RECALL: '0.98'
         run: node qa/semantic-review.cjs
+      - name: Report cross-domain semantic diagnostics
+        run: node qa/domain-challenge.cjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
