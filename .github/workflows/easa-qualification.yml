@@ -1,0 +1,21 @@
+name: EASA qualification
+on:
+  push:
+    branches: [round3-engineering]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax and evidence invariants
+        run: |
+          node --check dist/easa-evidence.js
+          node --test easa-evidence-regressions.cjs
