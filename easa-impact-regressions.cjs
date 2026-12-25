@@ -1,0 +1,10 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {analyze}=require('./dist/easa-impact.js');
+const beliefs=[{id:'a',value:'UNKNOWN'},{id:'b',value:'CONTRADICTORY'},{id:'c',value:'SUPPORTED'},{id:'d',value:'SUPPORTED'}];
+const edges=[{task:'c',requires:'a',type:'REQUIRES'},{task:'c',requires:'b',type:'REQUIRES'},{task:'d',requires:'c',type:'REQUIRES'}];
+test('all independent causes propagate transitively',()=>assert.deepEqual(analyze(beliefs,edges)[3].blockingCauses,['a','b']));
+test('resolving one cause preserves the other',()=>assert.deepEqual(analyze([{...beliefs[0],value:'SUPPORTED'},...beliefs.slice(1)],edges)[3].blockingCauses,['b']));
+test('proposed edges do not block',()=>assert.deepEqual(analyze(beliefs,[{task:'d',requires:'a',type:'PROPOSED'}])[3].blockingCauses,[]));
+test('cycles terminate and unresolved causes propagate',()=>assert.deepEqual(analyze(beliefs,[...edges,{task:'a',requires:'d',type:'REQUIRES'}])[3].blockingCauses,['a','b']));
+test('invalid endpoints fail closed',()=>assert.throws(()=>analyze(beliefs,[{task:'missing',requires:'a',type:'REQUIRES'}])));
