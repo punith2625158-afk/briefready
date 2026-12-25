@@ -18,4 +18,5 @@ jobs:
       - name: Syntax and evidence invariants
         run: |
           node --check dist/easa-evidence.js
-          node --test easa-evidence-regressions.cjs
+          node --check dist/easa-ir.js
+          node --test easa-*-regressions.cjs
