@@ -6,7 +6,8 @@ const Drafts = (() => {
  const unique=list=>[...new Set(list)]
  const block=(title,rows)=>rows.length?title+'\n'+rows.join('\n'):''
  const combine=parts=>parts.filter(Boolean).join('\n\n')
- const bullet=f=>'- '+label(f)+' — “'+f.quote+'”'
+ const quote=f=>(f.evidence?.quote||f.quote)+(f.evidence?.messageId&&f.evidence.messageId!=='original'?' ['+f.evidence.messageId+']':'')+(f.evidence?.partlySuperseded?' [partly superseded]':'')
+ const bullet=f=>'- '+label(f)+' — “'+quote(f)+'”'
  const verbs=Object.freeze({'Custom page':'Build',Website:'Build',App:'Build',Dashboard:'Create',Booking:'Implement',Store:'Set up',Design:'Design',Documentation:'Prepare',Menu:'Include',Gallery:'Include',Blog:'Add',Login:'Implement',Payments:'Support',Chat:'Add',Export:'Support',Filters:'Include',Search:'Add',Map:'Include',Profile:'Include',Notifications:'Set up',Reviews:'Display','Data migration':'Deliver','Data pipeline':'Build','Contact form':'Implement'})
  function make(r) {
   // Index facts once; preserve original order within each category.
@@ -40,7 +41,7 @@ const Drafts = (() => {
   const exclusions=block('Exclusions',ofKind('Excluded').map(bullet))
   const constraints=block('Constraints and decisions',ofKind('Constraint').map(bullet))
   const owners=block('Responsibilities',ofKind('Owner').map(bullet))
-  const unclear=block('Unclear · To be confirmed',open.map(f=>'- '+label(f)+(f.held?' (held for review)':f.conflict?' (conflicting)':'')+' — “'+f.quote+'”'))
+  const unclear=block('Unclear · To be confirmed',open.map(f=>'- '+label(f)+(f.held?' (held for review)':f.conflict?' (conflicting)':'')+' — “'+quote(f)+'”'))
   const missing=block('Missing decisions',r.gaps.map(g=>'- '+g+' — To be confirmed'))
   // Explain readiness without inventing a probability or a confirmed decision.
   const blockers=r.questions.filter(q=>q.w>=9)
@@ -54,14 +55,16 @@ const Drafts = (() => {
    ...ofKind('Constraint').filter(f=>f.id==='Approval dependency').map(f=>'- Approval prerequisite — “'+f.quote+'” (source character '+(f.at+1)+'); resolve approval authority before the conditional action.'),
    ...(r.dependencies||[]).map(d=>'- Blocked task: '+d.task+' — depends on “'+d.prerequisite+'” (source character '+(d.at+1)+').')
   ])
+  const deliveryDetails=block('Deliverable readiness',(r.readiness||[]).map(x=>'- '+x.id+' ('+x.state+'): input owner '+(x.owners.map(e=>e.quote).join(' / ')||'to confirm')+'; acceptance '+(x.criteria.map(e=>e.quote).join(' / ')||'to confirm')))
+  const recordedAnswers=block('Recorded client replies',(r.answers||[]).map(a=>'- '+a.id+' — “'+a.text+'” ['+a.messageId+']'+(a.recognized?'':' · recorded by reviewer, check interpretation')))
   const brief=combine([
    block('Confirmed requirements',scope.length?scope.map(s=>'- '+s):['No agreed builder tasks identified.']),
-   readiness,dependencies,constraints,owners,exclusions,unclear,missing
+   readiness,dependencies,deliveryDetails,recordedAnswers,constraints,owners,exclusions,unclear,missing
   ])
   const pending=open.filter(f=>!['Timing','Quality','Review wording','Check input'].includes(f.id))
   const checklist=combine([
    scope.length?scope.map(s=>'[ ] '+s).join('\n'):'No clear builder tasks yet.',
-   exclusions,block('On hold · To be confirmed',pending.map(bullet)),owners,constraints
+   exclusions,block('On hold · To be confirmed',pending.map(bullet)),deliveryDetails,owners,constraints
   ])
   const questions=r.questions.map((item,i)=>(i+1)+'. '+item.q).join('\n')||'No outstanding questions detected.'
   return ['',brief,checklist,questions]

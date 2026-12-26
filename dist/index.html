@@ -68,6 +68,7 @@
    </div>
    <div id="msg" role="alert"></div>
    <button class="primary" id="run"><svg aria-hidden="true" focusable="false"><use href="#scan"/></svg><span>Review request</span><kbd aria-hidden="true">Ctrl ↵</kbd></button>
+   <div class="review-import"><label for="load-session">Restore an editable review file</label><input id="load-session" type="file" accept=".json,application/json"><p class="tip">Files contain client text. Nothing is automatically saved in this browser.</p></div>
    <p class="privacy" id="reminder"><svg aria-hidden="true" focusable="false"><use href="#shield"/></svg><span>Processed locally using rules, not a language model. Remove sensitive details before pasting.</span></p>
    <div id="source-info" hidden>
     <div class="bar"><strong id="evidence-label"></strong><button class="plain" id="back-result">Back to review</button></div>
@@ -91,6 +92,22 @@
    </div>
    <div id="result" hidden>
     <p class="tip" id="review-guide">Check findings against the source, then edit and export your handoff. Save before closing this tab.</p>
+    <details id="client-workflow" class="workflow-card">
+     <summary><strong>Add client reply</strong><span id="history-count" class="tip"></span></summary>
+     <p class="tip">Keep the original request. Preview the reply and its effects before accepting it.</p>
+     <label for="reply-question">Decision this reply addresses (optional)</label>
+     <select id="reply-question"><option value="">General update</option></select>
+     <label for="reply-text">Client reply</label>
+     <textarea id="reply-text" maxlength="3000" rows="3" autocomplete="off" spellcheck="false" placeholder="Make it five pages."></textarea>
+     <label for="reply-mode">How should this reply apply?</label>
+     <select id="reply-mode"><option value="append">Add new evidence</option><option value="pages">Replace previous page count</option><option value="clause">Replace one source clause</option></select>
+     <div id="replace-clause-box" hidden><label for="replace-clause">Source clause to supersede</label><select id="replace-clause"></select></div>
+     <div class="actions"><button id="preview-reply" class="primary">Preview changes</button><button id="undo-reply" class="plain" disabled>Undo last accepted reply</button></div>
+     <p id="reply-error" role="status" class="tip"></p>
+     <section id="reply-preview" aria-label="Reply preview" hidden></section>
+     <details id="reply-history"><summary>Reply history</summary><div id="reply-history-list"></div></details>
+     <div class="actions"><button id="save-session" class="plain">Save editable review file</button></div>
+    </details>
     <div id="tabs" role="radiogroup" aria-label="Review sections"></div>
     <div id="facts"></div>
     <div id="editor" hidden>
@@ -119,8 +136,8 @@
  <div class="bar"><h2 id="how-title">How it works</h2><button class="plain" aria-label="Close help" id="close-help"><svg aria-hidden="true" focusable="false"><use href="#close"/></svg></button></div>
  <h3>Start with a message</h3><p>Paste one English request, or try a sample. BriefReady uses local rules to find common website, app and design requirements. It can miss context or unfamiliar wording.</p>
  <h3>Check the evidence</h3><p>Choose any quoted finding to locate the original text. Use Hold if a task needs confirmation. It moves out of the generated checklist until you restore it. Exclusions stay separate.</p>
- <h3>Prepare the handoff</h3><p>Edit the brief, checklist or questions. Copy a section, copy the first five questions, or save the whole review with its source. Edits to one draft leave other sections unchanged.</p>
+ <h3>Prepare the handoff</h3><p>Edit the brief, checklist or questions. Copy a section, copy the first five questions, or save the whole review with its source. Edits to one draft leave other sections unchanged. Use Add client reply to preview and accept changes without rewriting the original.</p>
  <p class="notice">The app keeps work in this tab. Save or copy your review before refreshing or closing the page. No client message goes to a model or server.</p>
 </dialog>
-<script src="review.js"></script><script src="drafts.js"></script><script src="requirement-state.js"></script><script src="app.js"></script>
+<script src="review.js"></script><script src="drafts.js"></script><script src="requirement-state.js"></script><script src="workflow.js"></script><script src="app.js"></script>
 </body></html>

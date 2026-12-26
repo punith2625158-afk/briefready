@@ -1,0 +1,230 @@
+'use strict'
+// Local client-request ledger. Only the original and reviewer-accepted replies
+// contribute to the effective request. All offsets are UTF-16 offsets.
+;(function(root){
+ const review=typeof module!=='undefined'?require('./review.js'):root.review
+ const MAX_EVENTS=24, MAX_SOURCE=8000
+ const quantity=/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|single)[ -]pages?\b/gi
+ const canon=s=>s.trim().replace(/\s+/g,' ').toLowerCase()
+ const projectIds=new Set(['Website','App','Dashboard','Design','Store','Report','Documentation'])
+ const clone=o=>JSON.parse(JSON.stringify(o))
+ const requireText=(text,limit=MAX_SOURCE)=>{
+  if(typeof text!=='string'||text.length>limit||!/[\p{L}\d]/u.test(text))throw Error('Enter a non-empty request or reply within the character limit.')
+  return text
+ }
+ function create(original){
+  requireText(original)
+  return {schema:1,original,version:0,events:[]}
+ }
+ function activeMessages(session){
+  return [{id:'original',text:session.original},...session.events.filter(e=>e.status==='accepted').map(e=>({id:e.id,text:e.text}))]
+ }
+ function effective(session){
+  const messages=activeMessages(session),spans=[],parts=[]
+  let at=0
+  for(const m of messages){
+   const removed=session.events.filter(e=>e.status==='accepted').flatMap(e=>e.replace||[]).filter(r=>r.messageId===m.id)
+   // Keep line and source positions. Masked text is never displayed as an exact quote.
+   const chars=m.text.split('')
+   for(const r of removed)for(let i=r.start;i<r.end;i++)if(!/[\r\n]/.test(chars[i]))chars[i]=' '
+   const text=chars.join('')
+   if(parts.length){parts.push('\n');at++}
+   spans.push({id:m.id,text:m.text,working:text,start:at,end:at+text.length,removed})
+   parts.push(text);at+=text.length
+  }
+  const text=parts.join('')
+  if(text.length>MAX_SOURCE)throw Error('The combined original and accepted replies exceed 8,000 characters. Export and start a new review.')
+  return {text,spans}
+ }
+ function locate(eff,at,quote){
+  const end=at+quote.length
+  const m=eff.spans.find(s=>at>=s.start&&end<=s.end)
+  if(!m||eff.text.slice(at,end)!==quote)return null
+  const start=at-m.start,stop=end-m.start
+  const exact=m.text.slice(start,stop)
+  return {messageId:m.id,start,end:stop,quote:exact,partlySuperseded:exact!==quote}
+ }
+ function clauses(eff){
+  const result=[]
+  for(const m of eff.spans){
+   // A replacement selection uses a complete source clause. Keep other clauses
+   // untouched and never manufacture source text.
+   for(const match of m.working.matchAll(/[^.!?;\r\n]+(?:[.!?;](?=\s|$)|$)?/g)){
+    const text=match[0].trim()
+    if(!text)continue
+    let start=match.index+match[0].indexOf(text)
+    if(!/[\p{L}\d]/u.test(text))continue
+    result.push({messageId:m.id,start,end:start+text.length,quote:m.text.slice(start,start+text.length)})
+   }
+  }
+  return result
+ }
+ function pageTargets(eff,report,reply){
+  const matches=[...reply.matchAll(quantity)]
+  if(matches.length!==1||/\b(?:maybe|could|might|up to|at least|at most|from|between|or|if|unless)\b/i.test(reply))throw Error('Give one explicit replacement page count, or select the exact clause to replace.')
+  const replyType=/\b(?:website|site)\b/i.test(reply)?'Website':/\b(?:brochure|poster)\b/i.test(reply)?'Design':/\b(?:app|application)\b/i.test(reply)?'App':null
+  const types=new Set(report.facts.filter(f=>projectIds.has(f.id)&&f.kind!=='Excluded').map(f=>f.id))
+  if(types.size>1&&!replyType)throw Error('Several deliverables are present. Name the deliverable in the reply or select a source clause.')
+  const ranges=[]
+  for(const f of report.facts.filter(f=>f.id==='Pages'&&f.kind!=='Excluded')){
+   const m=eff.spans.find(s=>f.at>=s.start&&f.at+f.quote.length<=s.end)
+   if(!m)continue
+   const q=[...f.quote.matchAll(quantity)]
+   if(q.length!==1)continue
+   const hit=q[0],start=f.at-m.start+hit.index,end=start+hit[0].length
+   const before=m.working.slice(0,start),after=m.working.slice(end)
+   const nearby=before.slice(Math.max(before.lastIndexOf('.'),before.lastIndexOf('\n'),before.lastIndexOf(';'))+1)+' '+hit[0]+' '+after.split(/[.;\n]/)[0]
+   const type=/\b(?:website|site)\b/i.test(nearby)?'Website':/\b(?:brochure|poster)\b/i.test(nearby)?'Design':/\b(?:app|application)\b/i.test(nearby)?'App':null
+   if(replyType&&types.size>1&&type!==replyType)continue
+   if(!ranges.some(r=>r.messageId===m.id&&r.start===start&&r.end===end))ranges.push({messageId:m.id,start,end,quote:m.text.slice(start,end)})
+  }
+  if(!ranges.length)throw Error('No unambiguous page count was found. Choose a complete source clause instead.')
+  return ranges
+ }
+ function audit(session,held=new Set()){
+  const eff=effective(session),base=review(eff.text,held)
+  if(base.limited)throw Error('The combined request is too dense. Shorten the next reply or export and start a new review.')
+  const context=(q,r)=>JSON.stringify([q.id,q.q,r.facts.filter(f=>f.id===q.id||f.id===q.id.split(' · ')[0]).map(f=>[f.kind,canon(f.quote)]),r.graph?.edges?.filter(e=>e.task===q.id||e.requires===q.id)||[]])
+  const activeAnswers=session.events.filter(e=>e.status==='accepted'&&e.question)
+  const answered=[],stale=[]
+  for(const e of activeAnswers){
+   const q=base.questions.find(q=>q.id===e.question.id)
+   if(!q){answered.push({id:e.question.id,text:e.text,messageId:e.id,recognized:true});continue}
+   if(e.question.signature===context(q,base)&&q.w<9&&!base.facts.some(f=>f.id===q.id&&(f.conflict||f.dependency))){
+    answered.push({id:q.id,text:e.text,messageId:e.id,recognized:false})
+   }else stale.push({id:e.question.id,text:e.text,messageId:e.id,reason:'The decision is still unresolved or its evidence has changed.'})
+  }
+  const recordedIds=new Set(answered.map(a=>a.id))
+  const open=base.questions.filter(q=>!recordedIds.has(q.id))
+  const ranked=rankQuestions(open,base)
+  const facts=base.facts.map(f=>({...f,evidence:locate(eff,f.at,f.quote)}))
+  if(facts.some(f=>!f.evidence))throw Error('Unable to map a finding to a source message.')
+  return {eff,base,report:{...base,facts,questions:ranked.eligible,blockedQuestions:ranked.blocked,answers:answered,staleAnswers:stale,gaps:base.gaps.filter(g=>!recordedIds.has(g)),readiness:readiness(base,eff)},context}
+ }
+ function rankQuestions(questions,report){
+  // Operational model: each open question represents a decision; ancestral
+  // decisions may affect other open decisions down an explicit dependency graph.
+  // Effort is a transparent heuristic, not a measured human response time.
+  const ids=new Set(questions.map(q=>q.id)),blockedTasks=new Set(report.graph?.blockedTasks||[])
+  const edges=report.graph?.edges||[]
+  const unresolved=new Set(questions.filter(q=>q.w>=9||report.facts.some(f=>f.id===q.id&&f.kind==='Unclear')).map(q=>q.id))
+  const blocked=[],pool=[]
+  for(const q of questions){
+   const prerequisites=edges.filter(e=>e.task===q.id&&blockedTasks.has(q.id)&&unresolved.has(e.requires)).map(e=>e.requires)
+   if(prerequisites.length&&!/\b(?:before|prerequisite|approval|circular|depend)\b/i.test(q.q+' '+q.reason)){blocked.push({...q,blockedBy:[...new Set(prerequisites)]});continue}
+   const paths=report.graph?.impact?.find(x=>x.prerequisite===q.id)?.affected||[]
+   const covers=[...new Set([q.id,...paths.map(x=>x.task).filter(x=>ids.has(x))])]
+   const effort=/\b(which version|yes or no|is .* intentional|which channel|what valid future|what target|what date)\b/i.test(q.q)?1:/\b(and|how|criteria|conditions|data sources|roles|each)\b/i.test(q.q)?2:1
+   pool.push({...q,covers,effort})
+  }
+  const uncovered=new Set(pool.flatMap(q=>q.covers))
+  const eligible=[]
+  while(pool.length){
+   const value=q=>q.covers.filter(x=>uncovered.has(x)).length/q.effort
+   // Resolve critical safety decisions first; optimize coverage/effort among
+   // questions with the same safety class. Always explain the estimated score.
+   pool.sort((a,b)=>(b.w>=10)-(a.w>=10)||value(b)-value(a)||(b.w||0)-(a.w||0)||(b.downstreamImpact||0)-(a.downstreamImpact||0)||a.id.localeCompare(b.id))
+   const q=pool.shift()
+   const marginal=q.covers.filter(x=>uncovered.has(x))
+   eligible.push({...q,marginal,priorityScore:marginal.length/q.effort})
+   marginal.forEach(x=>uncovered.delete(x))
+  }
+  return {eligible,blocked}
+ }
+ function readiness(report,eff){
+  const rows=[],taskIds=new Set([...report.tasks,...report.facts.filter(f=>f.kind==='Unclear'&&(f.conflict||f.dependency||f.held)).map(f=>f.id)])
+  for(const id of taskIds){
+   const scope=report.facts.filter(f=>f.id===id&&['Required','Unclear'].includes(f.kind))
+   if(!scope.length||(!report.tasks.includes(id)&&!scope.some(f=>f.dependency||f.held||f.conflict)))continue
+   const name=id.toLowerCase()
+   const owners=report.facts.filter(f=>f.kind==='Owner'&&(f.quote.toLowerCase().includes(name)||(id==='Website'&&/\b(?:copy|content|images|logo)\b/i.test(f.quote))))
+   const criteria=report.facts.filter(f=>f.id==='Acceptance'&&(f.quote.toLowerCase().includes(name)||report.tasks.length===1))
+   const explicit=clauses(eff)
+   const namedOwners=explicit.filter(f=>new RegExp('\\b'+name.replace(/[.*+?^$${}()|[\]\\]/g,'\\$&')+'\\b','i').test(f.quote)&&/\b(?:input owner|owner|responsible for)\b/i.test(f.quote))
+   const namedCriteria=explicit.filter(f=>f.quote.toLowerCase().includes(name)&&/\b(?:acceptance|accept if|done when|passes when|acceptance criteria)\b/i.test(f.quote))
+   const evidence=f=>locate(eff,f.at,f.quote)
+   rows.push({id,state:report.tasks.includes(id)?'in scope':'on hold',owners:[...owners.map(evidence).filter(Boolean),...namedOwners],criteria:[...criteria.map(evidence).filter(Boolean),...namedCriteria]})
+  }
+  return rows
+ }
+ function signature(report){
+  const groups=new Map()
+  for(const f of report.facts){const key=f.id+(f.field?' · '+f.field:'');if(!groups.has(key))groups.set(key,[]);groups.get(key).push(f.kind+': '+(f.evidence?.quote||f.quote))}
+  return groups
+ }
+ function diff(before,after){
+  const a=signature(before),b=signature(after),changes=[]
+  for(const id of new Set([...a.keys(),...b.keys()])){
+   const x=(a.get(id)||[]).sort(),y=(b.get(id)||[]).sort()
+   if(JSON.stringify(x)!==JSON.stringify(y))changes.push({id,before:x,after:y})
+  }
+  return {changes,added:after.tasks.filter(t=>!before.tasks.includes(t)),removed:before.tasks.filter(t=>!after.tasks.includes(t)),stale:after.staleAnswers}
+ }
+ function preview(session,text,{mode='append',clause=null,questionId=null}={},held=new Set()){
+  requireText(text,3000)
+  if(session.events.length>=MAX_EVENTS)throw Error('Reply history is full. Export the review before starting a fresh session.')
+  if(activeMessages(session).some(m=>canon(m.text)===canon(text)))throw Error('This message has already been accepted.')
+  const before=audit(session,held),id='reply-'+(session.events.length+1)
+  let replace=[]
+  if(mode==='pages')replace=pageTargets(before.eff,before.base,text)
+  else if(mode==='clause'){
+   const exact=clauses(before.eff).find(x=>clause&&x.messageId===clause.messageId&&x.start===clause.start&&x.end===clause.end)
+   if(!exact)throw Error('Select a current source clause to replace.')
+   replace=[exact]
+  }else if(mode!=='append')throw Error('Unknown reply mode.')
+  const q=questionId?before.base.questions.find(q=>q.id===questionId):null
+  if(questionId&&!q)throw Error('This question changed. Select a current question.')
+  const event={id,text,mode,replace,status:'accepted',createdVersion:session.version+1,holds:[...held],question:q?{id:q.id,signature:before.context(q,before.base)}:null}
+  const next={...session,version:session.version+1,events:[...session.events,event]}
+  const after=audit(next,held)
+  return {version:session.version,event,diff:diff(before.report,after.report),before:before.report,after:after.report,working:after.eff.text}
+ }
+ function commit(session,p,accept=true){
+  if(!p||session.version!==p.version||p.event.id!=='reply-'+(session.events.length+1))throw Error('This preview is out of date. Preview the reply again.')
+  return {...session,version:session.version+1,events:[...session.events,{...clone(p.event),status:accept?'accepted':'rejected'}]}
+ }
+ function undo(session){
+  const last=session.events.findLastIndex(e=>e.status==='accepted')
+  if(last<0)throw Error('No accepted reply to undo.')
+  return {...session,version:session.version+1,events:session.events.map((e,i)=>i===last?{...e,status:'undone',undoneVersion:session.version+1}:e)}
+ }
+ function serialize(session){return JSON.stringify(session,null,2)}
+ // Replay only validated operations. Never trust imported offsets, signatures,
+ // executable content, prototypes or saved generated output.
+ function deserialize(input){
+  if(typeof input!=='string'||input.length>200000)throw Error('Invalid or oversized review file.')
+  const data=JSON.parse(input)
+  if(!data||data.schema!==1||!Array.isArray(data.events)||data.events.length>MAX_EVENTS)throw Error('Invalid review format.')
+  let s=create(data.original)
+  const timeline=[]
+  for(const e of data.events){
+   if(!e||!['accepted','rejected','undone'].includes(e.status)||!Number.isSafeInteger(e.createdVersion)||e.createdVersion<1||!Array.isArray(e.holds)||e.holds.length>140||!e.holds.every(x=>typeof x==='string'&&x.length<=200))throw Error('Invalid reply history.')
+   timeline.push({version:e.createdVersion,action:'create',e})
+   if(e.status==='undone'){
+    if(!Number.isSafeInteger(e.undoneVersion)||e.undoneVersion<=e.createdVersion)throw Error('Invalid undo record.')
+    timeline.push({version:e.undoneVersion,action:'undo',e})
+   }
+  }
+  timeline.sort((a,b)=>a.version-b.version)
+  for(const t of timeline){
+   if(t.version!==s.version+1)throw Error('Invalid revision sequence.')
+   const e=t.e
+   if(t.action==='undo'){
+    if(s.events.findLast(x=>x.status==='accepted')?.id!==e.id)throw Error('Undo order does not match the saved history.')
+    s=undo(s);continue
+   }
+   if(e.id!=='reply-'+(s.events.length+1))throw Error('Invalid reply identity.')
+   const p=preview(s,e.text,{mode:e.mode,clause:e.mode==='clause'?e.replace?.[0]:null,questionId:e.question?.id||null},new Set(e.holds))
+   if(JSON.stringify(p.event.replace)!==JSON.stringify(e.replace))throw Error('Replacement evidence does not match the saved messages.')
+   s=commit(s,p,e.status!=='rejected')
+  }
+  if(s.version!==data.version)throw Error('Saved version does not match the revision history.')
+  audit(s)
+  return s
+ }
+ function history(session){
+  return session.events.map(e=>e.id+' — '+e.status.toUpperCase()+'\n'+e.text+(e.question?'\nAnswered topic: '+e.question.id:'')+(e.replace.length?'\nSuperseded evidence: '+e.replace.map(r=>r.messageId+' ['+r.start+', '+r.end+']: “'+r.quote+'”').join('; '):'')).join('\n\n')
+ }
+ const api={create,effective,locate,clauses,audit,rankQuestions,preview,commit,undo,serialize,deserialize,history}
+ if(typeof module!=='undefined')module.exports=api;else root.BriefWorkflow=api
+})(globalThis)
