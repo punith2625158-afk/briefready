@@ -2,6 +2,7 @@
 // Pure text creation is shared by the editor, clipboard, download and print.
 const Drafts = (() => {
  const titles=['Findings','Brief','Checklist','Questions']
+ const MAX_DRAFT_LENGTH=262144
  const label=f=>f.id+(f.field?' · '+f.field:'')
  const unique=list=>[...new Set(list)]
  const block=(title,rows)=>rows.length?title+'\n'+rows.join('\n'):''
@@ -9,21 +10,14 @@ const Drafts = (() => {
  const quote=f=>f.evidence?.quote||f.quote
  const provenance=f=>(f.evidence?.messageId&&f.evidence.messageId!=='original'?' ['+f.evidence.messageId+']':'')+(f.evidence?.partlySuperseded?' [partly superseded]':'')
  const bullet=f=>'- '+label(f)+' — “'+quote(f)+'”'+provenance(f)
+ const sourceQuote=e=>'“'+quote(e)+'”'+provenance(e)
+ const blockingIssueCount=r=>(r.scopeIntelligence?.issues||[]).filter(i=>i.blocking===true).length
  const verbs=Object.freeze({'Custom page':'Build',Website:'Build',App:'Build',Dashboard:'Create',Booking:'Implement',Store:'Set up',Design:'Design',Documentation:'Prepare',Menu:'Include',Gallery:'Include',Blog:'Add',Login:'Implement',Payments:'Support',Chat:'Add',Export:'Support',Filters:'Include',Search:'Add',Map:'Include',Profile:'Include',Notifications:'Set up',Reviews:'Display','Data migration':'Deliver','Data pipeline':'Build','Contact form':'Implement'})
- function make(r) {
-  // Index facts once; preserve original order within each category.
-  const factsByKind=new Map()
-  for(const fact of r.facts){
-   if(!factsByKind.has(fact.kind))factsByKind.set(fact.kind,[])
-   factsByKind.get(fact.kind).push(fact)
-  }
-  const ofKind=kind=>factsByKind.get(kind)||[]
-  const required=ofKind('Required')
-  const open=ofKind('Unclear')
-  const scope=r.tasks.flatMap(id=>{
+ function scopeItems(r,required=r.facts.filter(f=>f.kind==='Required'),constraints=r.facts.filter(f=>f.kind==='Constraint')){
+  return r.tasks.flatMap(id=>{
    if(id==='User action')return unique(required.filter(f=>f.id===id).map(f=>f.quote))
    const values=unique(required.filter(f=>f.id===id).map(f=>f.field||f.quote))
-   const count=['Website','App','Design'].includes(id)&&ofKind('Constraint').find(f=>f.id==='Pages'&&(f.scope===id||!f.scope&&id==='Website')&&(!f.quantity||f.quantity.operator==='exact'))
+   const count=['Website','App','Design'].includes(id)&&constraints.find(f=>f.id==='Pages'&&(f.scope===id||!f.scope&&id==='Website')&&(!f.quantity||f.quantity.operator==='exact'))
    if(!Object.prototype.hasOwnProperty.call(verbs,id))return id+' — '+values.join(', ')
    const label=id==='Website'&&/\b(?:redesign|revamp|rebuild)\b/i.test(r.requestAction||'')?r.requestAction:verbs[id]
    const quantity=count?' ('+count.quote.replace(/[- ]page$/i,' pages')+')':''
@@ -39,37 +33,77 @@ const Drafts = (() => {
    const value=values.join(', ')
    return label+' '+value+quantity
   })
+ }
+ function previewDelta(current,proposed){
+  const before=unique(scopeItems(current).map(item=>'[ ] '+item)),after=unique(scopeItems(proposed).map(item=>'[ ] '+item))
+  const b=new Set(before),a=new Set(after)
+  return {current:before,proposed:after,added:after.filter(x=>!b.has(x)),removed:before.filter(x=>!a.has(x)),unchanged:before.filter(x=>a.has(x))}
+ }
+ function make(r) {
+  // Index facts once; preserve original order within each category.
+  const factsByKind=new Map()
+  for(const fact of r.facts){
+   if(!factsByKind.has(fact.kind))factsByKind.set(fact.kind,[])
+   factsByKind.get(fact.kind).push(fact)
+  }
+  const ofKind=kind=>factsByKind.get(kind)||[]
+  const required=ofKind('Required')
+  const open=ofKind('Unclear')
+  const scope=scopeItems(r,required,ofKind('Constraint'))
   const exclusions=block('Exclusions',ofKind('Excluded').map(bullet))
   const constraints=block('Constraints and decisions',ofKind('Constraint').map(bullet))
   const owners=block('Responsibilities',ofKind('Owner').map(bullet))
   const unclear=block('Unclear · To be confirmed',open.map(f=>'- '+label(f)+(f.held?' (held for review)':f.conflict?' (conflicting)':'')+' — “'+quote(f)+'”'+provenance(f)))
   const missing=block('Missing decisions',r.gaps.map(g=>'- '+g+' — To be confirmed'))
   // Explain readiness without inventing a probability or a confirmed decision.
-  const blockers=r.questions.filter(q=>q.w>=9)
+  const blockers=[...r.questions,...(r.blockedQuestions||[])].filter(q=>q.w>=9)
+  const acceptance=r.acceptanceReadiness||(!Array.isArray(r.readiness)?r.readiness:null)
   const readiness=block('Execution readiness',[
-   '- Status: '+(blockers.length&&(scope.length||r.graph?.blockedTasks?.length)?'Blocked by critical decisions':!scope.length?'Scope not established':r.questions.length?'Clarification needed':'No detected blockers'),
+   '- Status: '+(blockers.length||blockingIssueCount(r)||acceptance?.summary.blocked||r.conflicts?.length?'Blocked by critical decisions':!scope.length?'Scope not established':r.questions.length?'Clarification needed':'No detected blockers'),
    '- Confirmed task groups: '+scope.length,
-   '- Critical decisions: '+blockers.length+'; total open questions: '+r.questions.length,
-   ...blockers.map(q=>'- Resolve '+q.id+': '+q.q)
+   '- Critical decisions: '+blockers.length+'; total open eligible questions: '+r.questions.length,
+   ...blockers.map(q=>'- Resolve '+q.id+': '+q.q),
+   ...(r.blockedQuestions||[]).map(q=>'- Waiting question: '+q.q+' — first resolve '+q.blockedBy.join(', '))
   ])
+  const assessment=acceptance?block('Explainable acceptance readiness',[
+   '- Deliverable checks met: '+acceptance.summary.passed+'/'+acceptance.summary.total+(acceptance.summary.percent===null?' (no detected deliverables)':' · '+acceptance.summary.percent+'% coverage'),
+   '- '+acceptance.summary.blocked+' blocked deliverable checks; '+acceptance.summary.open+' open deliverable checks',
+   '- Blocking scope issues detected: '+blockingIssueCount(r)+'; classifier conflict records: '+(r.conflicts?.length||0)+' (these may overlap with each other and the deliverable checks; not additive).',
+   '- '+acceptance.rubric.interpretation,
+   ...(acceptance.inputResponsibilities?.entries||[]).map(e=>'- Input responsibility (not delivery accountability): '+sourceQuote(e)),
+   ...(acceptance.inputResponsibilities?.state==='missing'?['- Input responsibility: missing; confirm who supplies the required inputs.']:acceptance.inputResponsibilities?.state==='partial'?['- Input responsibility: some inputs stated, remaining assets or suppliers need clarification.']:[]),
+   ...acceptance.items.flatMap(item=>[
+    '- '+item.label+' — '+item.status.replaceAll('-',' ')+' ('+item.checks.filter(c=>c.state==='pass').length+'/'+item.checks.length+' checks met)',
+    ...item.checks.map(c=>'  - '+c.id+': '+c.state+' · '+c.reason+(c.evidence.length?' Evidence: '+c.evidence.map(sourceQuote).join('; '):'')),
+    ...item.criteria.map(c=>'  - Acceptance criterion ('+c.state+', '+(c.testable?'testable wording':'needs measurable pass condition')+'): '+sourceQuote(c))
+   ]),
+   ...acceptance.unmappedCriteria.map(c=>'- Acceptance criterion requiring a deliverable: '+sourceQuote(c))
+  ]):''
   const dependencies=block('Execution prerequisites',[
    ...ofKind('Constraint').filter(f=>f.id==='Approval dependency').map(f=>'- Approval prerequisite — “'+f.quote+'” (source character '+(f.at+1)+'); resolve approval authority before the conditional action.'),
    ...(r.dependencies||[]).map(d=>'- Blocked task: '+d.task+' — depends on “'+d.prerequisite+'” (source character '+(d.at+1)+').')
   ])
-  const deliveryDetails=block('Deliverable readiness',(r.readiness||[]).map(x=>'- '+x.id+' ('+x.state+'): input owner '+(x.owners.map(e=>e.quote+' ['+e.messageId+':'+e.start+'–'+e.end+']').join(' / ')||'to confirm')+'; acceptance '+(x.criteria.map(e=>e.quote+' ['+e.messageId+':'+e.start+'–'+e.end+']').join(' / ')||'to confirm')))
+  const deliveryDetails=block(acceptance?'Recorded input and acceptance wording (not approval or executed tests)':'Deliverable readiness',(Array.isArray(r.readiness)?r.readiness:[]).map(x=>'- '+x.id+' ('+x.state+'): input owner '+(x.owners.map(e=>e.quote+' ['+e.messageId+':'+e.start+'–'+e.end+']').join(' / ')||'to confirm')+'; acceptance '+(x.criteria.map(e=>e.quote+' ['+e.messageId+':'+e.start+'–'+e.end+']').join(' / ')||'to confirm')))
   const recordedAnswers=block('Recorded client replies',(r.answers||[]).map(a=>'- '+a.id+' — “'+a.text+'” ['+a.messageId+']'+(a.recognized?'':' · recorded by reviewer, check interpretation')))
   const conflicts=block('Conflicts requiring reconciliation',(r.conflicts||[]).map(c=>'- '+c.type+(c.affected.length?' · affected '+c.affected.join(', '):'')+' — '+c.evidence.map(e=>'“'+(e.evidence?.quote||e.quote)+'”'+(e.evidence?.messageId?' ['+e.evidence.messageId+']':'')).join(' versus ')))
+  const scopeIssues=block('Evidence-backed scope issues',(r.scopeIntelligence?.issues||[]).flatMap(issue=>[
+   '- '+issue.title+' · '+(issue.blocking?'Blocked':'Review required')+' — '+issue.detail,
+   ...issue.evidence.map(e=>'  - Evidence: '+sourceQuote(e)),
+   ...(issue.question?['  - Ask: '+issue.question]:[])
+  ]))
   const brief=combine([
    block('Confirmed requirements',scope.length?scope.map(s=>'- '+s):['No agreed builder tasks identified.']),
-   readiness,dependencies,conflicts,deliveryDetails,recordedAnswers,constraints,owners,exclusions,unclear,missing
+   readiness,assessment,dependencies,conflicts,scopeIssues,deliveryDetails,recordedAnswers,constraints,owners,exclusions,unclear,missing
   ])
   const pending=open.filter(f=>!['Timing','Quality','Review wording','Check input'].includes(f.id))
   const checklist=combine([
    scope.length?scope.map(s=>'[ ] '+s).join('\n'):'No clear builder tasks yet.',
-   exclusions,block('On hold · To be confirmed',pending.map(bullet)),conflicts,deliveryDetails,owners,constraints
+   exclusions,block('On hold · To be confirmed',pending.map(bullet)),conflicts,scopeIssues,deliveryDetails,owners,constraints
   ])
   const questions=r.questions.map((item,i)=>(i+1)+'. '+item.q).join('\n')||'No outstanding questions detected.'
-  return ['',brief,checklist,questions]
+  const drafts=['',brief,checklist,questions]
+  if(drafts.some(text=>text.length>MAX_DRAFT_LENGTH))throw Error('This request is too dense to produce a safely editable review. Split it into shorter requests or reduce repeated/conflicting rules. Your previous review is unchanged.')
+  return drafts
  }
  // Preserve line structure because a new line can introduce a task.
  const splitLines=text=>text.split(/\r\n|[\r\n\u2028\u2029\u0085\v\f]/)
@@ -113,6 +147,6 @@ const Drafts = (() => {
  .replace(/\bBearer[ \t]+[A-Za-z0-9._~+\/-]{12,}={0,2}/gi,'Bearer [TOKEN REDACTED]')
  .replace(/\b(password|passphrase|api[_ -]?key|secret|access[_ -]?token)([ \t]*[:=][ \t]*)(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\r\n\u2028\u2029]+)/gi,'$1$2[SECRET REDACTED]');
 }
- return {titles,label,make,section,full,changed,shortlist,redactExport}
+ return {titles,MAX_DRAFT_LENGTH,label,make,previewDelta,blockingIssueCount,section,full,changed,shortlist,redactExport}
 })()
 if(typeof module!=='undefined')module.exports=Drafts

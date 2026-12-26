@@ -26,7 +26,7 @@ def heading(k,title,page):
  text(48,H-106,title,25,ink,'Helvetica-Bold')
  c.setStrokeColor(color(border));c.line(48,42,W-48,42)
  text(48,25,'Purushothaman R  |  CodeUnited India 2026  |  Round 3',8.5,muted)
- c.setFont('Helvetica',8.5);c.setFillColor(color(muted));c.drawRightString(W-48,25,f'{page} / 5')
+ c.setFont('Helvetica',8.5);c.setFillColor(color(muted));c.drawRightString(W-48,25,f'{page} / 6')
  return H-130
 def h2(y,s):
  text(48,y,s,13,teal,'Helvetica-Bold');return y-8
@@ -48,8 +48,8 @@ y=link(y,'Working product (Vercel primary)','https://briefready-team-lion.vercel
 y=link(y,'Public source and reproducible tests','https://github.com/punith2625158-afk/briefready')
 y=card(y,'01  Cross-clause conflict review','Exact quotations and affected tasks are visible. Permissions, dates, quantities and dependencies are reconciled without holding unrelated work.',74)
 y=card(y,'02  Separate client reply history','Preview facts and checklist before applying a reply. The original remains immutable. Accept, reject, undo, save and restore.',74)
-y=card(y,'03  Adaptive questions and deliverable readiness','Resolve critical risks first, then rank marginal decision coverage per effort. Record explicit owners and acceptance conditions, flag missing ones.',74)
-y=section(y-6,'What changed since Round 2','No product-direction change. The browser-only deterministic NLP stack remains. The three improvements are the commitments on the Drive-submitted Round 2 report, page 3, plus readiness and launch/copy checks from the repository report, page 4.')
+y=card(y,'03  Adaptive questions and deliverable readiness','Resolve critical risks first, then rank marginal decision coverage per effort. Show input providers separately from delivery accountability; flag missing or untestable acceptance and prerequisites.',74)
+y=section(y-6,'What changed since Round 2','No product-direction change. The browser-only deterministic NLP stack remains. The three improvements map to the saved 20 Dec Round 2 report, page 3, and the repository report, page 4. Both independent final-window engineering lineages were consolidated; the experimental pre-opening branch was excluded.')
 finish()
 
 y=heading('Product journey','One workflow, no walkthrough needed',2)
@@ -67,39 +67,50 @@ for i,(a,b) in enumerate(steps,1):
  rect(48,y-27,27,27,teal);text(57,y-18,str(i),12,'#FFFFFF','Helvetica-Bold')
  text(88,y-7,a,12,ink,'Helvetica-Bold');end=para(b,88,y-17,W-136,10.4,14,muted)
  y=min(end-18,y-42)
-y=section(y,'Readiness by deliverable','Explicit labels such as “Website input owner: marketing team” and “Website acceptance: contact page loads” attach to the task and travel through revisions and export. Missing values are marked for confirmation.')
+y=section(y-4,'Readiness by deliverable','Inspect five evidence-linked checks: scope, acceptance wording, testability, delivery accountability and prerequisites. A named input provider is separate from delivery accountability.')
 finish()
 
-y=heading('Engineering','Local, source-bound architecture',3)
+y=heading('Release safety challenge','Plan without false approval',3)
+y=para('Fictional request: Build a three-page website. Launch date must be January 4, 2027. Launch requires approved page copy from Priya. Priya will deliver approved page copy January 8, 2027.',48,y,499,11,15)-20
+y=section(y,'1. Review the contradiction','Locate both date clauses and inspect the affected release blocker. Priya is a required input provider, not automatically the delivery owner.')
+y=section(y,'2. Record a reviewed change','Replace the page count with five. Preview the old and proposed checklist before accepting. Next select the January 4 launch clause and replace it with January 10 through a separately recorded client reply.')
+y=section(y,'3. Keep the approval gate','The timing conflict disappears while the required approved copy remains outstanding. A changed launch date is not proof that the copy arrived. Original text and reviewed replies stay traceable.')
+y=section(y,'4. Readiness and handoff','Record that each page must have a unique title. The system identifies testable acceptance wording and remaining open checks; coverage is not proof of execution. Copy the handoff or save editable JSON; undo restores prior active scope.')
+y=card(y,'Before reviewed changes','Three pages, January 4 launch, approved copy due January 8. The release is blocked by the date conflict and the approval prerequisite.',68)
+y=card(y,'After reviewed changes','Five pages, January 10 launch and unique-title acceptance wording. Date conflict cleared; approved copy remains outstanding.',68)
+y=section(y-6,'Reproducible verification','Original and convergence journeys passed Chromium and WebKit at 360 and 1280 px. Exact runtime CI and the reproducible scripts are linked in the repository.')
+finish()
+
+y=heading('Engineering','Local, source-bound architecture',4)
 y=para('HTML / CSS / JavaScript · static Vercel hosting · Node test runner · Python / Playwright · GitHub Actions. No model calls, training dataset, database, API key or external client-text processing.',48,y,499,11,15)-24
-nodes=[('Immutable source + reply ledger','Original and separate reply message IDs; validated revision operations and exact UTF-16 offsets.'),('Effective source + bounded NLP','Local rules classify scoped requirements, constraints, exclusions, quantities, dates and permissions.'),('Conflict / dependency engine','Compatible bounds, paired evidence and explicit directed edges. Propagate holds; detect cycles.'),('One report per revision','Lifecycle projection, readiness, question ordering and consistent brief/checklist/questions.'),('Browser-controlled outputs','Editable drafts, text, copy, print, best-effort redaction/fingerprint and explicit editable JSON save.')]
+nodes=[('Immutable source + reply ledger','Original and separate reply message IDs; validated revision operations and exact UTF-16 offsets.'),('Effective source + bounded NLP','Local rules classify scoped requirements, constraints, exclusions, quantities, dates and permissions.'),('Conflict / dependency engine','Compatible explicit bounds, paired evidence and directed edges. Propagate holds, detect cycles, and respect reviewer Hold/Resume for scoped grants.'),('One report per revision','Lifecycle, separate project-level blockers, five per-deliverable checks, adaptive question ordering and consistent drafts.'),('Browser-controlled outputs','Editable drafts, text, copy, print, best-effort redaction/fingerprint and explicit editable JSON save.')]
 for i,(title,body) in enumerate(nodes):
  rect(48,y-62,W-96,62,light if i%2==0 else paper,border)
  text(62,y-18,title,11,teal,'Helvetica-Bold');para(body,62,y-27,W-124,10.2,13)
  y-=72
  if i<len(nodes)-1:
   c.setStrokeColor(color(teal));c.line(W/2,y+10,W/2,y+1);c.line(W/2,y+1,W/2-4,y+5);c.line(W/2,y+1,W/2+4,y+5)
-y=section(y,'Technical safeguards','A prerequisite mention alone does not authorize implementation. Preview checks version and exact evidence; replay validates replacement ranges. Untrusted text is rendered as text. CSP disallows connections. Client confirmation and review remain necessary.')
+y=section(y-6,'Technical safeguards','A prerequisite mention alone does not authorize implementation. Preview validates version, exact evidence and draft bounds before acceptance; replay validates replacement ranges. Oversized generated drafts are rejected before altering the review. Untrusted text is rendered as text. CSP disallows connections. Client confirmation and review remain necessary.')
 finish()
 
-y=heading('Evidence','Tested behavior, measured trade-offs',4)
-y=para('Candidate evidence is pinned to GitHub commit 0a27431a5b61c22c3b2d76a2a12987cf94be3bd9. Both candidate CI runs passed; the final packaged release has its own qualification. Counts below distinguish test kinds.',48,y,499,10.5,14)-16
-for title,data in [('1,364 / 1,364','Integrated local Node test entries: 1,342 previous entries and 22 new Round 3 cases.'),('10,000 / 10,000','Separate generated expansion executions (9,400 distinct inputs); not an accuracy estimate.'),('4 / 4 contexts','New complete journey on Chromium and WebKit at 360 and 1280 px; original browser suite also passed.')]:
+y=heading('Evidence','Tested behavior, measured trade-offs',5)
+y=para('Runtime evidence is pinned to GitHub commit 2d8690034d50207b2c349d34e529be80a6ab81d5. Packaging and public deployment qualification are recorded separately in the repository. These counts distinguish test kinds.',48,y,499,10.5,14)-16
+for title,data in [('1,461 / 1,461','Local regression entries: prior main suite, convergence, security bounds and independent workflow checks.'),('10,000 / 10,000','Separate generated expansion executions (9,400 distinct inputs); not an accuracy estimate.'),('27 / 28 fixed predicates','Disclosed regression replay: 266/266 exact source references. All 28 intended behaviors inspected; one question ID differs from the fixed predicate.')]:
  y=card(y,title,data,58)
 y=h2(y-6,'Frozen synthetic ordering experiment')
-y=para('12 authored, disjoint scenario oracles frozen before implementation. Equal budgets: 5 turns / 6 effort units per case. Same eligible pool, fixed vs adaptive order. First-five lists and full traces are in qa/round3-ordering-results.json.',48,y,499,10,13)-14
+y=para('12 authored scenario oracles in a fixture commit timestamped before ranking implementation. Equal budgets: 5 turns / 6 effort units per case. Same eligible pool, fixed vs adaptive order. First-five lists and full traces are in qa/round3-ordering-results.json.',48,y,499,10,13)-14
 rows=[('Measure','Fixed','Adaptive'),('Decisions covered','47 / 53','48 / 53'),('Effort units','63','68'),('Turns','46','47'),('Unresolved','6','5')]
 for i,row in enumerate(rows):
  c.setFillColor(color(teal if i==0 else (paper if i%2 else '#FFFFFF')));c.rect(48,y-24,W-96,24,fill=1,stroke=0)
  for x,v in zip([60,330,440],row):text(x,y-16,v,10,'#FFFFFF' if i==0 else ink,'Helvetica-Bold' if i==0 else 'Helvetica')
  y-=24
 y-=11
-y=para('Coverage wins/ties/losses: 1/11/0. Adaptive covered one more decision but incurred five extra estimated effort units. No human-feedback or efficiency claim. Chromium synchronous UI generation p95: 3.4 ms baseline, 3.6 ms candidate (270 samples each, excluding paint/network).',48,y,499,10,13)-10
-text(48,y,'CI: 51992540798 + 51992540768 | Reproduce from the README.',9,muted)
+y=para('Coverage wins/ties/losses: 1/11/0. Adaptive covered one more decision but incurred five extra estimated effort units and one additional turn. No human-feedback or efficiency claim. Convergence rerun reproduces the same totals.',48,y,499,10,13)-10
+text(48,y,'CI: 51995967138 + 51995967089 | Reproduce from the README.',9,muted)
 finish()
 
-y=heading('Handoff','Limits, roadmap and ownership',5)
-y=section(y,'Known product limits','English deterministic rules can miss implied intent, unfamiliar phrases, complex exceptions and ambiguous dates. Explicit clause replacement is required for revisions outside supported page counts. Low-risk linked responses may be recorded by the reviewer without semantic confirmation. Readiness is not legal authorization. Input: combined 8,000 UTF-16 units; 24 reply events. Redaction is best-effort. No independent user study, WCAG certification or penetration test is claimed.')
+y=heading('Handoff','Limits, roadmap and ownership',6)
+y=section(y,'Known product limits','English deterministic rules can miss implied intent, unfamiliar phrases, complex exceptions and ambiguous dates. Explicit clause replacement is required for revisions outside supported page counts. Unrecognized linked answers remain unresolved. Readiness is not legal authorization. Input: combined 8,000 UTF-16 units; 24 reply events. Dense reviews beyond safe generated-draft limits are rejected; redaction is best-effort. No independent user study, WCAG certification or penetration test is claimed.')
 y=section(y,'30 days: validate with target users','Recruit freelancers for independent usability and blinded scope annotation. Measure false commitments, false holds, agreement and actual clarification effort. Improve the development set separately from frozen evaluation.')
 y=section(y,'60 days: deepen language support','Handle richer multi-object scopes and temporal conditions. Add native-language-reviewed multilingual cases. Perform manual accessibility and security review.')
 y=section(y,'90 days: accountable collaboration','Explore explicit opt-in encrypted persistence, multi-reviewer evidence and stronger audit trails. Keep browser-local use available without paid APIs.')

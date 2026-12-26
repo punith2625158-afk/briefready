@@ -2,7 +2,9 @@
 // Local client-request ledger. Only the original and reviewer-accepted replies
 // contribute to the effective request. All offsets are UTF-16 offsets.
 ;(function(root){
- const review=typeof module!=='undefined'?require('./review.js'):(...args)=>root.review(...args)
+ const review=typeof module!=='undefined'?require('./integrated-review.js'):(...args)=>root.reviewProject(...args)
+ const draftOutput=typeof module!=='undefined'?require('./drafts.js'):Drafts
+ const validPreviews=new WeakMap()
  const MAX_EVENTS=24, MAX_SOURCE=8000
  const quantity=/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|single)[ -]pages?\b/gi
  const canon=s=>s.trim().replace(/\s+/g,' ').toLowerCase()
@@ -96,17 +98,26 @@
   const answered=[],stale=[]
   for(const e of activeAnswers){
    const q=base.questions.find(q=>q.id===e.question.id)
-   if(!q){answered.push({id:e.question.id,text:e.text,messageId:e.id,recognized:true});continue}
-   if(e.question.signature===context(q,base)&&q.w<9&&!base.facts.some(f=>f.id===q.id&&(f.conflict||f.dependency))){
+   if(!q&&!base.gaps.includes(e.question.id)){answered.push({id:e.question.id,text:e.text,messageId:e.id,recognized:true});continue}
+   if(q&&e.question.signature===context(q,base)&&q.w<9&&!base.facts.some(f=>f.id===q.id&&(f.conflict||f.dependency))){
     answered.push({id:q.id,text:e.text,messageId:e.id,recognized:false})
+    stale.push({id:q.id,text:e.text,messageId:e.id,reason:'Reply recorded, but the detector still finds this decision unresolved. Record the specific agreed requirement.'})
    }else stale.push({id:e.question.id,text:e.text,messageId:e.id,reason:'The decision is still unresolved or its evidence has changed.'})
   }
-  const recordedIds=new Set(answered.map(a=>a.id))
+  const recordedIds=new Set(answered.filter(a=>a.recognized).map(a=>a.id))
   const open=base.questions.filter(q=>!recordedIds.has(q.id))
   const ranked=rankQuestions(open,base)
   const facts=base.facts.map(f=>({...f,evidence:locate(eff,f.at,f.quote)}))
   if(facts.some(f=>!f.evidence))throw Error('Unable to map a finding to a source message.')
-  return {eff,base,report:{...base,facts,conflicts:(base.conflicts||[]).map(c=>({...c,evidence:c.evidence.map(e=>({...e,evidence:locate(eff,e.at,e.quote)}))})),questions:ranked.eligible,blockedQuestions:ranked.blocked,answers:answered,staleAnswers:stale,gaps:base.gaps.filter(g=>!recordedIds.has(g)),readiness:readiness(base,eff)},context}
+  const mapEvidence=e=>({...e,evidence:locate(eff,e.at,e.quote)})
+  const acceptance=base.readiness
+  const acceptanceReadiness=acceptance&&{
+   ...acceptance,items:acceptance.items.map(item=>({...item,evidence:item.evidence.map(mapEvidence),criteria:item.criteria.map(mapEvidence),checks:item.checks.map(check=>({...check,evidence:check.evidence.map(mapEvidence)}))})),
+   unmappedCriteria:acceptance.unmappedCriteria.map(mapEvidence),
+   inputResponsibilities:acceptance.inputResponsibilities&&{...acceptance.inputResponsibilities,entries:acceptance.inputResponsibilities.entries.map(mapEvidence)}
+  }
+  const scopeIntelligence={...base.scopeIntelligence,issues:(base.scopeIntelligence?.issues||[]).map(issue=>({...issue,evidence:issue.evidence.map(mapEvidence)}))}
+  return {eff,base,report:{...base,facts,scopeIntelligence,conflicts:(base.conflicts||[]).map(c=>({...c,evidence:c.evidence.map(mapEvidence)})),questions:ranked.eligible,blockedQuestions:ranked.blocked,answers:answered,staleAnswers:stale,gaps:base.gaps.filter(g=>!recordedIds.has(g)),readiness:readiness(base,eff),acceptanceReadiness},context}
  }
  function rankQuestions(questions,report){
   // Operational model: each open question represents a decision; ancestral
@@ -185,10 +196,17 @@
   const event={id,text,mode,replace,status:'accepted',createdVersion:session.version+1,holds:[...held],question:q?{id:q.id,signature:before.context(q,before.base)}:null}
   const next={...session,version:session.version+1,events:[...session.events,event]}
   const after=audit(next,held)
-  return {version:session.version,event,diff:diff(before.report,after.report),before:before.report,after:after.report,working:after.eff.text}
+  draftOutput.make(after.report) // Never offer acceptance of an uneditable generated review.
+  const result={version:session.version,event,diff:diff(before.report,after.report),before:before.report,after:after.report,working:after.eff.text}
+  validPreviews.set(result,{session,sessionState:JSON.stringify(session),eventState:JSON.stringify(event)})
+  return result
  }
  function commit(session,p,accept=true){
-  if(!p||session.version!==p.version||p.event.id!=='reply-'+(session.events.length+1))throw Error('This preview is out of date. Preview the reply again.')
+  if(!p||session.version!==p.version||p.event?.id!=='reply-'+(session.events.length+1))throw Error('This preview is out of date. Preview the reply again.')
+  const valid=validPreviews.get(p)
+  if(!valid||valid.session!==session||valid.sessionState!==JSON.stringify(session)||valid.eventState!==JSON.stringify(p.event))throw Error('Invalid or altered preview. Preview the reply again.')
+  if(typeof accept!=='boolean')throw Error('Invalid reply decision.')
+  validPreviews.delete(p)
   return {...session,version:session.version+1,events:[...session.events,{...clone(p.event),status:accept?'accepted':'rejected'}]}
  }
  function undo(session){

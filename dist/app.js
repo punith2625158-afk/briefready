@@ -11,7 +11,8 @@ const examples=[
  'Build a simple appointment page. Collect name and email. Send reminders, but never send email.',
  'Design a brochure and a poster. We will send all copy and images. Keep it minimal. Deliver in ten days.',
  'Build a 3-page website with a contact form. Collect name and email. Never collect email. Make the site 5 pages. No login.',
- 'Build a five-page recruitment site. Launch three first. Applicants must be able to upload resumes. No login except admins. We will provide the copy.'
+ 'Build a five-page recruitment site. Launch three first. Applicants must be able to upload resumes. No login except admins. We will provide the copy.',
+ 'Build a three-page website. Launch date must be January 4, 2027. Launch requires approved page copy from Priya. Priya will deliver approved page copy January 8, 2027.'
 ]
 let report,source='',originals=[],drafts=[],selected=0,timer,held=new Set(),filter='All'
 let session=null, effectiveView=null, pendingReply=null, draftArchive=[], projectedStates=[]
@@ -96,19 +97,20 @@ function selectFact(f,b){
  evidenceTrigger=b
  $('source-info').hidden=false
  const e=f.evidence||(effectiveView&&BriefWorkflow.locate(effectiveView,f.at,f.quote))
- const isOriginal=!e||e.messageId==='original'
- const message=isOriginal?raw.value:session.events.find(x=>x.id===e.messageId)?.text||''
+ const isOriginal=e?.messageId==='original'&&!e.partlySuperseded
+ const hasOrigin=!!e
+ const message=e?.messageId==='original'?raw.value:e?session.events.find(x=>x.id===e.messageId)?.text||'':''
  const start=e?.start??f.at,end=e?.end??f.at+f.quote.length,quote=e?.quote||f.quote
  const line=message.slice(0,start).split(/\r\n|\r|\n/).length
  const endLine=line+quote.split(/\r\n|\r|\n/).length-1
- $('evidence-location').textContent=(isOriginal?'':e.messageId+' · ')+(line===endLine?'Line '+line:'Lines '+line+'–'+endLine)
+ $('evidence-location').textContent=hasOrigin?((e.messageId==='original'?'':e.messageId+' · ')+(line===endLine?'Line '+line:'Lines '+line+'–'+endLine)):'Current reviewed source · exact individual message span unavailable'
  $('evidence-quote').textContent=quote+(e?.partlySuperseded?' [partly superseded]':'')
  raw.setAttribute('aria-describedby',requestDescription+' evidence-label evidence-location evidence-quote evidence evidence-keyboard')
  $('evidence-label').textContent=Drafts.label(f)+' · '+(f.held?'On hold':f.kind)
  const text=f.held?'Held for confirmation. This item is outside the task list.':
   f.conflict?'The wording conflicts. This item needs a client decision.':
   ({Required:'This request appears in the generated checklist.',Excluded:'The client ruled this out. It stays outside the task list.',
-   Owner:'This is a responsibility described in the original request.',Constraint:'This detail guides delivery and is recorded separately from tasks.',
+   Owner:'This is a responsibility described in the source request or recorded reply.',Constraint:'This detail guides delivery and is recorded separately from tasks.',
    Unclear:'Confirm the meaning with the client before committing.'})[f.kind]
  $('evidence').textContent=text
  raw.focus({preventScroll:true})
@@ -153,21 +155,22 @@ function renderFirstAction(root){
  const followup=channel&&reminder.length
  const limited=facts.find(f=>f.id==='Launch date'&&f.conflict)||facts.find(f=>f.held||f.conflict)||facts.find(f=>f.dependency)
  const primaryConflict=report.conflicts?.[0]
- const related=primaryConflict?primaryConflict.evidence.map(e=>({...e,id:primaryConflict.type,kind:'Unclear',conflict:true})):limited&&facts.filter(f=>Drafts.label(f)===Drafts.label(limited)&&(f.held||f.conflict||f.dependency))
+ const primaryScope=report.scopeIntelligence?.issues.find(i=>i.blocking)||null
+ const related=primaryScope?primaryScope.evidence.map(e=>({...e,id:primaryScope.title,kind:'Unclear',conflict:true})):primaryConflict?primaryConflict.evidence.map(e=>({...e,id:primaryConflict.type,kind:'Unclear',conflict:true})):limited&&facts.filter(f=>Drafts.label(f)===Drafts.label(limited)&&(f.held||f.conflict||f.dependency))
  const dependency=facts.find(f=>f.id==='Approval dependency'&&f.kind==='Constraint')||facts.find(f=>f.id==='Task dependency'&&report.graph?.blockedTasks?.length)
  const approvalQuestion=questions.find(q=>q.w>=9&&q.reason.startsWith('This feature cannot be committed'))
  const approvalFact=approvalQuestion&&facts.find(f=>f.kind==='Unclear'&&Drafts.label(f)===approvalQuestion.id)
- const blocker=followup?'Reminder delivery':primaryConflict?primaryConflict.type:limited?Drafts.label(limited):dependency?dependency.id:approvalFact?Drafts.label(approvalFact):''
+ const blocker=followup?'Reminder delivery':primaryScope?primaryScope.title:primaryConflict?primaryConflict.type:limited?Drafts.label(limited):dependency?dependency.id:approvalFact?Drafts.label(approvalFact):''
  const ask=questions[0]
  const confirmed=tasks.filter(id=>!followup||id!=='Reminders').map(id=>facts.find(f=>f.id===id&&f.kind==='Required')).filter(Boolean)
  const strip=el('section','',root,'first-action')
  strip.setAttribute('aria-labelledby','first-action-title')
  el('h3','Start here',strip).id='first-action-title'
  const grid=el('div','',strip,'first-action-grid')
- function link(label,f,target){
+ function link(label,f,target,context=''){
   const b=el('button',label,target,'first-action-link')
   b.type='button';b.title=f.quote
-  b.setAttribute('aria-label','Show source: '+label)
+  b.setAttribute('aria-label',context?'Show source for '+context+': '+(f.evidence?.quote||f.quote)+' (character '+(f.at+1)+')':'Show source: '+label)
   b.onclick=()=>selectFact(f,b)
  }
  const scope=el('div','',grid)
@@ -180,21 +183,39 @@ function renderFirstAction(root){
  el('b','Needs a decision',pause)
  if(blocker){
   el('p',blocker+(followup?' needs an allowed channel.':''),pause)
-  if(primaryConflict?.affected.length)el('p','Affected: '+primaryConflict.affected.join(', ')+' — on hold',pause,'tip')
+  if(primaryScope?.tasks.length&&!followup)el('p','Affected: '+primaryScope.tasks.join(', ')+' — review the blocking scope issue.',pause,'tip')
+  else if(primaryConflict?.affected.length)el('p','Affected: '+primaryConflict.affected.join(', ')+' — on hold',pause,'tip')
   const evidence=followup?[...reminder,...facts.filter(f=>f.id==='Outbound email'&&(f.kind==='Excluded'||f.conflict))]:related||[dependency||approvalFact]
-  const quotes=[...new Map(evidence.map(f=>[f.at+':'+f.quote,f])).values()]
-  for(const f of quotes.slice(0,2))link(f.quote,f,pause)
+  const quotes=[...new Map(evidence.filter(Boolean).map(f=>[f.at+':'+f.quote,f])).values()]
+  for(const f of quotes.slice(0,primaryScope&&!followup?3:2))link(f.evidence?.quote||f.quote,f,pause)
  }else el('p','No specific blocker detected.',pause)
  const next=el('div','',grid)
  el('b','Ask next',next)
  el('p',ask?.q||'No clarification question generated.',next)
  if(ask?.reason)el('p',ask.reason,next,'tip')
  if(ask?.covers)el('p','Estimated '+ask.marginal.length+' additional decision(s) / '+ask.effort+' effort unit(s). Critical conflicts come first.',next,'tip')
+ el('button','Record a client reply',next,'first-action-link').onclick=()=>{
+  $('client-workflow').open=true
+  if(ask&&[...$('reply-question').options].some(o=>o.value===ask.id))$('reply-question').value=ask.id
+  invalidateReply();$('reply-text').focus()
+ }
  if(ask)el('button','Open client questions',next,'first-action-link').onclick=()=>{
   render(3)
   out.focus()
   const start=out.value.indexOf(ask.q)
   if(start>=0)out.setSelectionRange(start,start+ask.q.length)
+ }
+ if(report.scopeIntelligence?.issues.length){
+  const section=el('details','',strip,'dependency-graph')
+  el('summary','Evidence-backed scope issues · '+report.scopeIntelligence.issues.length,section)
+  section.open=!!primaryScope
+  for(const issue of report.scopeIntelligence.issues){
+   const row=el('div','',section,'readiness-row')
+   el('strong',issue.title+' · '+(issue.blocking?'Blocked':'Review required'),row)
+   el('p',issue.detail,row)
+   for(const evidence of issue.evidence)link(evidence.evidence?.quote||evidence.quote,{...evidence,id:issue.title,kind:'Unclear',conflict:issue.blocking},row,'scope issue / '+issue.title)
+   if(issue.question)el('p','Ask: '+issue.question,row,'tip')
+  }
  }
  if(report.conflicts?.length>1){
   const allConflicts=el('details','',strip,'dependency-graph')
@@ -203,7 +224,7 @@ function renderFirstAction(root){
    const row=el('div','',allConflicts,'readiness-row')
    el('b',conflict.type+(conflict.affected.length?' · '+conflict.affected.join(', '):''),row)
    el('p',conflict.reason,row,'tip')
-   for(const e of conflict.evidence)link(e.evidence?.quote||e.quote,{...e,id:conflict.type,kind:'Unclear',conflict:true},row)
+   for(const e of conflict.evidence)link(e.evidence?.quote||e.quote,{...e,id:conflict.type,kind:'Unclear',conflict:true},row,'classifier conflict / '+conflict.type)
   }
  }
  if(report.dependencies?.length){
@@ -230,7 +251,7 @@ function renderFirstAction(root){
    el('strong',r.label,row)
    el('span',r.state,row,'dependency-state')
    const f=facts.find(f=>Drafts.label(f)===r.label&&r.evidence.some(e=>e.sourceStart===f.at&&e.quote===f.quote))
-   if(f)link('Show evidence',f,row)
+   if(f)link('Show evidence',f,row,r.label+' / requirement state')
    if(r.state==='BLOCKED'){
     const explanation=el('div','',row,'dependency-evidence')
     el('b','Resolution required',explanation)
@@ -277,19 +298,63 @@ function renderFirstAction(root){
  const readiness=el('section','',strip,'judge-proof')
  readiness.setAttribute('aria-label','Implementation readiness')
  el('b','Implementation readiness',readiness)
- const candidates=statesForReadiness.filter(r=>r.state!=='EXCLUDED')
- const blocked=candidates.filter(r=>r.state==='BLOCKED')
- const confirmedCount=candidates.filter(r=>r.state==='CONFIRMED').length
- el('p',confirmedCount+' confirmed / '+candidates.length+' detected non-excluded requirements',readiness)
- el('p',blocked.length+' blocked · '+report.gaps.length+' missing decisions',readiness,'tip')
- el('p','Detection summary, not client approval or a probability of project success. Hold or resume a finding to recalculate.',readiness,'tip')
+ const assessment=report.acceptanceReadiness
+ const totals=assessment.summary
+ el('p',totals.total?totals.passed+' / '+totals.total+' readiness checks met · '+totals.percent+'% coverage':'No detected non-excluded deliverable to assess',readiness)
+ el('p',totals.blocked+' blocked deliverable checks · '+totals.open+' open deliverable checks · '+report.gaps.length+' missing decisions',readiness,'tip')
+ el('p','Blocking scope issues detected: '+Drafts.blockingIssueCount(report)+'; classifier conflict records: '+(report.conflicts?.length||0)+'. Counts may overlap and are not additive.',readiness,'tip')
+ const critical=[...report.questions,...(report.blockedQuestions||[])].filter(q=>q.w>=9)
+ if(critical.length)el('p',critical.length+' critical clarification '+(critical.length===1?'decision remains':'decisions remain')+'. Confirm before affected work proceeds.',readiness,'notice')
+ el('p',assessment.rubric.interpretation,readiness,'tip')
+ if(totals.invalidEvidence)el('p','Some evidence could not be verified. Review the source before relying on this assessment.',readiness,'notice')
+ const inputs=assessment.inputResponsibilities
+ if(inputs&&inputs.state!=='not-assessed'){
+  const group=el('section','',readiness,'readiness-inputs')
+  group.setAttribute('aria-label','Required input responsibility')
+  el('strong','Input responsibility (separate from delivery accountability)',group)
+  for(const evidence of inputs.entries)link(evidence.evidence?.quote||evidence.quote,{...evidence,id:'Input responsibility',kind:'Owner'},group,'required input responsibility')
+  if(inputs.state==='missing')el('p','Input owner is missing; confirm who supplies required materials.',group,'notice')
+  else if(inputs.state==='partial')el('p','Some inputs are stated. Confirm remaining assets or suppliers; no delivery owner is inferred.',group,'tip')
+  else el('p','Stated input responsibility does not establish who owns implementation or approves delivery.',group,'tip')
+ }
+ const labels={scope:'Explicit scope',criteria:'Acceptance wording',testability:'Testable pass conditions',owner:'Delivery accountability',dependencies:'Prerequisites'}
+ for(const item of assessment.items){
+  const group=el('details','',readiness,'workflow-deliverables')
+  const stateText={'blocked':'Blocked','needs-clarification':'Needs clarification','ready-to-review':'Ready to review'}[item.status]||'Review'
+  const passed=item.checks.filter(c=>c.state==='pass').length
+  el('summary',item.label+' · '+stateText+' · '+passed+'/'+item.checks.length,group)
+  if(item.status==='blocked')group.open=true
+  for(const check of item.checks){
+   const row=el('div','',group,'readiness-row')
+   el('strong',(labels[check.id]||check.id)+' · '+({pass:'Met',open:'Open',blocked:'Blocked'}[check.state]),row)
+   el('p',check.reason,row,'tip')
+   for(const evidence of check.evidence)link(evidence.evidence?.quote||evidence.quote,{...evidence,id:item.label+' · '+(labels[check.id]||check.id),kind:check.state==='pass'?'Constraint':'Unclear'},row,item.label+' / '+(labels[check.id]||check.id))
+  }
+  if(item.criteria.length){
+   el('b','Acceptance criteria — not executed tests',group)
+   for(const criterion of item.criteria){
+    const row=el('div','',group,'readiness-row')
+    el('p',(criterion.testable?'Testable wording':'Clarify measurable pass condition')+' · '+criterion.state,row,'tip')
+    link(criterion.evidence?.quote||criterion.quote,{...criterion,id:'Acceptance criterion',kind:criterion.testable?'Constraint':'Unclear'},row,item.label+' / acceptance criterion')
+   }
+  }
+ }
+ if(assessment.unmappedCriteria.length){
+  el('b','Acceptance criteria needing a deliverable',readiness)
+  for(const criterion of assessment.unmappedCriteria)link(criterion.evidence?.quote||criterion.quote,{...criterion,id:'Unmapped acceptance criterion',kind:'Unclear'},readiness,'unmapped acceptance criterion')
+ }
+ const explanation=el('details','',readiness)
+ el('summary','How coverage is calculated',explanation)
+ el('p',assessment.rubric.denominator,explanation)
+ for(const label of assessment.rubric.checks)el('p','• '+label,explanation)
  const deliverables=el('details','',readiness,'workflow-deliverables')
- el('summary','Input owner and acceptance by deliverable',deliverables)
+ el('summary','Recorded input owner and acceptance wording by deliverable',deliverables)
+ el('p','These are recorded words and may still need scope or validation; the coverage checks above assess readiness separately.',deliverables,'tip')
  for(const item of report.readiness||[]){
   const row=el('div','',deliverables,'readiness-row')
   el('strong',item.id+' · '+item.state,row)
   el('p','Input owner: '+(item.owners.map(e=>e.quote).join(' / ')||'Decision needed'),row)
-  el('p','Acceptance: '+(item.criteria.map(e=>e.quote).join(' / ')||'Decision needed'),row)
+  el('p','Acceptance wording: '+(item.criteria.map(e=>e.quote).join(' / ')||'Decision needed'),row)
  }
  if(report.blockedQuestions?.length){
   const blocked=el('details','',readiness)
@@ -308,7 +373,7 @@ function renderFirstAction(root){
   try{
    const text=candidate.value.trim()
    if(!text||text.length>8000){el('p','Enter a request of 1–8,000 characters.',delta);return}
-   const next=review(text,new Set(held))
+   const next=reviewProject(text,new Set(held))
    if(next.limited){el('p','Request exceeds analysis limits.',delta);return}
    const comparison=RequirementLifecycle.compareSnapshots(statesForReadiness,RequirementLifecycle.project(next,text),report,next)
    const changes=comparison.changes.length
@@ -344,6 +409,12 @@ function renderFirstAction(root){
    const newDeps=new Set((next.dependencies||[]).map(d=>d.task+' → '+d.prerequisite))
    for(const d of newDeps)if(!oldDeps.has(d))el('p','New blocked dependency: '+d,delta)
    for(const d of oldDeps)if(!newDeps.has(d))el('p','Previously detected blocker no longer found: '+d,delta)
+   const oldScope=new Map((report.scopeIntelligence?.issues||[]).map(i=>[i.kind+'|'+i.title,i]))
+   const newScope=new Map((next.scopeIntelligence?.issues||[]).map(i=>[i.kind+'|'+i.title,i]))
+   for(const [key,issue] of newScope)if(!oldScope.has(key))el('p','New detected scope issue: '+issue.title,delta)
+   for(const [key,issue] of oldScope)if(!newScope.has(key))el('p','Prior scope issue no longer detected: '+issue.title,delta)
+   el('p','Readiness checks met: '+assessment.summary.passed+'/'+assessment.summary.total+' → '+next.readiness.summary.passed+'/'+next.readiness.summary.total+'; blocked deliverable checks: '+assessment.summary.blocked+' → '+next.readiness.summary.blocked+'.',delta)
+   el('p','Blocking scope issues detected: '+Drafts.blockingIssueCount(report)+' → '+Drafts.blockingIssueCount(next)+' (may overlap with deliverable checks; not additive).',delta)
    el('p',changes+' detected state changes; '+report.gaps.length+' → '+next.gaps.length+' missing decisions.',delta)
    el('p','Hypothetical only. Existing hold keys are carried into the comparison where they match; no changes have been applied.',delta,'tip')
   }catch{el('p','Unable to compare this request safely.',delta)}
@@ -547,11 +618,12 @@ raw.onkeydown=e=>{
  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!raw.readOnly){e.preventDefault();generate()}
 }
 $('examples').onchange=e=>{const i=e.target.selectedIndex;e.target.selectedIndex=0;example(i,false)}
+$('quick-launch-demo').onclick=()=>example(8,true)
 $('quick-demo').onclick=()=>example(4,true)
 $('run').onclick=()=>raw.readOnly?resetView(session?.original||raw.value):generate()
 $('clear').onclick=()=>resetView('')
 out.oninput=()=>{
- if(out.value.length>262144){out.value=drafts[selected];note('Draft exceeds the safe editing limit.');return}
+ if(out.value.length>Drafts.MAX_DRAFT_LENGTH){out.value=drafts[selected];note('Draft exceeds the safe editing limit.');return}
  drafts[selected]=out.value;hint();if(pendingReply)invalidateReply();syncLeaveGuard()
 }
 $('reset').onclick=()=>{if(selected){drafts[selected]=originals[selected];if(pendingReply)invalidateReply();syncLeaveGuard();render(selected);note('Original section restored')}}
@@ -671,13 +743,40 @@ $('preview-reply').onclick=()=>{
    el('p','After: '+(c.after.join(' / ')||'Not detected'),row)
   }
   if(!p.diff.changes.length)el('p','No detected requirement changes. Review the reply carefully.',box,'tip')
-  el('p','Checklist: '+p.diff.added.length+' added, '+p.diff.removed.length+' held or removed.',box)
+  el('p','Task groups: '+p.diff.added.length+' added, '+p.diff.removed.length+' held or removed.',box)
+  const coverageBefore=p.before.acceptanceReadiness.summary,coverageAfter=p.after.acceptanceReadiness.summary
+  el('p','Readiness checks met: '+coverageBefore.passed+'/'+coverageBefore.total+' → '+coverageAfter.passed+'/'+coverageAfter.total+'; blocked deliverable checks: '+coverageBefore.blocked+' → '+coverageAfter.blocked+'.',box)
+  el('p','Blocking scope issues detected: '+Drafts.blockingIssueCount(p.before)+' → '+Drafts.blockingIssueCount(p.after)+' (may overlap with deliverable checks; not additive).',box)
+  const activeIssues=new Map((p.before.scopeIntelligence?.issues||[]).map(i=>[i.kind+'|'+i.title,i]))
+  const proposedIssues=new Map((p.after.scopeIntelligence?.issues||[]).map(i=>[i.kind+'|'+i.title,i]))
+  for(const [key,issue] of activeIssues)if(!proposedIssues.has(key))el('p','Prior scope issue no longer detected: '+issue.title,box)
+  for(const [key,issue] of proposedIssues)if(!activeIssues.has(key))el('p','New detected scope issue: '+issue.title,box)
+  const comparison=Drafts.previewDelta(p.before,p.after)
+  const compare=el('section','',box,'clarification-comparison')
+  compare.setAttribute('aria-label','Generated checklist comparison')
+  el('h3','Generated checklist · before and after',compare)
+  el('p','Actual generated checklist items, not manual changes. Nothing is committed until you accept the client reply.',compare,'tip')
+  const columns=el('div','',compare,'clarification-columns')
+  for(const [title,rows,changed,label] of [['Current generated checklist',comparison.current,new Set(comparison.removed),'Removed or revised'],['Proposed generated checklist',comparison.proposed,new Set(comparison.added),'Added or revised']]){
+   const column=el('div','',columns)
+   el('strong',title,column)
+   if(!rows.length)el('p','No confirmed builder tasks.',column)
+   else{
+    const list=el('ul','',column)
+    for(const text of rows){
+     const row=el('li','',list)
+     el('span',text,row)
+     el('small',changed.has(text)?label:'Unchanged',row,changed.has(text)?'clarification-delta':'clarification-unchanged')
+    }
+   }
+  }
   const previewDraft=el('details','',box)
-  el('summary','Compare complete checklist',previewDraft)
+  el('summary','Compare complete checklist, open scope and constraints',previewDraft)
   const oldDraft=Drafts.make(p.before)[2],newDraft=Drafts.make(p.after)[2]
   el('h4','Before',previewDraft);el('pre',oldDraft,previewDraft,'workflow-pre')
   el('h4','After',previewDraft);el('pre',newDraft,previewDraft,'workflow-pre')
   if(p.diff.stale.length)el('p',p.diff.stale.length+' recorded answer(s) will need review.',box)
+  el('p','Accept only if the reply and any selected replacements match what the client actually confirmed.',box,'tip')
   if(edited())el('p','Applying refreshes generated drafts. Current manual edits will be archived in the full export.',box,'tip')
   const actions=el('div','',box,'actions')
   const accept=el('button','Accept reply',actions,'primary'),reject=el('button','Reject reply',actions,'plain')
@@ -730,12 +829,13 @@ $('load-session').onchange=async e=>{
  try{
   if(file.size>2000000)throw Error('Review file is too large.')
   const data=JSON.parse(await file.text())
-  if(data?.format!=='briefready-review-v1'||(data.pendingText!==undefined&&(typeof data.pendingText!=='string'||data.pendingText.length>3000))||!Array.isArray(data.drafts)||data.drafts.length!==4||!data.drafts.every(x=>typeof x==='string'&&x.length<=262144)||!Array.isArray(data.held)||data.held.length>140||!data.held.every(x=>typeof x==='string'&&x.length<=200)||!Array.isArray(data.draftArchive)||data.draftArchive.length>24||!data.draftArchive.every(x=>typeof x==='string'&&x.length<=800000))throw Error('Invalid editable review file.')
+  if(data?.format!=='briefready-review-v1'||(data.pendingText!==undefined&&(typeof data.pendingText!=='string'||data.pendingText.length>3000))||!Array.isArray(data.drafts)||data.drafts.length!==4||!data.drafts.every(x=>typeof x==='string'&&x.length<=Drafts.MAX_DRAFT_LENGTH)||!Array.isArray(data.held)||data.held.length>140||!data.held.every(x=>typeof x==='string'&&x.length<=200)||!Array.isArray(data.draftArchive)||data.draftArchive.length>24||!data.draftArchive.every(x=>typeof x==='string'&&x.length<=800000))throw Error('Invalid editable review file.')
   const next=BriefWorkflow.deserialize(JSON.stringify(data.session)),nextHeld=new Set(data.held)
-  BriefWorkflow.audit(next,nextHeld)
+  Drafts.make(BriefWorkflow.audit(next,nextHeld).report) // Validate generation before replacing the active workspace.
   if((raw.value.trim()||session)&&!confirm('Open this saved review and replace the current workspace?'))return
   session=next;held=nextHeld;raw.value=next.original;raw.readOnly=false;draftArchive=data.draftArchive;filter='All'
   if(!generate())throw Error('Could not restore review.')
-  drafts=data.drafts.slice();$('reply-text').value=data.pendingText||'';invalidateReply();render(0);refreshWorkflow();syncLeaveGuard();note('Editable review restored.')
+  const drift=data.drafts.some((draft,i)=>draft!==originals[i])
+  drafts=data.drafts.slice();$('reply-text').value=data.pendingText||'';invalidateReply();render(0);refreshWorkflow();syncLeaveGuard();note(drift?'Editable review restored. Saved drafts differ from regenerated scope; review findings before sharing.':'Editable review restored.')
  }catch(error){note(error.message||'The selected file could not be restored.')}
 }

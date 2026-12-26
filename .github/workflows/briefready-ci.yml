@@ -10,11 +10,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
       - name: Verify Vercel includes both exact submission PDFs
@@ -34,10 +34,15 @@ jobs:
         run: node qa/semantic-review.cjs
       - name: Report cross-domain semantic diagnostics
         run: node qa/domain-challenge.cjs
-      - uses: actions/setup-python@v5
+      - name: Replay disclosed converged workflow regression bank
+        run: |
+          node qa/round3-disclosed-replay.cjs > /tmp/round3-replay.json
+          node -e "const r=require('/tmp/round3-replay.json'); console.log(JSON.stringify(r.summary,null,2)); for(const x of [...r.old,...r.fresh])if(!x.pass)console.log('Unmet fixed predicate:',x.id)"
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
       - name: Install browser test dependencies
+        id: browser_install
         run: |
           python -m pip install -r requirements-test.txt
           python -m playwright install --with-deps chromium webkit
@@ -45,8 +50,12 @@ jobs:
         run: python audit-browser.py
 
       - name: Round 3 end-to-end journey
-        if: always()
+        if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
         run: python qa/round3_browser.py
+
+      - name: Convergence release-blocker browser journey
+        if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
+        run: python qa/convergence-browser.py
 
       - name: Measure identical development requests in browser
         run: |

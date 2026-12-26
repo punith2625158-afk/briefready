@@ -1,0 +1,1235 @@
+{
+  "method": "Synthetic oracle simulation, fixed engine order versus adaptive reranking after each oracle answer; shared eligible pool and fixed budgets; no human feedback or measured response time. Unmapped decisions are counted separately and only settle themselves at one unit. This is an ordering experiment, not end-to-end reply parsing.",
+  "budget": {
+    "effort": 6,
+    "turns": 5
+  },
+  "results": {
+    "fixed": {
+      "covered": 47,
+      "total": 53,
+      "effort": 63,
+      "turns": 46,
+      "unmapped": 1
+    },
+    "adaptive": {
+      "covered": 48,
+      "total": 53,
+      "effort": 68,
+      "turns": 47,
+      "unmapped": 1
+    },
+    "wins": 1,
+    "ties": 11,
+    "losses": 0
+  },
+  "rows": [
+    {
+      "id": "H01",
+      "firstFiveFixed": [
+        "Timing",
+        "Page names",
+        "Content owner",
+        "Acceptance"
+      ],
+      "firstFiveAdaptive": [
+        "Timing",
+        "Acceptance",
+        "Page names",
+        "Content owner"
+      ],
+      "fixed": {
+        "covered": 4,
+        "total": 4,
+        "effort": 5,
+        "turns": 4,
+        "unmapped": 0,
+        "remaining": [],
+        "trace": [
+          {
+            "id": "Timing",
+            "covered": [
+              "Timing"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Page names",
+            "covered": [
+              "Page names"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Content owner",
+            "covered": [
+              "Content owner"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Acceptance",
+            "covered": [
+              "Acceptance"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "adaptive": {
+        "covered": 4,
+        "total": 4,
+        "effort": 5,
+        "turns": 4,
+        "unmapped": 0,
+        "remaining": [],
+        "trace": [
+          {
+            "id": "Timing",
+            "covered": [
+              "Timing"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Acceptance",
+            "covered": [
+              "Acceptance"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Page names",
+            "covered": [
+              "Page names"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Content owner",
+            "covered": [
+              "Content owner"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "outcome": "tie"
+    },
+    {
+      "id": "H02",
+      "firstFiveFixed": [
+        "Dashboard data",
+        "Map",
+        "Deadline",
+        "Acceptance"
+      ],
+      "firstFiveAdaptive": [
+        "Deadline",
+        "Map",
+        "Acceptance",
+        "Dashboard data"
+      ],
+      "fixed": {
+        "covered": 4,
+        "total": 4,
+        "effort": 6,
+        "turns": 4,
+        "unmapped": 0,
+        "remaining": [],
+        "trace": [
+          {
+            "id": "Dashboard data",
+            "covered": [
+              "Dashboard data"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Map",
+            "covered": [
+              "Map"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Deadline",
+            "covered": [
+              "Deadline"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Acceptance",
+            "covered": [
+              "Acceptance"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "adaptive": {
+        "covered": 4,
+        "total": 4,
+        "effort": 6,
+        "turns": 4,
+        "unmapped": 0,
+        "remaining": [],
+        "trace": [
+          {
+            "id": "Deadline",
+            "covered": [
+              "Deadline"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Map",
+            "covered": [
+              "Map"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Acceptance",
+            "covered": [
+              "Acceptance"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Dashboard data",
+            "covered": [
+              "Dashboard data"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "outcome": "tie"
+    },
+    {
+      "id": "H03",
+      "firstFiveFixed": [
+        "Chat",
+        "Deadline",
+        "Access",
+        "Content owner",
+        "Acceptance"
+      ],
+      "firstFiveAdaptive": [
+        "Chat",
+        "Deadline",
+        "Acceptance",
+        "Access",
+        "Content owner"
+      ],
+      "fixed": {
+        "covered": 4,
+        "total": 5,
+        "effort": 5,
+        "turns": 4,
+        "unmapped": 0,
+        "remaining": [
+          "Acceptance"
+        ],
+        "trace": [
+          {
+            "id": "Chat",
+            "covered": [
+              "Chat"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Deadline",
+            "covered": [
+              "Deadline"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Access",
+            "covered": [
+              "Access"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Content owner",
+            "covered": [
+              "Content owner"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "adaptive": {
+        "covered": 4,
+        "total": 5,
+        "effort": 6,
+        "turns": 4,
+        "unmapped": 0,
+        "remaining": [
+          "Content owner"
+        ],
+        "trace": [
+          {
+            "id": "Chat",
+            "covered": [
+              "Chat"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Deadline",
+            "covered": [
+              "Deadline"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Acceptance",
+            "covered": [
+              "Acceptance"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Access",
+            "covered": [
+              "Access"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "outcome": "tie"
+    },
+    {
+      "id": "H04",
+      "firstFiveFixed": [
+        "Page names",
+        "Form routing",
+        "Booking flow",
+        "Deadline",
+        "Content owner"
+      ],
+      "firstFiveAdaptive": [
+        "Deadline",
+        "Acceptance",
+        "Booking flow",
+        "Form routing",
+        "Page names"
+      ],
+      "fixed": {
+        "covered": 4,
+        "total": 6,
+        "effort": 6,
+        "turns": 4,
+        "unmapped": 0,
+        "remaining": [
+          "Content owner",
+          "Acceptance"
+        ],
+        "trace": [
+          {
+            "id": "Page names",
+            "covered": [
+              "Page names"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Form routing",
+            "covered": [
+              "Form routing"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Booking flow",
+            "covered": [
+              "Booking flow"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Deadline",
+            "covered": [
+              "Deadline"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "adaptive": {
+        "covered": 5,
+        "total": 6,
+        "effort": 6,
+        "turns": 4,
+        "unmapped": 0,
+        "remaining": [
+          "Content owner"
+        ],
+        "trace": [
+          {
+            "id": "Deadline",
+            "covered": [
+              "Deadline"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Acceptance",
+            "covered": [
+              "Acceptance"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Booking flow",
+            "covered": [
+              "Form routing",
+              "Booking flow"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Page names",
+            "covered": [
+              "Page names"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "outcome": "win"
+    },
+    {
+      "id": "H05",
+      "firstFiveFixed": [
+        "Deadline",
+        "Quality · attractive",
+        "Content owner",
+        "Acceptance"
+      ],
+      "firstFiveAdaptive": [
+        "Deadline",
+        "Acceptance",
+        "Quality · attractive",
+        "Content owner"
+      ],
+      "fixed": {
+        "covered": 4,
+        "total": 4,
+        "effort": 4,
+        "turns": 3,
+        "unmapped": 0,
+        "remaining": [],
+        "trace": [
+          {
+            "id": "Deadline",
+            "covered": [
+              "Deadline"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Quality · attractive",
+            "covered": [
+              "Quality · attractive",
+              "Acceptance"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Content owner",
+            "covered": [
+              "Content owner"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "adaptive": {
+        "covered": 4,
+        "total": 4,
+        "effort": 6,
+        "turns": 4,
+        "unmapped": 0,
+        "remaining": [],
+        "trace": [
+          {
+            "id": "Deadline",
+            "covered": [
+              "Deadline"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Acceptance",
+            "covered": [
+              "Acceptance"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Quality · attractive",
+            "covered": [
+              "Quality · attractive"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Content owner",
+            "covered": [
+              "Content owner"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "outcome": "tie"
+    },
+    {
+      "id": "H06",
+      "firstFiveFixed": [
+        "Payments",
+        "Review wording · 92",
+        "Deadline",
+        "Content owner",
+        "Acceptance"
+      ],
+      "firstFiveAdaptive": [
+        "Payments",
+        "Deadline",
+        "Review wording · 92",
+        "Acceptance",
+        "Content owner"
+      ],
+      "fixed": {
+        "covered": 4,
+        "total": 5,
+        "effort": 5,
+        "turns": 4,
+        "unmapped": 1,
+        "remaining": [
+          "Acceptance"
+        ],
+        "trace": [
+          {
+            "id": "Payments",
+            "covered": [
+              "Payments"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Review wording · 92",
+            "covered": [
+              "Review wording · 92"
+            ],
+            "cost": 1,
+            "oracleMatched": false
+          },
+          {
+            "id": "Deadline",
+            "covered": [
+              "Deadline"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Content owner",
+            "covered": [
+              "Content owner"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "adaptive": {
+        "covered": 4,
+        "total": 5,
+        "effort": 6,
+        "turns": 4,
+        "unmapped": 1,
+        "remaining": [
+          "Content owner"
+        ],
+        "trace": [
+          {
+            "id": "Payments",
+            "covered": [
+              "Payments"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Deadline",
+            "covered": [
+              "Deadline"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Review wording · 92",
+            "covered": [
+              "Review wording · 92"
+            ],
+            "cost": 1,
+            "oracleMatched": false
+          },
+          {
+            "id": "Acceptance",
+            "covered": [
+              "Acceptance"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "outcome": "tie"
+    },
+    {
+      "id": "H07",
+      "firstFiveFixed": [
+        "Dashboard data",
+        "Migration",
+        "Deadline",
+        "Acceptance"
+      ],
+      "firstFiveAdaptive": [
+        "Deadline",
+        "Acceptance",
+        "Dashboard data",
+        "Migration"
+      ],
+      "fixed": {
+        "covered": 3,
+        "total": 4,
+        "effort": 5,
+        "turns": 3,
+        "unmapped": 0,
+        "remaining": [
+          "Acceptance"
+        ],
+        "trace": [
+          {
+            "id": "Dashboard data",
+            "covered": [
+              "Dashboard data"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Migration",
+            "covered": [
+              "Migration"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Deadline",
+            "covered": [
+              "Deadline"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "adaptive": {
+        "covered": 3,
+        "total": 4,
+        "effort": 5,
+        "turns": 3,
+        "unmapped": 0,
+        "remaining": [
+          "Migration"
+        ],
+        "trace": [
+          {
+            "id": "Deadline",
+            "covered": [
+              "Deadline"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Acceptance",
+            "covered": [
+              "Acceptance"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Dashboard data",
+            "covered": [
+              "Dashboard data"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "outcome": "tie"
+    },
+    {
+      "id": "H08",
+      "firstFiveFixed": [
+        "Page names",
+        "Content owner",
+        "Acceptance"
+      ],
+      "firstFiveAdaptive": [
+        "Acceptance",
+        "Page names",
+        "Content owner"
+      ],
+      "fixed": {
+        "covered": 3,
+        "total": 3,
+        "effort": 4,
+        "turns": 3,
+        "unmapped": 0,
+        "remaining": [],
+        "trace": [
+          {
+            "id": "Page names",
+            "covered": [
+              "Page names"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Content owner",
+            "covered": [
+              "Content owner"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Acceptance",
+            "covered": [
+              "Acceptance"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "adaptive": {
+        "covered": 3,
+        "total": 3,
+        "effort": 4,
+        "turns": 3,
+        "unmapped": 0,
+        "remaining": [],
+        "trace": [
+          {
+            "id": "Acceptance",
+            "covered": [
+              "Acceptance"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Page names",
+            "covered": [
+              "Page names"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Content owner",
+            "covered": [
+              "Content owner"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "outcome": "tie"
+    },
+    {
+      "id": "H09",
+      "firstFiveFixed": [
+        "Booking flow",
+        "Deadline",
+        "Access",
+        "Content owner",
+        "Acceptance"
+      ],
+      "firstFiveAdaptive": [
+        "Deadline",
+        "Acceptance",
+        "Booking flow",
+        "Access",
+        "Content owner"
+      ],
+      "fixed": {
+        "covered": 4,
+        "total": 5,
+        "effort": 5,
+        "turns": 4,
+        "unmapped": 0,
+        "remaining": [
+          "Acceptance"
+        ],
+        "trace": [
+          {
+            "id": "Booking flow",
+            "covered": [
+              "Booking flow"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Deadline",
+            "covered": [
+              "Deadline"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Access",
+            "covered": [
+              "Access"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Content owner",
+            "covered": [
+              "Content owner"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "adaptive": {
+        "covered": 4,
+        "total": 5,
+        "effort": 6,
+        "turns": 4,
+        "unmapped": 0,
+        "remaining": [
+          "Content owner"
+        ],
+        "trace": [
+          {
+            "id": "Deadline",
+            "covered": [
+              "Deadline"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Acceptance",
+            "covered": [
+              "Acceptance"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Booking flow",
+            "covered": [
+              "Booking flow"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Access",
+            "covered": [
+              "Access"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "outcome": "tie"
+    },
+    {
+      "id": "H10",
+      "firstFiveFixed": [
+        "Timing",
+        "Dashboard data",
+        "Profile",
+        "Acceptance"
+      ],
+      "firstFiveAdaptive": [
+        "Timing",
+        "Profile",
+        "Acceptance",
+        "Dashboard data"
+      ],
+      "fixed": {
+        "covered": 4,
+        "total": 4,
+        "effort": 6,
+        "turns": 4,
+        "unmapped": 0,
+        "remaining": [],
+        "trace": [
+          {
+            "id": "Timing",
+            "covered": [
+              "Timing"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Dashboard data",
+            "covered": [
+              "Dashboard data"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Profile",
+            "covered": [
+              "Profile"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Acceptance",
+            "covered": [
+              "Acceptance"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "adaptive": {
+        "covered": 4,
+        "total": 4,
+        "effort": 6,
+        "turns": 4,
+        "unmapped": 0,
+        "remaining": [],
+        "trace": [
+          {
+            "id": "Timing",
+            "covered": [
+              "Timing"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Profile",
+            "covered": [
+              "Profile"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Acceptance",
+            "covered": [
+              "Acceptance"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Dashboard data",
+            "covered": [
+              "Dashboard data"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "outcome": "tie"
+    },
+    {
+      "id": "H11",
+      "firstFiveFixed": [
+        "Reminder channel",
+        "Booking flow",
+        "Deadline",
+        "Acceptance"
+      ],
+      "firstFiveAdaptive": [
+        "Reminder channel",
+        "Deadline",
+        "Acceptance",
+        "Booking flow"
+      ],
+      "fixed": {
+        "covered": 4,
+        "total": 4,
+        "effort": 6,
+        "turns": 4,
+        "unmapped": 0,
+        "remaining": [],
+        "trace": [
+          {
+            "id": "Reminder channel",
+            "covered": [
+              "Reminder channel"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Booking flow",
+            "covered": [
+              "Booking flow"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Deadline",
+            "covered": [
+              "Deadline"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Acceptance",
+            "covered": [
+              "Acceptance"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "adaptive": {
+        "covered": 4,
+        "total": 4,
+        "effort": 6,
+        "turns": 4,
+        "unmapped": 0,
+        "remaining": [],
+        "trace": [
+          {
+            "id": "Reminder channel",
+            "covered": [
+              "Reminder channel"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Deadline",
+            "covered": [
+              "Deadline"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Acceptance",
+            "covered": [
+              "Acceptance"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Booking flow",
+            "covered": [
+              "Booking flow"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "outcome": "tie"
+    },
+    {
+      "id": "H12",
+      "firstFiveFixed": [
+        "Page names",
+        "Form routing",
+        "Deadline",
+        "Content owner",
+        "Acceptance"
+      ],
+      "firstFiveAdaptive": [
+        "Deadline",
+        "Acceptance",
+        "Form routing",
+        "Page names",
+        "Content owner"
+      ],
+      "fixed": {
+        "covered": 5,
+        "total": 5,
+        "effort": 6,
+        "turns": 5,
+        "unmapped": 0,
+        "remaining": [],
+        "trace": [
+          {
+            "id": "Page names",
+            "covered": [
+              "Page names"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Form routing",
+            "covered": [
+              "Form routing"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Deadline",
+            "covered": [
+              "Deadline"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Content owner",
+            "covered": [
+              "Content owner"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Acceptance",
+            "covered": [
+              "Acceptance"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "adaptive": {
+        "covered": 5,
+        "total": 5,
+        "effort": 6,
+        "turns": 5,
+        "unmapped": 0,
+        "remaining": [],
+        "trace": [
+          {
+            "id": "Deadline",
+            "covered": [
+              "Deadline"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Acceptance",
+            "covered": [
+              "Acceptance"
+            ],
+            "cost": 2,
+            "oracleMatched": true
+          },
+          {
+            "id": "Form routing",
+            "covered": [
+              "Form routing"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Page names",
+            "covered": [
+              "Page names"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          },
+          {
+            "id": "Content owner",
+            "covered": [
+              "Content owner"
+            ],
+            "cost": 1,
+            "oracleMatched": true
+          }
+        ]
+      },
+      "outcome": "tie"
+    }
+  ]
+}

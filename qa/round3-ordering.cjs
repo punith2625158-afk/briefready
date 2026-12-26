@@ -1,7 +1,7 @@
 // Pre-registered answer oracles; no fitting to these cases. Comparison isolates
 // ordering on the same current engine's initial question pool and equal budgets.
 const fs=require('node:fs'),path=require('node:path')
-const review=require('../dist/review.js'),W=require('../dist/workflow.js')
+const review=require('../dist/integrated-review.js'),W=require('../dist/workflow.js')
 const fixtures=require('./round3-heldout.json')
 const budget={effort:6,turns:5}
 const alias=id=>({'Timing':'Deadline','Booking flow':'Booking details','Migration':'Data migration'}[id]||id.split(' · ')[0])
@@ -31,5 +31,5 @@ const rows=fixtures.scenarios.map(s=>{
 })
 const aggregate=method=>rows.reduce((a,r)=>{for(const k of ['covered','total','effort','turns','unmapped'])a[k]+=r[method][k];return a},{covered:0,total:0,effort:0,turns:0,unmapped:0})
 const result={method:'Synthetic oracle simulation, fixed engine order versus adaptive reranking after each oracle answer; shared eligible pool and fixed budgets; no human feedback or measured response time. Unmapped decisions are counted separately and only settle themselves at one unit. This is an ordering experiment, not end-to-end reply parsing.',budget,results:{fixed:aggregate('fixed'),adaptive:aggregate('adaptive'),wins:rows.filter(r=>r.outcome==='win').length,ties:rows.filter(r=>r.outcome==='tie').length,losses:rows.filter(r=>r.outcome==='loss').length},rows}
-fs.writeFileSync(path.join(__dirname,'round3-ordering-results.json'),JSON.stringify(result,null,2)+'\n')
+fs.writeFileSync(path.join(__dirname,'round3-convergence-ordering-results.json'),JSON.stringify(result,null,2)+'\n')
 console.log(JSON.stringify(result.results))

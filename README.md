@@ -15,7 +15,27 @@ BriefReady turns a pasted English client request into an editable, evidence-link
 5. Choose **Undo last accepted reply** to reopen that decision; undo again to restore the original page conflict. The history distinguishes accepted, rejected and undone messages.
 6. Edit, copy, print, export redacted text with a fingerprint, or save an editable review file. Reload clears tab memory by design. Restore an editable JSON file only when you choose to do so.
 
-For delivery readiness, add explicit statements such as `Website input owner: marketing team. Website acceptance: contact page loads.` These attach to the named deliverable and do not create unrelated tasks.
+### Second demo: resolve a late prerequisite without assuming approval
+
+Select **Try release blocker demo**, or paste:
+
+> Build a three-page website. Launch date must be January 4, 2027. Launch requires approved page copy from Priya. Priya will deliver approved page copy January 8, 2027.
+
+Inspect both source dates and the held launch, then record the client’s reviewed reply changing three pages to five. Preview the actual before/after checklist. Use **Replace one source clause** to move the launch to January 10 and add the acceptance wording that each page must have a unique title. The timing conflict is resolved; the copy approval is still required. The ledger retains original wording, accepted/rejected/undone replies and exact source offsets.
+
+**Implementation readiness** reports five evidence-backed checks per detected deliverable: explicit scope, acceptance wording, testability, delivery accountability and prerequisites. Input provider is distinct from delivery owner; project-wide blocking issues and blocked deliverable checks are reported separately. Coverage is not a probability of success, actual test execution or authenticated approval.
+
+
+## Implemented features
+
+- Pasted English request, deterministic structured review, exact source evidence, confirmed/excluded/unclear/constraint/owner findings and missing-decision questions.
+- Editable project brief, deliverables checklist and client questions; copy a section, selected question shortlist or complete review; print and text export.
+- Source-backed manual Hold/Resume, explicit prerequisite graph, cycle detection, quantity/date and scoped role/format/storage conflicts, plus non-destructive hypothetical scope comparison.
+- Reviewed client replies with current/proposed checklist, explicit append/page-count/clause replacement, accept/reject/undo, immutable original, separate source evidence, and duplicate/stale preview refusal.
+- Risk-first adaptive question sorting, marginal open-decision coverage per estimated effort and recalculation after an answer.
+- Per-deliverable acceptance readiness, named input responsibility distinct from delivery accountability, measurable criteria, separate project-wide blockers and transparent check coverage.
+- Explicit editable JSON save/validated restore, unsaved-work warning and best-effort redacted export with SHA-256 fingerprint.
+- Responsive layout, source navigation via keyboard, clipboard failure fallback, local-only processing, bounded input and generated drafts, and restrictive security headers.
 
 ## Run locally
 
@@ -44,10 +64,12 @@ node scenario-audit.cjs
 node scope-audit.cjs
 node novel-audit.cjs
 node qa/round3-ordering.cjs
+node qa/round3-disclosed-replay.cjs
 python -m pip install -r requirements-test.txt
 python -m playwright install --with-deps chromium webkit
 python audit-browser.py
 python qa/round3_browser.py
+python qa/convergence-browser.py
 ```
 
 Browser tests start their own local server. To run the new end-to-end test on the public alias, set `BRIEFREADY_TEST_URL=https://briefready-team-lion.vercel.app`. A fresh context has no stored client data or authenticated session.
@@ -68,6 +90,8 @@ flowchart LR
 ```
 
 - `dist/review.js`: bounded deterministic NLP rules; exact source spans, polarity, scoped quantities and permissions, cross-clause evidence, explicit graph with cycle and blocker propagation.
+- `dist/scope-intelligence.js` + `dist/integrated-review.js`: evidence-backed cross-clause scope, permissions, quantities, temporal blockers and explicit dependency reconciliation; combines the existing analyzer with acceptance assessment.
+- `dist/readiness.js`: per-deliverable coverage, testable criteria and evidence-linked prerequisite/input-owner responsibilities.
 - `dist/workflow.js`: immutable original, separately sourced reply operations, preview/diff, validated replay, accepted/rejected/undone ledger, adaptive ordering and per-deliverable input/acceptance evidence.
 - `dist/requirement-state.js`: source-backed lifecycle projection and counterfactual state/value comparison.
 - `dist/drafts.js`: consistent brief/checklist/questions; manual edits marked; exports include source provenance.
@@ -76,7 +100,9 @@ flowchart LR
 
 ## Boundaries
 
-The rule engine supports English requests, not arbitrary natural-language inference. It may miss implicit intent, unfamiliar terminology, mixed exceptions, cross-project context and ambiguous dates. Review every result with your client. Critical questions precede lower-risk questions; effort scores are transparent heuristics and not predicted human time. A linked answer that is not semantically recognized may be recorded by the reviewer for low-risk decisions; it never establishes formal client approval. No task-level cryptographic signatures or server persistence are claimed. The application limits combined input to 8,000 UTF-16 code units and reply history to 24 events. Use an explicit editable file for longer-lived work. Manual edits are drafts, not new confirmed evidence. Redaction is best-effort; inspect before sharing.
+The rule engine supports English requests, not arbitrary natural-language inference. It may miss implicit intent, unfamiliar terminology, mixed exceptions, cross-project context and ambiguous dates. Review every result with your client. Critical questions precede lower-risk questions; effort scores are transparent heuristics and not predicted human time. A linked but unrecognized answer can be recorded in history without silently closing the unresolved decision. The reviewer must explicitly verify client replies; the app cannot authenticate approvals. No task-level cryptographic signatures or server persistence are claimed. The application limits combined input to 8,000 UTF-16 code units and reply history to 24 events. A review that would exceed safe generated-draft bounds is refused before publication or acceptance; shorten a dense request. Use an explicit editable file for longer-lived work. Manual edits are drafts, not new confirmed evidence. Redaction is best-effort; inspect before sharing.
+
+Tested convergence runtime: [`2d86900`](https://github.com/punith2625158-afk/briefready/commit/2d8690034d50207b2c349d34e529be80a6ab81d5). See the release evidence for qualification and packaging status.
 
 See [Round 3 evidence, known limits and roadmap](docs/ROUND3_RELEASE.md). Round 2 records remain available in `docs/` and in Git history. The primary deployment is Vercel; the old Sites demo is not the final product.
 
