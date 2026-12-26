@@ -3,12 +3,17 @@ from playwright.sync_api import sync_playwright, expect
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
 from functools import partial
-import json,re
+import json,re,os
 class Quiet(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
-s=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory='dist'))
-Thread(target=s.serve_forever,daemon=True).start()
-url=f'http://127.0.0.1:{s.server_port}'
+s=None
+url=os.environ.get('BRIEFREADY_TEST_URL')
+if url:
+ assert url.rstrip('/') == 'https://briefready-team-lion.vercel.app', 'Unexpected public QA target'
+else:
+ s=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory='dist'))
+ Thread(target=s.serve_forever,daemon=True).start()
+ url=f'http://127.0.0.1:{s.server_port}'
 original='Build a three-page website. Launch date must be January 4, 2027. Launch requires approved page copy from Priya. Priya will deliver approved page copy January 8, 2027.'
 with sync_playwright() as w:
  for engine in (w.chromium,w.webkit):
@@ -58,4 +63,4 @@ with sync_playwright() as w:
    assert not errors,errors
    c.close();print(f'PASS convergence {engine.name} {width}px')
   b.close()
-s.shutdown()
+if s:s.shutdown()
