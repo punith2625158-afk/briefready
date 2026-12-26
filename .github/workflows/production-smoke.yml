@@ -10,10 +10,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Install browser
         run: |
-          python -m pip install playwright==1.51.0
-          python -m playwright install --with-deps chromium
+          python -m pip install -r requirements-test.txt
+          python -m playwright install --with-deps chromium webkit
       - name: Test current Vercel production deployment
         run: |
           python - <<'PY'
@@ -60,3 +63,8 @@ jobs:
               ctx.close()
             browser.close()
           PY
+
+      - name: Test complete final-round journey on public alias
+        env:
+          BRIEFREADY_TEST_URL: https://briefready-team-lion.vercel.app
+        run: python qa/round3_browser.py

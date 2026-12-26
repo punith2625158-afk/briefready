@@ -552,9 +552,9 @@ $('run').onclick=()=>raw.readOnly?resetView(session?.original||raw.value):genera
 $('clear').onclick=()=>resetView('')
 out.oninput=()=>{
  if(out.value.length>262144){out.value=drafts[selected];note('Draft exceeds the safe editing limit.');return}
- drafts[selected]=out.value;hint();syncLeaveGuard()
+ drafts[selected]=out.value;hint();if(pendingReply)invalidateReply();syncLeaveGuard()
 }
-$('reset').onclick=()=>{if(selected){drafts[selected]=originals[selected];syncLeaveGuard();render(selected);note('Original section restored')}}
+$('reset').onclick=()=>{if(selected){drafts[selected]=originals[selected];if(pendingReply)invalidateReply();syncLeaveGuard();render(selected);note('Original section restored')}}
 $('copy').onclick=()=>copy(Drafts.section(selected,drafts[selected],originals[selected]))
 $('shortlist').onclick=()=>copy(Drafts.shortlist(drafts[3],originals[3]))
 $('all').onclick=()=>copy(full(),true)
@@ -686,7 +686,8 @@ $('preview-reply').onclick=()=>{
  }catch(error){$('reply-error').textContent=error.message}
 }
 function archiveEdits(){
- if(edited()&&draftArchive.length<24)draftArchive.push(Drafts.titles.slice(1).map((n,i)=>n+'\n'+Drafts.section(i+1,drafts[i+1],originals[i+1])).join('\n\n'))
+ if(edited()&&draftArchive.length>=24)throw Error('Manual draft archive is full. Export the review before making another revision.')
+ if(edited())draftArchive.push(Drafts.titles.slice(1).map((n,i)=>n+'\n'+Drafts.section(i+1,drafts[i+1],originals[i+1])).join('\n\n'))
 }
 function applyReply(accept){
  if(!pendingReply)return
@@ -719,7 +720,9 @@ function downloadFile(name,text,mime){
 }
 $('save-session').onclick=()=>{
  if(!session)return
- downloadFile('BriefReady-editable-review.json',JSON.stringify({format:'briefready-review-v1',session,held:[...held],drafts,draftArchive,pendingText:$('reply-text').value},null,2),'application/json')
+ const serialized=JSON.stringify({format:'briefready-review-v1',session,held:[...held],drafts,draftArchive,pendingText:$('reply-text').value},null,2)
+ if(new Blob([serialized]).size>2000000){note('Editable review exceeds the 2 MB restore limit. Save the full text to preserve the work, then reduce draft size.');return}
+ downloadFile('BriefReady-editable-review.json',serialized,'application/json')
  exportedSnapshot=snapshot();syncLeaveGuard();note('Editable review downloaded. Keep it private.')
 }
 $('load-session').onchange=async e=>{

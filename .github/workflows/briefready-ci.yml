@@ -17,10 +17,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify Vercel includes the exact submission PDF
+      - name: Verify Vercel includes both exact submission PDFs
         run: |
           node -e "require('node:child_process').execSync(require('./vercel.json').buildCommand, {stdio:'inherit'})"
           cmp docs/BriefReady_Round2.pdf dist/BriefReady_Round2.pdf
+          cmp docs/BriefReady_Round3.pdf dist/BriefReady_Round3.pdf
       - name: Run logic tests
         run: |
           node --test *regressions.cjs tests.cjs benchmark.cjs generated-audit.cjs

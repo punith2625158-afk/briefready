@@ -23,7 +23,9 @@ jobs:
           tmp=$(mktemp -d)
           trap 'rm -rf "$tmp"' EXIT
           mismatch=0
-          for file in index.html app.js review.js drafts.js app.css requirement-state.js; do
+          for path in dist/*; do
+            [ -f "$path" ] || continue
+            file=$(basename "$path")
             route="$file"
             if [ "$file" = index.html ]; then route=""; fi
             if curl --fail --silent --show-error --location --max-time 20 --proto '=https' --proto-redir '=https' "$base/$route" -o "$tmp/$file"; then
@@ -41,10 +43,13 @@ jobs:
               mismatch=1
             fi
           done
-          if ! curl --fail --silent --show-error --location --max-time 20 --proto '=https' --proto-redir '=https' "$base/BriefReady_Round2.pdf" -o "$tmp/BriefReady_Round2.pdf" || ! cmp -s docs/BriefReady_Round2.pdf "$tmp/BriefReady_Round2.pdf"; then
-            echo "::error::Round 2 PDF missing or does not match the submission document"
-            mismatch=1
-          fi
+          for file in docs/BriefReady_Round2.pdf docs/BriefReady_Round3.pdf; do
+            name=$(basename "$file")
+            if ! curl --fail --silent --show-error --location --max-time 20 --proto '=https' --proto-redir '=https' "$base/$name" -o "$tmp/$name" || ! cmp -s "$file" "$tmp/$name"; then
+              echo "::error::$name missing or differs from repository"
+              mismatch=1
+            fi
+          done
           curl --fail --silent --show-error --max-time 20 -D "$tmp/headers" -o /dev/null "$base/"
           for header in content-security-policy x-content-type-options x-frame-options referrer-policy permissions-policy; do
             if ! grep -qi "^$header:" "$tmp/headers"; then
@@ -72,14 +77,4 @@ jobs:
           require_policy "^cross-origin-resource-policy:[[:space:]]*same-origin[[:space:]]*$" resource-isolation
           require_policy "^x-permitted-cross-domain-policies:[[:space:]]*none[[:space:]]*$" legacy-cross-domain
           require_policy "^strict-transport-security:[[:space:]]*max-age=63072000[[:space:]]*(;|$)" hsts
-          backup=https://briefready-team-lion.fitpeacock64.chatgpt.site
-          for file in index.html app.js review.js drafts.js app.css requirement-state.js BriefReady_Round2.pdf; do
-            expected="dist/$file"
-            if [ "$file" = BriefReady_Round2.pdf ]; then expected="docs/$file"; fi
-            if curl --fail --silent --show-error --max-time 15 --proto '=https' "$backup/$file" -o "$tmp/backup-$file" && cmp -s "$expected" "$tmp/backup-$file"; then
-              echo "Backup $file matches"
-            else
-              echo "::warning::Backup $file unavailable or differs from repository"
-            fi
-          done
           exit "$mismatch"

@@ -1,196 +1,83 @@
 # BriefReady
 
-**Round 2 judges:** [Open the verified submission links, test evidence and one-minute replay](docs/VERIFIED_SUBMISSION.md).
+**CodeUnited India 2026 · Team Lion · Purushothaman R (solo finalist)**
 
-**[Try BriefReady](https://briefready-team-lion.vercel.app/)** · [Submission report](docs/BriefReady_Round2.pdf) · [One-minute review](docs/JUDGE_GUIDE.md) · [Test cases](qa/scenarios.json) · [Engineering reference](docs/ENGINEERING.md)
+[Open the public product](https://briefready-team-lion.vercel.app/) · [Final product report](docs/BriefReady_Round3.pdf) · [Round 3 implementation and test evidence](docs/ROUND3_RELEASE.md) · [Round 2 report (archived)](docs/BriefReady_Round2.pdf)
 
-Team Lion · CodeUnited India 2026 · Round 2
+BriefReady turns a pasted English client request into an editable, evidence-linked handoff. It helps freelancers identify unsupported commitments before they quote or begin work. It runs on the browser without an account, server-side analysis, model API or key.
 
-**Round 2 submission · 22 December 2026.** Start with the [verified submission record](docs/VERIFIED_SUBMISSION.md) and [one-minute judge guide](docs/JUDGE_GUIDE.md). The record distinguishes deployed source snapshots from moving main and links reproducible evidence.
+## Try the complete journey
 
-Freelancers can check a client message before agreeing to a scope of work. BriefReady separates required work from exclusions, unclear phrases and missing decisions. Every quoted finding links back to the exact text in the original message. The result screen also shows a **Scope safety summary**: how many items were excluded, how many still need a decision, and how many findings can be traced to exact source text. It deliberately avoids invented confidence scores.
+1. Paste `Build a three-page website. Build a five-page website. Add a contact form.` and select **Review request**. Both page-count clauses appear under **Start here**. The website is held; the independently requested contact form stays in the checklist.
+2. Open **Add client reply**. Enter `Make it five pages.`, select **Replace previous page count**, and select **Preview changes**. Inspect the before/after facts, changed checklist and original evidence.
+3. Accept. The website enters the checklist with five pages. The original request remains unchanged. Select the new Pages finding to inspect its separate reply source.
+4. Choose an open decision such as **Who will provide the text, images and other content?** Enter `We will supply the copy and images.` and preview/accept. Open questions recalculate.
+5. Choose **Undo last accepted reply** to reopen that decision; undo again to restore the original page conflict. The history distinguishes accepted, rejected and undone messages.
+6. Edit, copy, print, export redacted text with a fingerprint, or save an editable review file. Reload clears tab memory by design. Restore an editable JSON file only when you choose to do so.
 
-## Latest verified production snapshot — 23 December 2026
+For delivery readiness, add explicit statements such as `Website input owner: marketing team. Website acceptance: contact page loads.` These attach to the named deliverable and do not create unrelated tasks.
 
-Production was verified against source commit [`4454b3c`](https://github.com/punith2625158-afk/briefready/commit/4454b3c62f8ffdca61093b617431e41224accf09). Vercel reported READY and the production alias matched that source commit.
+## Run locally
 
-| Release gate | Evidence |
-|---|---|
-| Production browser smoke | [Passed](https://github.com/punith2625158-afk/briefready/actions/runs/51113870420) |
-| Security and functional regressions | [Passed](https://github.com/punith2625158-afk/briefready/actions/runs/51113870523) |
-| Logic, phone and desktop regressions; submission PDF | [Passed](https://github.com/punith2625158-afk/briefready/actions/runs/51113870536) |
-| Deployed assets and security headers | [Passed](https://github.com/punith2625158-afk/briefready/actions/runs/51113870517) |
-
-These results apply to the pinned snapshot, not automatically to subsequent commits. Independent usability, accessibility and penetration testing remain unverified.
-
-## BriefReady at a glance
-
-| Question | Answer |
-|---|---|
-| Who is it for? | Freelancers and teams reviewing client requests before accepting work. |
-| What problem does it solve? | Ambiguous requests become accidental commitments, causing scope creep and rework. |
-| How does it work? | Local deterministic rules identify requirements, exclusions, dependencies and missing decisions. |
-| What makes it different? | Exact source evidence and explicit blockers prevent unsupported work from entering the generated checklist. |
-| What does it produce? | An editable brief, actionable checklist and prioritized client questions. |
-| Where is the evidence? | [Judge walkthrough](docs/JUDGE_GUIDE.md) and [production verification](docs/vercel-release-verification.md). |
-
-**Example:** “Add checkout, but only after legal approval.” BriefReady marks checkout as blocked, links the approval clause and asks for clarification rather than treating checkout as ready to execute.
-
-## Try a tricky request
-
-> Build a simple appointment page. Collect name and email. Send reminders, but never send email.
-
-Select **Try a 30-second example** or paste the text and press **Review request**. The first question asks which channel is allowed for reminders. The client asked to collect an address and explicitly ruled out outbound email.
-
-1. Select **Outbound email · Excluded** to highlight the exact phrase.
-2. Click **Hold** beside **Reminders**. The task moves to **Unclear** and leaves the generated checklist. The first question now checks whether reminders belong in scope. **Resume** reverses the decision.
-3. Edit **Brief**, **Checklist** or **Questions**. Changes persist while you switch sections. Copy one section, the top five questions when there are more than five, or the whole review. Print and plain-text export include the unchanged request.
-
-## Requirement states
-
-Open **Requirement states** in the findings to inspect detected, proposed, blocked and excluded scope. Select Show evidence to return to its exact quote. Confirmed describes the wording detected by the rules; it does not establish client authorization. The lifecycle module is a read-only projection in the browser. The transition API is separately regression-tested and is not a client approval workflow.
-
-## Run the project
-
-Open `dist/index.html` in a browser or serve the folder locally.
+Requires Python 3 (static server) and a current browser. No runtime dependencies.
 
 ```sh
+git clone https://github.com/punith2625158-afk/briefready.git
+cd briefready
 python -m http.server 8080 --directory dist
 ```
 
-Visit [localhost:8080](http://localhost:8080). No account, runtime packages, backend, API key or build step is needed. The six application files under `dist/` can be published together on a static host.
+Open http://localhost:8080. For the production build (includes both PDF reports):
 
-## How a finding becomes a task
+```sh
+node -e "require('node:child_process').execSync(require('./vercel.json').buildCommand,{stdio:'inherit'})"
+```
 
-| File | Responsibility |
-|---|---|
-| [review.js](dist/review.js) | Separate clauses, mask URLs and email addresses during matching, verify quotes against UTF-16 offsets, check polarity and uncertainty, and rank open decisions. |
-| [requirement-state.js](dist/requirement-state.js) | Project source-linked requirement states, preserve blockers and prevent unsupported readiness transitions. Browser projection is read-only. |
-| [drafts.js](dist/drafts.js) | Build a brief, task list, questions and export text from the same records. Mark manual edits separately. |
-| [app.js](dist/app.js) | Coordinate evidence selection, holds, draft state, clipboard fallback, text download and print. |
-| [index.html](dist/index.html) and [app.css](dist/app.css) | Provide labeled controls, keyboard navigation, mobile layout and print styling. |
-
-Only required items become generated checkboxes. Confirmed exclusions, responsibilities and constraints are separate. A held item keeps its quote and is temporarily removed from active work. Holds operate on a category or individual contact field. They rebuild all three drafts, with a confirmation before discarding manual edits. Free-text edits affect just one draft. The original message and findings stay unchanged. Edited exports include a verification label.
-
-## Reproduce the tests
-
-Use Node.js 20 or later. The Python browser suite needs the packages listed in [requirements-test.txt](requirements-test.txt).
+Use Node.js 22+ for regression tests, Python 3.12+ for the browser tests:
 
 ```sh
 node --test *regressions.cjs tests.cjs benchmark.cjs generated-audit.cjs
+node expanded-audit.cjs
+STRICT_SEMANTIC_GATE=1 MIN_SEMANTIC_RECALL=.98 node qa/semantic-review.cjs
+node qa/domain-challenge.cjs
+node scenario-audit.cjs
 node scope-audit.cjs
 node novel-audit.cjs
-node scenario-audit.cjs
-node expanded-audit.cjs
-node million-audit.cjs
+node qa/round3-ordering.cjs
 python -m pip install -r requirements-test.txt
-python -m playwright install chromium
+python -m playwright install --with-deps chromium webkit
 python audit-browser.py
+python qa/round3_browser.py
 ```
 
-[Results and test definitions](qa/README.md) include all failures from the baseline, the release comparison and the difference between a test entry and an independently authored request. The browser script starts its own temporary local server.
+Browser tests start their own local server. To run the new end-to-end test on the public alias, set `BRIEFREADY_TEST_URL=https://briefready-team-lion.vercel.app`. A fresh context has no stored client data or authenticated session.
 
-[Round 2 requirements, benchmark and review findings](qa/ROUND2_EVIDENCE.md)
-
-## Architecture and safety invariants
+## Architecture
 
 ```mermaid
-flowchart TD
-  A[Client request] --> B[Match clauses and verify quotes]
-  B --> C[Required work]
-  B --> D[Exclusions and constraints]
-  B --> E[Unclear or missing decisions]
-  B --> J[Requirement states]
-  C --> F[Active checklist]
-  C -->|Hold| E
-  C --> G[Brief]
-  D --> G
-  E --> H[Client questions]
-  F --> I[Editable review and export]
-  G --> I
-  H --> I
+flowchart LR
+ O[Immutable original] --> E[Revision ledger]
+ R[Client reply preview / accept] --> E
+ E --> V[Effective source + exact offset map]
+ V --> N[Rules and scope resolver]
+ N --> G[Conflicts + explicit dependency graph]
+ G --> Q[Adaptive questions + readiness]
+ G --> D[Single report and editable drafts]
+ Q --> D
+ D --> X[Text / redacted / print / explicit JSON save]
 ```
 
-The original request is the source of truth. Evidence offsets must reproduce the exact quoted substring. Unclear or excluded requirements must not silently become tasks. Approval-dependent features remain unclear until the client resolves the prerequisite. Oversized or excessively dense requests fail closed. Suspicious markup, instruction overrides and selected invisible control characters are quarantined for review; legitimate multilingual input may also trigger this safeguard.
+- `dist/review.js`: bounded deterministic NLP rules; exact source spans, polarity, scoped quantities and permissions, cross-clause evidence, explicit graph with cycle and blocker propagation.
+- `dist/workflow.js`: immutable original, separately sourced reply operations, preview/diff, validated replay, accepted/rejected/undone ledger, adaptive ordering and per-deliverable input/acceptance evidence.
+- `dist/requirement-state.js`: source-backed lifecycle projection and counterfactual state/value comparison.
+- `dist/drafts.js`: consistent brief/checklist/questions; manual edits marked; exports include source provenance.
+- `dist/app.js`, `dist/index.html`, `dist/app.css`: responsive interface, source navigation, keyboard controls, holds, reply editor and explicit file import/export.
+- `vercel.json`: static build and strict browser security headers; CSP disallows outbound application connections.
 
-## Historical Vercel evidence — commit 06774ed
+## Boundaries
 
-| Release gate | Result | Reproducible evidence |
-|---|---|---|
-| Production application | READY | [Live app](https://briefready-team-lion.vercel.app/) |
-| Asset equality and security headers | Passed | [Deployment verification](https://github.com/punith2625158-afk/briefready/actions/runs/50961611618) |
-| Security regression | Passed | [Security checks](https://github.com/punith2625158-afk/briefready/actions/runs/50961611470) |
-| Historical browser smoke and recovery | Passed at 320, 360 and 1280 px | [Browser checks](https://github.com/punith2625158-afk/briefready/actions/runs/50961611494) |
-| Functional regression | Passed | [Core checks](https://github.com/punith2625158-afk/briefready/actions/runs/50961611439) |
+The rule engine supports English requests, not arbitrary natural-language inference. It may miss implicit intent, unfamiliar terminology, mixed exceptions, cross-project context and ambiguous dates. Review every result with your client. Critical questions precede lower-risk questions; effort scores are transparent heuristics and not predicted human time. A linked answer that is not semantically recognized may be recorded by the reviewer for low-risk decisions; it never establishes formal client approval. No task-level cryptographic signatures or server persistence are claimed. The application limits combined input to 8,000 UTF-16 code units and reply history to 24 events. Use an explicit editable file for longer-lived work. Manual edits are drafts, not new confirmed evidence. Redaction is best-effort; inspect before sharing.
 
-This historical deployment corresponded to commit `06774ed`. All four release workflows passed at that time. Export or copy your review before leaving; new requests are not saved automatically. Unsaved work may still be lost. Automatic Git deployment, independent human usability, manual accessibility and independent penetration testing remain unverified.
+See [Round 3 evidence, known limits and roadmap](docs/ROUND3_RELEASE.md). Round 2 records remain available in `docs/` and in Git history. The primary deployment is Vercel; the old Sites demo is not the final product.
 
-## Judge challenge: verify the safety claim
-
-Use the same request in BriefReady and any competing workflow: “Build a website. Add checkout pending legal approval.” Check whether checkout appears as an executable task, whether the approval dependency is explicit, and whether the original evidence is recoverable. Then edit a checklist and copy or export it before leaving.
-
-This is a reproducible demonstration, not a measured competitor comparison. For a fair comparative study, use identical requests, blind human labels, and report false-ready tasks, missed requirements, evidence accuracy and completion time. No measured time savings or superiority over another product is claimed.
-
-## Historical release verification
-
-The following records describe earlier releases and are retained for audit history, not as the current production status.
-
-| Check | Evidence |
-|---|---|
-| Full repository validation | [GitHub Actions](https://github.com/punith2625158-afk/briefready/actions) |
-| Security and deterministic stress tests | [security-regressions.cjs](security-regressions.cjs) |
-| Production browser smoke | [Passing production smoke](https://github.com/punith2625158-afk/briefready/actions/runs/50903554617) |
-| Deployment integrity and HTTP headers | [Passing release gate](https://github.com/punith2625158-afk/briefready/actions/runs/50903554659) |
-
-The seeded stress test covers 5,000 generated mixed requests, each evaluated twice for deterministic output, exact evidence, task uniqueness and other structural invariants. It is not a measure of human-rated semantic accuracy.
-
-Production browser checks cover 320, 360 and 1280 pixel viewports. Automated keyboard checks do not establish WCAG conformance or replace manual screen-reader testing.
-
-### Historical Sites application release
-
-The engine revision `ee7b4dbe69410b104fbe148003dbdbe2c0690126` passed all four GitHub workflows, including [logic and browser regressions](https://github.com/punith2625158-afk/briefready/actions/runs/50903554673) and [security regressions](https://github.com/punith2625158-afk/briefready/actions/runs/50903554635). Deployment verification matched all six application assets and checked required response security headers after Version 28 was published. The subsequent approval-question patch consolidates duplicate approval clarifications. Its fresh local replay passed 1,237 Node entries and the same 90 scenario requests; deployment verification should be run against the current source. A Cloudflare Worker serves these assets and two public downloads; client analysis takes place in the browser.
-
-The [scope evaluation](qa/SCOPE_UPGRADE.md) records 1,234 passing Node test entries, 30/30 targeted requests (previously 4/30), 48/48 original scenarios, 12/12 additional follow-up scenarios and 244/244 source spans. These synthetic cases overlap and do not estimate population-level accuracy.
-
-### Historical Sites release procedure
-
-1. Run the regression and browser checks above. Review any changed findings against their original quotes.
-2. Sync the six files from `dist/` into the existing Sites checkout. Preserve the report and source download. Run `node scripts/build.mjs` and `node scripts/validate-artifact.mjs` in that checkout. The build checks response bodies, headers, HEAD, unknown paths and unsupported methods.
-3. Publish to the existing project and verify the live URL. A GitHub commit alone does not publish the Worker. The Vercel configuration has no effect on this host.
-4. Run the [deployment verification workflow](https://github.com/punith2625158-afk/briefready/actions/workflows/live-verification.yml) and production browser smoke checks. If a body differs, inspect the diff before releasing. If delivery breaks, redeploy the previous working Sites version and repeat both checks.
-
-### Current Vercel release procedure
-
-1. Run repository regression checks and review the changed source.
-2. Deploy the six pinned dist assets and vercel.json to Vercel; Git integration is not yet established.
-3. Confirm production READY and run the deployment integrity workflow against the public alias.
-4. Inspect all six byte comparisons and security assertions. Run browser checks against the production target and record limitations. If verification fails, restore the previous verified deployment and repeat the gate.
-
-[Detailed release evidence](docs/vercel-release-verification.md).
-
-## Troubleshooting
-
-| Symptom | Action |
-|---|---|
-| Blank or unresponsive page | Serve the complete dist directory; inspect browser console and asset requests. |
-| Request rejected | Reduce length or split dense requests into smaller, coherent scopes. |
-| Feature absent from checklist | Inspect exclusions, unclear findings and held items before editing manually. |
-| Clipboard unavailable | Use text download or select and copy the draft manually. |
-| Live release gate fails | Inspect asset differences and HTTP headers in the workflow logs; correct the hosting configuration before declaring the release verified. |
-
-## Data, limitations and attribution
-
-The app processes English text in memory. It has no analytics, model calls, request database or account. Keep confidential information out of inputs. Copies, downloads and printouts can contain the original message. Save work before refreshing. Request size is limited to 8,000 UTF-16 units. Very dense input is rejected before a partial checklist can be issued.
-
-English rules can miss paraphrases, complex conditions and implicit roles. Always review the scope with the client. The test fixtures are synthetic. There is no independent certification or external user study.
-
-Purushothaman R is the Team Lion participant. ChatGPT/Codex assisted with planning, implementation, test design and execution, deployment and documentation. Node.js and Python Playwright are development tools. No third-party model, dataset or UI framework is used at runtime. See the [judge guide](docs/JUDGE_GUIDE.md) for plan changes and the three Round 3 commitments.
-
-## Latest scope interpretation validation
-
-See [the targeted scope upgrade evidence](qa/SCOPE_UPGRADE.md) for the paired before/after evaluation and reproducible regression commands.
-
-
-### Accessibility candidate update
-
-The CSS-only accessibility candidate `8d1dde8` passed core and security CI. The historical Sites stylesheet was not synchronized at the time of that record; the current Vercel release passed byte-for-byte verification. see the [accessibility release record](docs/ACCESSIBILITY.md) for changes, evidence and remaining validation. No WCAG conformance claim is made.
+**Assistance disclosure:** Purushothaman is the solo registered participant and product owner. ChatGPT/Codex provided substantial assistance with design, code, automated tests, deployment and documentation. No independent human usability study, penetration test or ranking guarantee is claimed.
