@@ -34,7 +34,7 @@ for(const [source,websiteActive,hasDependency] of [
  ],
  [
   "Build a website. The website depends on a dashboard.",
-  true,
+  false,
   true
  ],
  [
@@ -70,7 +70,7 @@ const rows=[
  ['Build an appointment page. Send reminders, but do not use email.', ['Booking','Reminders'], ['Outbound email'], [], 'Reminder channel'],
  ['A blog would be nice if we have time. Build a landing page first.', ['Website'], [], ['Blog']],
  ['We already have a website. Add a search bar.', ['Search'], [], ['Website']],
- ['Build a three-page site. Make the site five pages.', ['Website'], [], ['Pages']],
+ ['Build a three-page site. Make the site five pages.', [], [], ['Pages','Website']],
  ['Make a responsive website. We will provide the logo.', ['Website'], [], ['Design']],
  ['Create a booking app for Android. No checkout. Budget ₹50,000.', ['Booking','App'], ['Payments']],
  ['Build a dashboard with search and CSV export. Search is required.', ['Dashboard','Search','Export']],

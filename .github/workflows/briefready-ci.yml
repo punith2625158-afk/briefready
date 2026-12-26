@@ -22,8 +22,9 @@ jobs:
           cmp docs/BriefReady_Round2.pdf dist/BriefReady_Round2.pdf
       - name: Run logic tests
         run: |
-          node --test tests.cjs audit-regressions.cjs benchmark.cjs generated-audit.cjs decision-regressions.cjs contact-field-regressions.cjs named-page-regressions.cjs handoff-regressions.cjs launch-approval-regressions.cjs requirement-state-regressions.cjs
+          node --test *regressions.cjs tests.cjs benchmark.cjs generated-audit.cjs
           node expanded-audit.cjs
+          node qa/round3-ordering.cjs
       - name: Enforce semantic quality gate
         env:
           STRICT_SEMANTIC_GATE: '1'
@@ -40,3 +41,6 @@ jobs:
           python -m playwright install --with-deps chromium webkit
       - name: Run phone and desktop regressions
         run: python audit-browser.py
+
+      - name: Round 3 end-to-end journey
+        run: python qa/round3_browser.py

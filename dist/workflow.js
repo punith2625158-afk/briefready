@@ -65,17 +65,24 @@
   const replyType=/\b(?:website|site)\b/i.test(reply)?'Website':/\b(?:brochure|poster)\b/i.test(reply)?'Design':/\b(?:app|application)\b/i.test(reply)?'App':null
   const types=new Set(report.facts.filter(f=>projectIds.has(f.id)&&f.kind!=='Excluded').map(f=>f.id))
   if(types.size>1&&!replyType)throw Error('Several deliverables are present. Name the deliverable in the reply or select a source clause.')
-  const ranges=[]
-  for(const f of report.facts.filter(f=>f.id==='Pages'&&f.kind!=='Excluded')){
+  const ranges=[],seenProjectClauses=new Set()
+  for(const f of report.facts.filter(f=>f.id==='Pages'&&f.kind!=='Excluded'&&(!f.quantity||f.quantity.operator==='exact'))){
    const m=eff.spans.find(s=>f.at>=s.start&&f.at+f.quote.length<=s.end)
    if(!m)continue
    const q=[...f.quote.matchAll(quantity)]
    if(q.length!==1)continue
-   const hit=q[0],start=f.at-m.start+hit.index,end=start+hit[0].length
+   const hit=q[0];let start=f.at-m.start+hit.index,end=start+hit[0].length
    const before=m.working.slice(0,start),after=m.working.slice(end)
    const nearby=before.slice(Math.max(before.lastIndexOf('.'),before.lastIndexOf('\n'),before.lastIndexOf(';'))+1)+' '+hit[0]+' '+after.split(/[.;\n]/)[0]
    const type=/\b(?:website|site)\b/i.test(nearby)?'Website':/\b(?:brochure|poster)\b/i.test(nearby)?'Design':/\b(?:app|application)\b/i.test(nearby)?'App':null
    if(replyType&&types.size>1&&type!==replyType)continue
+   const whole=clauses(eff).find(c=>c.messageId===m.id&&c.start<=start&&c.end>=end)
+   if(whole&&/^(?:make (?:it|the site|the website)|use|change (?:it|the count) to|it (?:must|should) (?:be|have))\s+(?:exactly\s+)?(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|single)[ -]pages?[.!?]?$/i.test(whole.quote.trim())){start=whole.start;end=whole.end}
+   if(whole&&/^(?:build|create|make|design) (?:a |an |the )?(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|single)[ -]pages?\s+(?:website|site|app|application|brochure)[.!?]?$/i.test(whole.quote.trim())){
+    const normalized=canon(whole.quote.replace(quantity,''))
+    if(seenProjectClauses.has(normalized)){start=whole.start;end=whole.end}
+    seenProjectClauses.add(normalized)
+   }
    if(!ranges.some(r=>r.messageId===m.id&&r.start===start&&r.end===end))ranges.push({messageId:m.id,start,end,quote:m.text.slice(start,end)})
   }
   if(!ranges.length)throw Error('No unambiguous page count was found. Choose a complete source clause instead.')
@@ -99,7 +106,7 @@
   const ranked=rankQuestions(open,base)
   const facts=base.facts.map(f=>({...f,evidence:locate(eff,f.at,f.quote)}))
   if(facts.some(f=>!f.evidence))throw Error('Unable to map a finding to a source message.')
-  return {eff,base,report:{...base,facts,questions:ranked.eligible,blockedQuestions:ranked.blocked,answers:answered,staleAnswers:stale,gaps:base.gaps.filter(g=>!recordedIds.has(g)),readiness:readiness(base,eff)},context}
+  return {eff,base,report:{...base,facts,conflicts:(base.conflicts||[]).map(c=>({...c,evidence:c.evidence.map(e=>({...e,evidence:locate(eff,e.at,e.quote)}))})),questions:ranked.eligible,blockedQuestions:ranked.blocked,answers:answered,staleAnswers:stale,gaps:base.gaps.filter(g=>!recordedIds.has(g)),readiness:readiness(base,eff)},context}
  }
  function rankQuestions(questions,report){
   // Operational model: each open question represents a decision; ancestral
@@ -132,7 +139,7 @@
   return {eligible,blocked}
  }
  function readiness(report,eff){
-  const rows=[],taskIds=new Set([...report.tasks,...report.facts.filter(f=>f.kind==='Unclear'&&(f.conflict||f.dependency||f.held)).map(f=>f.id)])
+  const rows=[],taskIds=new Set([...report.tasks,...(report.graph?.blockedTasks||[]),...report.facts.filter(f=>f.kind==='Unclear'&&(f.dependency||f.held)).map(f=>f.id),...(report.conflicts||[]).flatMap(c=>c.affected)])
   for(const id of taskIds){
    const scope=report.facts.filter(f=>f.id===id&&['Required','Unclear'].includes(f.kind))
    if(!scope.length||(!report.tasks.includes(id)&&!scope.some(f=>f.dependency||f.held||f.conflict)))continue

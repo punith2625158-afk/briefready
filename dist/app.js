@@ -19,7 +19,7 @@ const edited=()=>drafts.some((s,i)=>s!==originals[i])
 // Register the navigation guard only while user-created work is at risk.
 function warnBeforeLeave(event){event.preventDefault();event.returnValue=''}
 let exportedSnapshot=null
-const snapshot=()=>JSON.stringify([raw.value,drafts,[...held],session?.events||[],draftArchive])
+const snapshot=()=>JSON.stringify([raw.value,drafts,[...held],session?.events||[],draftArchive,$('reply-text').value])
 function syncLeaveGuard(){
  window.removeEventListener('beforeunload',warnBeforeLeave)
  if((raw.value.trim()||edited()||held.size)&&snapshot()!==exportedSnapshot)window.addEventListener('beforeunload',warnBeforeLeave)
@@ -61,8 +61,8 @@ function count(){
  syncLeaveGuard()
 }
 function resetView(value){
- if(value===''&&raw.value.trim()&&!edited()&&!held.size&&!confirm('Clear the current request?'))return false
- if((edited()||held.size||session?.events.length)&&!confirm('Replace this review? Edits, holds and reply history will be cleared. Save an editable review file first.'))return false
+ if(value===''&&raw.value.trim()&&!edited()&&!held.size&&!session?.events.length&&!$('reply-text').value.trim()&&!confirm('Clear the current request?'))return false
+ if((edited()||held.size||session?.events.length||$('reply-text').value.trim())&&!confirm('Replace this review? Edits, holds and reply history will be cleared. Save an editable review file first.'))return false
  exportedSnapshot=null
  source='';report=null;held.clear();filter='All';session=null;effectiveView=null;pendingReply=null;draftArchive=[]
  $('reply-text').value='';$('reply-preview').hidden=true;$('client-workflow').open=false
@@ -152,12 +152,13 @@ function renderFirstAction(root){
  const reminder=facts.filter(f=>f.id==='Reminders'&&!f.held)
  const followup=channel&&reminder.length
  const limited=facts.find(f=>f.id==='Launch date'&&f.conflict)||facts.find(f=>f.held||f.conflict)||facts.find(f=>f.dependency)
- const related=limited&&facts.filter(f=>Drafts.label(f)===Drafts.label(limited)&&(f.held||f.conflict||f.dependency))
+ const primaryConflict=report.conflicts?.[0]
+ const related=primaryConflict?primaryConflict.evidence.map(e=>({...e,id:primaryConflict.type,kind:'Unclear',conflict:true})):limited&&facts.filter(f=>Drafts.label(f)===Drafts.label(limited)&&(f.held||f.conflict||f.dependency))
  const dependency=facts.find(f=>f.id==='Approval dependency'&&f.kind==='Constraint')||facts.find(f=>f.id==='Task dependency'&&report.graph?.blockedTasks?.length)
  const approvalQuestion=questions.find(q=>q.w>=9&&q.reason.startsWith('This feature cannot be committed'))
  const approvalFact=approvalQuestion&&facts.find(f=>f.kind==='Unclear'&&Drafts.label(f)===approvalQuestion.id)
- const blocker=followup?'Reminder delivery':limited?Drafts.label(limited):dependency?dependency.id:approvalFact?Drafts.label(approvalFact):''
- const ask=followup?channel:blocker?questions.find(q=>q.id===blocker)||questions[0]:questions[0]
+ const blocker=followup?'Reminder delivery':primaryConflict?primaryConflict.type:limited?Drafts.label(limited):dependency?dependency.id:approvalFact?Drafts.label(approvalFact):''
+ const ask=questions[0]
  const confirmed=tasks.filter(id=>!followup||id!=='Reminders').map(id=>facts.find(f=>f.id===id&&f.kind==='Required')).filter(Boolean)
  const strip=el('section','',root,'first-action')
  strip.setAttribute('aria-labelledby','first-action-title')
@@ -179,6 +180,7 @@ function renderFirstAction(root){
  el('b','Needs a decision',pause)
  if(blocker){
   el('p',blocker+(followup?' needs an allowed channel.':''),pause)
+  if(primaryConflict?.affected.length)el('p','Affected: '+primaryConflict.affected.join(', ')+' — on hold',pause,'tip')
   const evidence=followup?[...reminder,...facts.filter(f=>f.id==='Outbound email'&&(f.kind==='Excluded'||f.conflict))]:related||[dependency||approvalFact]
   const quotes=[...new Map(evidence.map(f=>[f.at+':'+f.quote,f])).values()]
   for(const f of quotes.slice(0,2))link(f.quote,f,pause)
@@ -193,6 +195,16 @@ function renderFirstAction(root){
   out.focus()
   const start=out.value.indexOf(ask.q)
   if(start>=0)out.setSelectionRange(start,start+ask.q.length)
+ }
+ if(report.conflicts?.length>1){
+  const allConflicts=el('details','',strip,'dependency-graph')
+  el('summary','All '+report.conflicts.length+' conflicts',allConflicts)
+  for(const conflict of report.conflicts){
+   const row=el('div','',allConflicts,'readiness-row')
+   el('b',conflict.type+(conflict.affected.length?' · '+conflict.affected.join(', '):''),row)
+   el('p',conflict.reason,row,'tip')
+   for(const e of conflict.evidence)link(e.evidence?.quote||e.quote,{...e,id:conflict.type,kind:'Unclear',conflict:true},row)
+  }
  }
  if(report.dependencies?.length){
   const graph=el('section','',strip,'dependency-graph')
@@ -639,7 +651,7 @@ function invalidateReply(){
  pendingReply=null;$('reply-preview').hidden=true;$('reply-error').textContent=''
 }
 for(const id of ['reply-text','reply-question','reply-mode','replace-clause'])$(id).addEventListener('input',()=>{
- invalidateReply();$('replace-clause-box').hidden=$('reply-mode').value!=='clause'
+ invalidateReply();$('replace-clause-box').hidden=$('reply-mode').value!=='clause';syncLeaveGuard()
 })
 $('preview-reply').onclick=()=>{
  invalidateReply()
@@ -707,7 +719,7 @@ function downloadFile(name,text,mime){
 }
 $('save-session').onclick=()=>{
  if(!session)return
- downloadFile('BriefReady-editable-review.json',JSON.stringify({format:'briefready-review-v1',session,held:[...held],drafts,draftArchive},null,2),'application/json')
+ downloadFile('BriefReady-editable-review.json',JSON.stringify({format:'briefready-review-v1',session,held:[...held],drafts,draftArchive,pendingText:$('reply-text').value},null,2),'application/json')
  exportedSnapshot=snapshot();syncLeaveGuard();note('Editable review downloaded. Keep it private.')
 }
 $('load-session').onchange=async e=>{
@@ -715,12 +727,12 @@ $('load-session').onchange=async e=>{
  try{
   if(file.size>2000000)throw Error('Review file is too large.')
   const data=JSON.parse(await file.text())
-  if(data?.format!=='briefready-review-v1'||!Array.isArray(data.drafts)||data.drafts.length!==4||!data.drafts.every(x=>typeof x==='string'&&x.length<=262144)||!Array.isArray(data.held)||data.held.length>140||!data.held.every(x=>typeof x==='string'&&x.length<=200)||!Array.isArray(data.draftArchive)||data.draftArchive.length>24||!data.draftArchive.every(x=>typeof x==='string'&&x.length<=800000))throw Error('Invalid editable review file.')
+  if(data?.format!=='briefready-review-v1'||(data.pendingText!==undefined&&(typeof data.pendingText!=='string'||data.pendingText.length>3000))||!Array.isArray(data.drafts)||data.drafts.length!==4||!data.drafts.every(x=>typeof x==='string'&&x.length<=262144)||!Array.isArray(data.held)||data.held.length>140||!data.held.every(x=>typeof x==='string'&&x.length<=200)||!Array.isArray(data.draftArchive)||data.draftArchive.length>24||!data.draftArchive.every(x=>typeof x==='string'&&x.length<=800000))throw Error('Invalid editable review file.')
   const next=BriefWorkflow.deserialize(JSON.stringify(data.session)),nextHeld=new Set(data.held)
   BriefWorkflow.audit(next,nextHeld)
   if((raw.value.trim()||session)&&!confirm('Open this saved review and replace the current workspace?'))return
   session=next;held=nextHeld;raw.value=next.original;raw.readOnly=false;draftArchive=data.draftArchive;filter='All'
   if(!generate())throw Error('Could not restore review.')
-  drafts=data.drafts.slice();render(0);refreshWorkflow();syncLeaveGuard();note('Editable review restored.')
+  drafts=data.drafts.slice();$('reply-text').value=data.pendingText||'';invalidateReply();render(0);refreshWorkflow();syncLeaveGuard();note('Editable review restored.')
  }catch(error){note(error.message||'The selected file could not be restored.')}
 }

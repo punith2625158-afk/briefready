@@ -16,7 +16,7 @@ const fixtures=[
  ['Existing system and new work','We already use a website. Add search.',A('Search'),N('Website')],
  ['Deadline specified','Build a website. Delivery is in two weeks.',A('Website'),S('Deadline')],
  ['Deadline unavailable','Build a website. No fixed delivery date is available.',A('Website'),G('Deadline')],
- ['Numeric page contradiction','Build a 3-page site. Then make the site 5 pages.',A('Website'),Q(/conflicts on pages/i)],
+ ['Numeric page contradiction','Build a 3-page site. Then make the site 5 pages.',r=>!r.tasks.includes('Website'),Q(/conflicts on pages/i)],
  ['Conditional blog','Build a website. Add a blog if the budget allows.',A('Website'),N('Blog')],
  ['Positive alternatives','Build either a website or an app.',N('Website'),N('App'),G('Deliverable')],
  ['Allowed task and excluded map','Add a blog. Do not add a map.',A('Blog'),X('Map')],

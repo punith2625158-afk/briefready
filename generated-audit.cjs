@@ -7,7 +7,7 @@ const fixtures=[
  ['Build an appointment page. Send reminders, but never send email.', ['Booking','Reminders'],['Outbound email'],[],['Reminder channel']],
  ['Build a website. No login or payments.', ['Website'],['Login','Payments']],
  ['Build a landing page. Maybe add a blog.', ['Website'],[],['Blog']],
- ['Build a three-page site. Make the site six pages.', ['Website'],[],['Pages']],
+ ['Build a three-page site. Make the site six pages.', [],[],['Pages','Website']],
  ['Build a portfolio site. We will supply the logo.', ['Website'],[],['Design']],
  ['Build a website. Deadline is in two weeks.', ['Website'],[],[],[],['Deadline']],
  ['Build a website. Please make it premium.', ['Website'],[],[],[],[],['Quality']],

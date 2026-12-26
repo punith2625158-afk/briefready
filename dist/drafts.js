@@ -22,7 +22,7 @@ const Drafts = (() => {
   const scope=r.tasks.flatMap(id=>{
    if(id==='User action')return unique(required.filter(f=>f.id===id).map(f=>f.quote))
    const values=unique(required.filter(f=>f.id===id).map(f=>f.field||f.quote))
-   const count=id==='Website'&&ofKind('Constraint').find(f=>f.id==='Pages')
+   const count=id==='Website'&&ofKind('Constraint').find(f=>f.id==='Pages'&&(!f.scope||f.scope==='Website')&&(!f.quantity||f.quantity.operator==='exact'))
    if(!Object.prototype.hasOwnProperty.call(verbs,id))return id+' — '+values.join(', ')
    const label=id==='Website'&&/\b(?:redesign|revamp|rebuild)\b/i.test(r.requestAction||'')?r.requestAction:verbs[id]
    const quantity=count?' ('+count.quote.replace(/[- ]page$/i,' pages')+')':''
@@ -46,7 +46,7 @@ const Drafts = (() => {
   // Explain readiness without inventing a probability or a confirmed decision.
   const blockers=r.questions.filter(q=>q.w>=9)
   const readiness=block('Execution readiness',[
-   '- Status: '+(!scope.length?'Scope not established':blockers.length?'Blocked by critical decisions':r.questions.length?'Clarification needed':'No detected blockers'),
+   '- Status: '+(blockers.length&&(scope.length||r.graph?.blockedTasks?.length)?'Blocked by critical decisions':!scope.length?'Scope not established':r.questions.length?'Clarification needed':'No detected blockers'),
    '- Confirmed task groups: '+scope.length,
    '- Critical decisions: '+blockers.length+'; total open questions: '+r.questions.length,
    ...blockers.map(q=>'- Resolve '+q.id+': '+q.q)
@@ -57,14 +57,15 @@ const Drafts = (() => {
   ])
   const deliveryDetails=block('Deliverable readiness',(r.readiness||[]).map(x=>'- '+x.id+' ('+x.state+'): input owner '+(x.owners.map(e=>e.quote).join(' / ')||'to confirm')+'; acceptance '+(x.criteria.map(e=>e.quote).join(' / ')||'to confirm')))
   const recordedAnswers=block('Recorded client replies',(r.answers||[]).map(a=>'- '+a.id+' — “'+a.text+'” ['+a.messageId+']'+(a.recognized?'':' · recorded by reviewer, check interpretation')))
+  const conflicts=block('Conflicts requiring reconciliation',(r.conflicts||[]).map(c=>'- '+c.type+(c.affected.length?' · affected '+c.affected.join(', '):'')+' — '+c.evidence.map(e=>'“'+(e.evidence?.quote||e.quote)+'”'+(e.evidence?.messageId?' ['+e.evidence.messageId+']':'')).join(' versus ')))
   const brief=combine([
    block('Confirmed requirements',scope.length?scope.map(s=>'- '+s):['No agreed builder tasks identified.']),
-   readiness,dependencies,deliveryDetails,recordedAnswers,constraints,owners,exclusions,unclear,missing
+   readiness,dependencies,conflicts,deliveryDetails,recordedAnswers,constraints,owners,exclusions,unclear,missing
   ])
   const pending=open.filter(f=>!['Timing','Quality','Review wording','Check input'].includes(f.id))
   const checklist=combine([
    scope.length?scope.map(s=>'[ ] '+s).join('\n'):'No clear builder tasks yet.',
-   exclusions,block('On hold · To be confirmed',pending.map(bullet)),deliveryDetails,owners,constraints
+   exclusions,block('On hold · To be confirmed',pending.map(bullet)),conflicts,deliveryDetails,owners,constraints
   ])
   const questions=r.questions.map((item,i)=>(i+1)+'. '+item.q).join('\n')||'No outstanding questions detected.'
   return ['',brief,checklist,questions]

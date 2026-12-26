@@ -4,7 +4,7 @@
 const MONTH = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)'
 const DAY = '\\d{1,2}(?:st|nd|rd|th)?'
 const calendar = new RegExp('\\b(?:'+DAY+'\\s+(?:of\\s+)?'+MONTH+'|'+MONTH+'\\s+'+DAY+')(?:,?\\s+\\d{4})?\\b','i')
-const launchLabel=/^(?:(?:the|our) )?(?:launch date|final launch) (?:must be|shall be|is set for|will be|is)\s+(.+)$/i
+const launchLabel=/^(?:(?:(?:the|our) )?(?:launch date|final launch) (?:must be|shall be|is set for|will be|is)|(?:launch|go live) on)\s+(.+)$/i
 const launchMonths=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec']
 // Shared calendar parser for explicit numeric dates. Ambiguous day/month
 // order is deliberately unresolved; no locale is inferred from the request.
@@ -178,7 +178,7 @@ function findingKey(f) {return f.id+(f.field?' · '+f.field:'')}
 
 // Compare only explicit, single-role Export clauses; do not infer role hierarchies.
 function scopedExportRole(words,kind){
- const role='(managers?|viewers?)'
+ const role='(administrators?|admins?|managers?|viewers?|interns?|teachers?|students?|customers?|guests?|editors?|operators?|analysts?|members?)'
  const patterns=kind==='Required'?[
   new RegExp('^(?:only )?'+role+' (?:can|may|must be allowed to) export(?: (?:csv|pdf|excel|xlsx))?$','i'),
   new RegExp('^it (?:must|should|can) export(?: (?:csv|pdf|excel|xlsx))? for '+role+'$','i')
@@ -187,14 +187,14 @@ function scopedExportRole(words,kind){
  ]:[]
  for(const pattern of patterns){
   const match=pattern.exec(words)
-  if(match)return match[1].toLowerCase().replace(/s$/,'')
+  if(match)return match[1].toLowerCase().replace(/s$/,'').replace(/^administrator$/,'admin')
  }
  return ''
 }
 // Explicit scopes only; unknown or overlapping scopes remain subject to review.
 // Preserve exact affirmative role grants separately from allow/deny reconciliation.
 function explicitExportAllow(words){
- const m=/^(only\s+)?(administrators?|admins?|managers?|viewers?)\s+(?:can|may|must be allowed to)\s+export\s+(CSV|PDF|Excel|XLSX)$/i.exec(words)
+ const m=/^(only\s+)?(administrators?|admins?|managers?|viewers?|interns?|teachers?|students?|customers?|guests?|editors?|operators?|analysts?|members?)\s+(?:can|may|must be allowed to)\s+export\s+(CSV|PDF|Excel|XLSX)$/i.exec(words)
  if(!m)return null
  return {only:!!m[1],role:m[2].toLowerCase().replace(/s$/,'').replace(/^administrator$/,'admin'),format:m[3].toLowerCase().replace(/^xlsx$/,'excel')}
 }
@@ -247,6 +247,24 @@ function semanticGraph(facts){
 function review(source,held=new Set()) {
  if(typeof source!=='string'||source.length>8000)throw new RangeError('Enter a request of at most 8,000 characters.')
  const facts=[],gaps=[],questions=new Map(),seen=new Set(),decisions=[]
+ const taskTerms=terms.filter(([id])=>!constraintIds.has(id)),termCache=new Map()
+ const taskIds=part=>{if(!termCache.has(part))termCache.set(part,taskTerms.filter(([,re])=>re.test(part)).map(([id])=>id));return termCache.get(part)}
+ const gatePattern=/^(?:please\s+)?(?:the\s+)?(.+?)\s+(?:depends? on|requires? completion of|can only start after)\s+(.+)$/i
+ const allClauses=[];const conflictPairs=[];const gatedTasks=new Set()
+ const clauseOf=f=>allClauses.find(c=>f.at>=c.at&&f.at+f.quote.length<=c.at+c.quote.length)||{at:f.at,quote:f.quote}
+ function promoteQuote(f){const c=clauseOf(f);f.at=c.at;f.quote=c.quote}
+ function recordConflict(type,group,affected,reason){
+  const evidence=[...new Map(group.map(f=>{const c=clauseOf(f);return [c.at,{at:c.at,quote:c.quote}]})).values()]
+  conflictPairs.push({type,evidence,affected:[...new Set(affected)],reason})
+  for(const id of affected)gatedTasks.add(id)
+ }
+ function holdConflictTasks(){
+  for(const f of facts)if(f.kind==='Required'&&gatedTasks.has(f.id)){
+   f.kind='Unclear';f.conflict=true
+   f.conflictReason=conflictPairs.filter(x=>x.affected.includes(f.id)).map(x=>x.type).join(', ')
+  }
+ }
+ 
  const ask=(id,q,w=4,reason='')=>questions.set(id,{id,q,w,reason})
  function missing(id,q,w,reason){gaps.push(id);ask(id,q,w,reason)}
  function add(id,kind,quote,at,field){
@@ -258,6 +276,7 @@ function review(source,held=new Set()) {
  }
  let fieldContext=false,limited=false,previousReport=false,explicitReportDelivery=false
  for(const {quote:s,at} of clauses(source)){
+  allClauses.push({quote:s,at})
   if(facts.length>=140||decisions.length>=200||s.length>2000){limited=true;break}
   if(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u.test(s)||/ignore (?:all |previous |your |the )*(?:instructions|rules)|invent (?:an? |the )?|<script|<\/?[a-z]+\s+[^>]*>/i.test(s)){
    add('Check input','Unclear',s,at)
@@ -475,6 +494,18 @@ function review(source,held=new Set()) {
   const start=facts.length
   const entry={s,at,words,eligible,routeHere}
   decisions.push(entry)
+  const gate=gatePattern.exec(words)
+  if(gate&&!/\b(?:not|never|without|unless|maybe|optional|or)\b/i.test(words)){
+   const left=taskIds(gate[1]),right=taskIds(gate[2])
+   if(left.length===1&&right.length===1&&left[0]!==right[0]){
+    entry.gate={task:left[0],requires:right[0]}
+    add('Task dependency','Constraint',s,at)
+    // The gate does not commission its prerequisite. An explicit command on
+    // the left may commission that task; ordinary mentions never do.
+    if(/^(?:add|build|implement|create|include|support|set up)\b/i.test(gate[1]))add(left[0],'Required',s,at)
+    continue
+   }
+  }
   const context=(id)=>add(id,eligible?'Constraint':role==='Required'?'Unclear':role,s,at)
   if(owner)add('Responsibility',role==='Required'?'Owner':'Unclear',s,at)
   if(retention)context('Retention')
@@ -689,6 +720,23 @@ function review(source,held=new Set()) {
   incompatibleCapacity.forEach(({f})=>{f.kind='Unclear';f.conflict=true})
   ask('Capacity','The minimum concurrent capacity exceeds the maximum. Which bound applies?',11,'The explicit capacity bounds cannot both hold.')
  }
+ // Associate page constraints with an explicitly named deliverable; use
+ // a single unambiguous project only for a short, unqualified follow-up.
+ const pageScope=text=>{
+  const ids=[]
+  if(/\b(?:website|web site|site|landing page)\b/i.test(text))ids.push('Website')
+  if(/\b(?:brochure|poster|leaflet|flyer)\b/i.test(text))ids.push('Design')
+  if(/\b(?:app|application)\b/i.test(text))ids.push('App')
+  if(/\b(?:store|catalogue|catalog)\b/i.test(text))ids.push('Store')
+  return ids.length===1?ids[0]:''
+ }
+ const possiblePageScopes=[...new Set(facts.filter(f=>f.kind==='Required'&&['Website','Design','App','Store'].includes(f.id)).map(f=>f.id))]
+ const pageFacts=facts.filter(f=>f.id==='Pages')
+ for(const f of pageFacts){
+  const c=clauseOf(f),explicit=pageScope(c.quote)
+  f.scope=explicit||(possiblePageScopes.length===1?possiblePageScopes[0]:'')
+ }
+ const launchTargets=()=>{const ids=['Website','App','Store'].filter(id=>facts.some(f=>f.id===id&&f.kind==='Required'));return ids.length===1?ids:[]}
  // Compare only equivalent launch milestones with comparable dates.
  const launches=facts.filter(f=>f.id==='Launch date'&&f.kind==='Constraint')
  const contradictoryLaunches=launches.filter(f=>{
@@ -700,6 +748,7 @@ function review(source,held=new Set()) {
  })
  if(contradictoryLaunches.length){
   contradictoryLaunches.forEach(f=>{f.kind='Unclear';f.conflict=true})
+  recordConflict('Launch dates',contradictoryLaunches,launchTargets(),'The same launch has incompatible dates.')
   ask('Launch date','The stated launch dates differ. Which launch date applies?',11,'Multiple explicit dates refer to the same launch milestone.')
  }
  // Compare only a resolved launch with an explicit, year-qualified required
@@ -717,6 +766,7 @@ function review(source,held=new Set()) {
     add('Launch schedule','Unclear',f.quote,f.at)
     facts[facts.length-1].conflict=true
    }
+   recordConflict('Launch schedule',[launch,...late],['Website'],'Required content arrives after launch.')
    ask('Launch schedule','Required content arrives after launch. Can the content arrive earlier, or should launch move?',12,'The stated launch is earlier than the delivery of required content.')
   }
  }
@@ -759,6 +809,40 @@ function review(source,held=new Set()) {
  }
  const counts={one:1,single:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10}
  const numberOfPages=f=>{const n=f.quote.match(pageCount)?.[0].split(/[ -]/)[0].toLowerCase();return counts[n]||Number(n)}
+ for(const scope of new Set(pageFacts.map(f=>f.scope))){
+  const group=pageFacts.filter(f=>f.scope===scope), bounds=[]
+  if(group.some(f=>releaseCount.test(f.quote)))continue
+  for(const f of group){
+   const n=numberOfPages(f),c=clauseOf(f)
+   if(!Number.isFinite(n)||f.kind==='Excluded'||/\b(?:maybe|around|about|roughly|approx(?:imately)?|if|unless|either|or|optional)\b/i.test(c.quote))continue
+   const op=/\b(?:at most|maximum|max(?:imum)? of|up to|no more than|must not exceed)\b/i.test(c.quote)?'at most':/\b(?:at least|minimum|min(?:imum)? of|no fewer than)\b/i.test(c.quote)?'at least':'exact'
+   f.quantity={value:n,operator:op}
+   if(op!=='exact'&&f.kind!=='Excluded'){f.kind='Constraint';promoteQuote(f)}
+   bounds.push({f,n,op})
+  }
+  // Different named deliverables never share a constraint. If the request
+  // contains multiple deliverables and no explicit scope, ask which one.
+  if(!scope&&possiblePageScopes.length>1&&group.length){
+   group.forEach(f=>{f.kind='Unclear'})
+   ask('Pages','Which deliverable do the unassigned page counts apply to?',10,'Multiple deliverables make an unnamed quantity ambiguous.')
+   continue
+  }
+  const affected=incompatibleBounds(bounds).map(x=>x.f)
+  if(affected.length){
+   recordConflict('Page counts',affected,scope?[scope]:[],'The explicit page-count constraints cannot both hold.')
+   affected.forEach(f=>{f.kind='Unclear';f.conflict=true;promoteQuote(f)})
+   ask('Pages','The request conflicts on pages'+(scope?' for '+scope.toLowerCase():'')+'. Which count applies?',11,'The same deliverable has incompatible page-count limits.')
+  }
+ }
+ // Explicit role and format overlap. Unknown roles are not assumed disjoint.
+ const formatOf=f=>clauseOf(f).quote.match(/\b(PDF|CSV|Excel|XLSX)\b/i)?.[1].toLowerCase().replace(/^xlsx$/,'excel')
+ const roleOf=f=>scopedExportRole(clauseOf(f).quote,f.kind)||explicitScope('Export',clauseOf(f).quote)||explicitExportAllow(clauseOf(f).quote)?.role||''
+ const pairOverlaps=(a,b)=>{
+  const ar=roleOf(a),br=roleOf(b),af=formatOf(a),bf=formatOf(b)
+  // Only compare these role names as explicit scopes, not a hierarchy.
+  return !(ar&&br&&ar!==br||af&&bf&&af!==bf)
+ }
+ 
  for(const key of new Set(facts.map(findingKey))){
   const group=facts.filter(f=>findingKey(f)===key),{id,field}=group[0]
   if(id==='Pages'&&group.some(f=>releaseCount.test(f.quote))){
@@ -767,23 +851,17 @@ function review(source,held=new Set()) {
    continue
   }
   if(id==='Export'){
-   const allows=group.filter(f=>f.kind==='Required'), denies=group.filter(f=>f.kind==='Excluded')
-   const allowedRoles=allows.map(f=>scopedExportRole(f.quote,f.kind))
-   const deniedRoles=denies.map(f=>scopedExportRole(f.quote,f.kind))
-   if(allowedRoles.length&&deniedRoles.length&&allowedRoles.every(Boolean)&&deniedRoles.every(Boolean)&&
-     deniedRoles.every(role=>!allowedRoles.includes(role)))denies.forEach(f=>{f.kind='Constraint'})
-  }
-  if(id==='Export'){
    const allows=group.filter(f=>f.kind==='Required'),denies=group.filter(f=>f.kind==='Excluded')
-   const format=f=>f.quote.match(/\b(PDF|CSV|Excel|XLSX)$/i)?.[1].toLowerCase()
-   if(allows.length&&denies.length&&denies.every(f=>allows.every(g=>explicitScope(id,f.quote)&&explicitScope(id,g.quote)&&format(f)&&format(g)&&format(f)!==format(g)&&!([format(f),format(g)].every(x=>x==='excel'||x==='xlsx')))))denies.forEach(f=>{f.kind='Constraint'})
+   if(allows.length&&denies.length){
+    for(const f of denies)if(allows.every(g=>!pairOverlaps(g,f)))f.kind='Constraint'
+   }
   }
-  if(['Export','Outbound email','Login','Notifications'].includes(id)){
+  if(['Outbound email','Login','Notifications'].includes(id)){
    const allows=group.filter(f=>f.kind==='Required'),denies=group.filter(f=>f.kind==='Excluded')
    if(allows.length&&denies.length&&allows.every(f=>explicitScope(id,f.quote))&&denies.every(f=>explicitScope(id,f.quote))&&denies.every(f=>allows.every(g=>explicitScope(id,f.quote)!==explicitScope(id,g.quote))))denies.forEach(f=>{f.kind='Constraint'})
   }
-  if(group.some(f=>f.kind==='Excluded')&&group.some(f=>f.kind==='Required')||
-    id==='Pages'&&new Set(group.map(numberOfPages).filter(Number.isFinite)).size>1){
+  if(group.some(f=>f.kind==='Excluded')&&group.some(f=>f.kind==='Required')){
+   recordConflict(field?id+' · '+field:id,group,field?[]:[id],'The same requirement has incompatible affirmative and negative evidence.')
    group.forEach(f=>{f.kind='Unclear';f.conflict=true})
    if(id==='Outbound email'&&reminderOnlyEmailConflict)continue
    ask(key,'The request conflicts on '+(field||id.toLowerCase())+'. '+(id==='Data storage'?'Should these names be stored?':field?'Which fields should be collected?':'Which version applies?'),10,'The original wording supports incompatible interpretations.')
@@ -821,30 +899,32 @@ function review(source,held=new Set()) {
  const linkedApprovalOffsets=new Set(dependencyFacts.map(d=>d.at))
  const approvalClauses=facts.filter(f=>f.id==='Approval dependency'&&f.kind==='Constraint')
  if(approvalClauses.length&&approvalClauses.every(f=>linkedApprovalOffsets.has(f.at)))questions.delete('Approval dependency')
+ holdConflictTasks()
  const choices=[...new Set(facts.filter(f=>f.kind==='Required').map(findingKey))]
  for(const f of facts)if(f.kind==='Required'&&held.has(findingKey(f))){f.held=true;f.kind='Unclear'}
  // Propagate explicit, unambiguous task-to-task gates to a fixed point.
  // Do not infer links from co-occurrence or ambiguous category matches.
+ const explicitExisting=new Set(facts.filter(f=>f.id==='Existing work').flatMap(f=>taskIds(f.quote)))
+ for(const c of decisions.filter(c=>c.gate)){
+  const {task,requires}=c.gate
+  if(!facts.some(f=>f.id===task)){
+   add(task,'Unclear',c.s,c.at)
+   const f=facts.find(f=>f.id===task&&f.at===c.at&&f.quote===c.s)
+   if(f)f.dependency=true
+  }
+  if(!facts.some(f=>f.id===requires)&&!explicitExisting.has(requires)){
+   add(requires,'Unclear',c.s,c.at)
+   const f=facts.find(f=>f.id===requires&&f.at===c.at&&f.quote===c.s)
+   if(f)f.dependency=true
+   ask(requires,'Is '+requires.toLowerCase()+' already available, or should it be explicitly included?',10,'A prerequisite mention alone does not authorize new scope.')
+  }
+ }
  const byTask=new Map()
  for(const f of facts){if(!byTask.has(f.id))byTask.set(f.id,[]);byTask.get(f.id).push(f)}
  const taskEdges=[],edgeKeys=new Set(),edgeEvidence=new Map(),inference=[]
- const taskTerms=terms.filter(([id])=>!constraintIds.has(id))
- const taskIdCache=new Map()
- const taskIds=part=>{if(!taskIdCache.has(part))taskIdCache.set(part,taskTerms.filter(([,re])=>re.test(part)).map(([id])=>id));return taskIdCache.get(part)}
- const wordingByOffset=new Map(facts.filter(f=>f.id==='Review wording').map(f=>[f.at,f]))
- for(const c of decisions){
-  const m=/^(?:please\s+)?(?:the\s+)?(.+?)\s+(?:depends? on|requires? completion of|can only start after)\s+(.+)$/i.exec(c.words)
-  if(!m||/\b(?:not|never|without|unless|maybe|optional|or)\b/i.test(c.words))continue
-  const left=taskIds(m[1]),right=taskIds(m[2])
-  if(left.length!==1||right.length!==1||left[0]===right[0])continue
-  if(!byTask.has(left[0])||!byTask.has(right[0]))continue
-  const edgeKey=left[0]+'\u0000'+right[0]
-  if(!edgeKeys.has(edgeKey)){edgeKeys.add(edgeKey);taskEdges.push({task:left[0],requires:right[0]});edgeEvidence.set(edgeKey,{at:c.at,quote:c.s})}
-  // A recognized edge is a stated constraint, not an ambiguous sentence.
-  const candidate=wordingByOffset.get(c.at)
-  const generic=candidate?.id==='Review wording'&&candidate.quote===c.s?candidate:undefined
-  if(generic){generic.id='Task dependency';generic.kind='Constraint'}
-  else add('Task dependency','Constraint',c.s,c.at)
+ for(const c of decisions.filter(c=>c.gate)){
+  const {task,requires}=c.gate,key=task+'\u0000'+requires
+  if(!edgeKeys.has(key)){edgeKeys.add(key);taskEdges.push({task,requires});edgeEvidence.set(key,{at:c.at,quote:c.s})}
  }
  // Index facts and reverse edges once; each blocked category is visited once.
  const dependents=new Map()
@@ -872,12 +952,16 @@ function review(source,held=new Set()) {
   ask(start,'Which prerequisite should be resolved first to break the circular dependency involving '+start.toLowerCase()+'?',10,'Explicit task dependencies form a cycle; execution order needs confirmation.')
  }
  const blocked=new Set(),queue=[],causes=new Map()
- for(const [id,group] of byTask)if(group.some(f=>f.kind==='Unclear'||f.kind==='Excluded')||!group.some(f=>f.kind==='Required')){blocked.add(id);queue.push(id)}
+ for(const [id,group] of byTask)if(group.some(f=>f.kind==='Unclear'||f.kind==='Excluded')||!group.some(f=>f.kind==='Required')&&!explicitExisting.has(id)){blocked.add(id);queue.push(id)}
+ // An explicitly existing prerequisite is available unless it is also
+ // excluded, held or contradicted by separate evidence.
+ for(const id of gatedTasks)if(!blocked.has(id)){blocked.add(id);queue.push(id)}
  for(let cursor=0;cursor<queue.length;cursor++){
   const prerequisite=queue[cursor]
   for(const task of dependents.get(prerequisite)||[]){
    const affected=(byTask.get(task)||[]).filter(f=>f.kind==='Required')
-   if(!affected.length)continue
+   const edge=edgeEvidence.get(task+'\u0000'+prerequisite)
+   if(edge&&!dependencyFacts.some(d=>d.task===task&&d.at===edge.at))dependencyFacts.push({task,prerequisite:edge.quote,at:edge.at})
    affected.forEach(f=>{f.kind='Unclear';f.dependency=true})
    causes.set(task,prerequisite)
    const path=[task,prerequisite],evidence=[edgeEvidence.get(task+'\u0000'+prerequisite)]
@@ -886,7 +970,7 @@ function review(source,held=new Set()) {
     path.push(to);evidence.push(edgeEvidence.get(from+'\u0000'+to))
    }
    inference.push({rule:'blocked prerequisite',task,path,evidence:evidence.filter(Boolean)})
-   ask(task,'Can '+task.toLowerCase()+' proceed before '+prerequisite.toLowerCase()+' is resolved?',10,'An explicit task dependency has an unresolved prerequisite.')
+   if(!cycleNodes.has(task)&&(!questions.has(task)||questions.get(task).w<10))ask(task,'Can '+task.toLowerCase()+' proceed before '+prerequisite.toLowerCase()+' is resolved?',10,'An explicit task dependency has an unresolved prerequisite.')
    if(!blocked.has(task)){blocked.add(task);queue.push(task)}
   }
  }
@@ -925,7 +1009,7 @@ function review(source,held=new Set()) {
   else ask(questionKey,'Could you clarify “'+f.quote.slice(0,100)+'”'+(f.quote.length>100?' (excerpt)':'')+'?',6,'This wording cannot be treated as an agreed requirement.')
  }
  const scope=facts.filter(f=>f.kind==='Required'||f.kind==='Constraint').map(f=>f.quote).join(' ')
- if(!tasks.length&&!held.size&&!conflictChannel)missing('Deliverable','What should be delivered, and who will use it?',9,'The request has no clear builder task yet.')
+ if(!tasks.length&&!held.size&&!conflictChannel&&!gatedTasks.size&&!taskEdges.length)missing('Deliverable','What should be delivered, and who will use it?',9,'The request has no clear builder task yet.')
  if(explicitReportDelivery&&!present('Report recipient','Constraint'))missing('Report recipient','Who should receive the recurring report?',8,'A repeating delivery needs a confirmed recipient.')
  if((!explicitReportDelivery||tasks.some(id=>id!=='Report'))&&!facts.some(f=>['Timing','Launch date'].includes(f.id)&&f.kind!=='Excluded'))missing('Deadline',explicitReportDelivery?'What is the target project delivery date (separate from the report schedule)?':'What is the target delivery date?',6,'The delivery date affects the work schedule.')
  else if(present('Timing','Unclear')&&!questions.has('Timing'))ask('Timing','What exact delivery date should we plan for?',8,'The timing needs a calendar date or clarification.')
@@ -994,7 +1078,13 @@ function review(source,held=new Set()) {
  if(facts.some(f=>!Number.isInteger(f.at)||f.at<0||!f.quote||source.slice(f.at,f.at+f.quote.length)!==f.quote)){
   return {limited:true,facts:[],gaps:['Verify source evidence'],tasks:[],questions:[],choices:[]}
  }
+ for(const key of new Set(facts.filter(f=>f.conflict).map(findingKey))){
+  const group=facts.filter(f=>findingKey(f)===key&&f.conflict)
+  const evidence=[...new Map(group.map(f=>{const c=clauseOf(f);return [c.at,{at:c.at,quote:c.quote}]})).values()]
+  if(evidence.length<2||conflictPairs.some(c=>evidence.every(e=>c.evidence.some(x=>x.at===e.at&&x.quote===e.quote))))continue
+  conflictPairs.push({type:key,evidence,affected:group.some(f=>!f.field)&&gatedTasks.has(group[0].id)?[group[0].id]:[],reason:'The extracted constraints need reconciliation.'})
+ }
  const requestAction=facts.filter(f=>f.id==='Website'&&f.kind==='Required').map(f=>source.slice(Math.max(0,f.at-80),f.at+f.quote.length).split(/[.?!;\n]/).pop()).join('\n').match(/\b(redesign|revamp|rebuild)\s+(?:(?:a|an|the|my|our|existing|current|wordpress)\s+){0,4}(?:website|site)\b/i)?.[1]
- return {facts,gaps,tasks,choices,semanticGraph:semanticGraph(facts),inference,dependencies:dependencyFacts,graph:{edges:taskEdges,impact,cycleNodes:[...cycleNodes].sort(),blockedTasks:[...new Set(taskEdges.map(e=>e.task))].filter(id=>blocked.has(id)).sort()},requestAction:requestAction?requestAction[0].toUpperCase()+requestAction.slice(1).toLowerCase():'',questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].map(q=>({...q,downstreamImpact:impact.find(entry=>entry.prerequisite===q.id)?.affected.length||0})).sort((a,b)=>b.w-a.w||b.downstreamImpact-a.downstreamImpact)}
+ return {facts,gaps,tasks,choices,conflicts:conflictPairs,semanticGraph:semanticGraph(facts),inference,dependencies:dependencyFacts,graph:{edges:taskEdges,impact,cycleNodes:[...cycleNodes].sort(),blockedTasks:[...new Set([...taskEdges.map(e=>e.task),...gatedTasks])].filter(id=>blocked.has(id)).sort()},requestAction:requestAction?requestAction[0].toUpperCase()+requestAction.slice(1).toLowerCase():'',questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].map(q=>({...q,downstreamImpact:impact.find(entry=>entry.prerequisite===q.id)?.affected.length||0})).sort((a,b)=>b.w-a.w||b.downstreamImpact-a.downstreamImpact)}
 }
 if(typeof module!=='undefined')module.exports=review
