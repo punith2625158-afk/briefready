@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "original": "Build a three-page website. Build a five-page website. Add a contact form.",
+  "version": 4,
+  "events": [
+    {
+      "id": "reply-1",
+      "text": "Make it five pages.",
+      "mode": "pages",
+      "replace": [
+        {
+          "messageId": "original",
+          "start": 8,
+          "end": 18,
+          "quote": "three-page"
+        },
+        {
+          "messageId": "original",
+          "start": 28,
+          "end": 54,
+          "quote": "Build a five-page website."
+        }
+      ],
+      "status": "accepted",
+      "createdVersion": 1,
+      "holds": [],
+      "question": null
+    },
+    {
+      "id": "reply-2",
+      "text": "We will supply the copy and images.",
+      "mode": "append",
+      "replace": [],
+      "status": "undone",
+      "createdVersion": 2,
+      "holds": [],
+      "question": {
+        "id": "Content owner",
+        "signature": "[\"Content owner\",\"Who will provide the text, images and other content?\",[],[]]"
+      },
+      "undoneVersion": 3
+    },
+    {
+      "id": "reply-3",
+      "text": "Maybe add a blog.",
+      "mode": "append",
+      "replace": [],
+      "status": "rejected",
+      "createdVersion": 4,
+      "holds": [],
+      "question": null
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+"""Convergence hero: main ledger + scope/readiness evidence, real browser assertions."""
+from playwright.sync_api import sync_playwright, expect
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from threading import Thread
+from functools import partial
+import json,re
+class Quiet(SimpleHTTPRequestHandler):
+ def log_message(self,*args):pass
+s=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory='dist'))
+Thread(target=s.serve_forever,daemon=True).start()
+url=f'http://127.0.0.1:{s.server_port}'
+original='Build a three-page website. Launch date must be January 4, 2027. Launch requires approved page copy from Priya. Priya will deliver approved page copy January 8, 2027.'
+with sync_playwright() as w:
+ for engine in (w.chromium,w.webkit):
+  b=engine.launch()
+  for width in (360,1280):
+   c=b.new_context(viewport={'width':width,'height':850},accept_downloads=True)
+   p=c.new_page();errors=[]
+   p.on('pageerror',lambda e:errors.append(str(e)))
+   p.goto(url);p.get_by_role('button',name='Try release blocker demo',exact=True).click()
+   expect(p.locator('#raw')).to_have_value(original)
+   strip=p.get_by_role('region',name='Start here',exact=True)
+   expect(strip).to_contain_text('Launch precedes required approved content')
+   ready=p.get_by_role('region',name='Implementation readiness',exact=True)
+   expect(ready).to_contain_text('blocked deliverable checks')
+   expect(ready).to_contain_text('Blocking scope issues detected: 1')
+   expect(ready).to_contain_text('Priya will deliver approved page copy January 8, 2027')
+   strip.get_by_role('button',name='Record a client reply',exact=True).click()
+   p.locator('#reply-mode').select_option('pages')
+   p.locator('#reply-text').fill('Make it five pages.')
+   p.locator('#preview-reply').click()
+   delta=p.get_by_role('region',name='Generated checklist comparison',exact=True)
+   expect(delta).to_contain_text('[ ] Build the website (three pages)')
+   expect(delta).to_contain_text('[ ] Build the website (five pages)')
+   expect(p.locator('#raw')).to_have_value(original)
+   p.get_by_role('button',name='Reject reply',exact=True).click()
+   p.locator('#reply-mode').select_option('pages')
+   p.locator('#reply-text').fill('Make it five pages.')
+   p.locator('#preview-reply').click();p.get_by_role('button',name='Accept reply',exact=True).click()
+   p.locator('#reply-mode').select_option('clause')
+   select=p.locator('#replace-clause')
+   value=select.locator('option').filter(has_text='Launch date must be January 4, 2027.').get_attribute('value')
+   select.select_option(value)
+   p.locator('#reply-text').fill('Launch date must be January 10, 2027. Each page must have a unique title.')
+   p.locator('#preview-reply').click()
+   expect(p.locator('#reply-preview')).to_contain_text('Prior scope issue no longer detected: Launch precedes required approved content')
+   expect(p.locator('#reply-preview')).to_contain_text('New detected scope issue: Approved content is still required')
+   p.get_by_role('button',name='Accept reply',exact=True).click()
+   expect(p.locator('#raw')).to_have_value(original)
+   expect(p.get_by_role('region',name='Implementation readiness',exact=True)).to_contain_text('2 / 10 readiness checks met')
+   p.get_by_role('radio',name='Brief',exact=True).click()
+   text=p.locator('#out').input_value()
+   assert 'five pages' in text and 'January 10, 2027' in text and 'January 4, 2027' not in text and 'Approved content is still required' in text,text
+   p.locator('#undo-reply').click()
+   p.get_by_role('radio',name='Brief',exact=True).click()
+   assert 'January 4, 2027' in p.locator('#out').input_value()
+   assert p.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+   assert not errors,errors
+   c.close();print(f'PASS convergence {engine.name} {width}px')
+  b.close()
+s.shutdown()
