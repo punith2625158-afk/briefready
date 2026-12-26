@@ -417,8 +417,12 @@
         add('Data storage',held||p.status==='unresolved'?'Unclear':p.mode==='deny'?'Excluded':'Required',e,{field:p.object,...(p.status==='unresolved'?{conflict:true}:{}),...(held?{held:true}:{})})
         if(held)questions.push({id:'Data storage · '+p.object,q:'Should storage of '+p.object+' be part of this release?',w:9,reason:'You marked this item for confirmation.',downstreamImpact:0})
       }else if(r.type==='permission'){
-        const p=r.policy,id=p.action==='export'?'Export':p.action==='read'?'Access rules':'Refund approval';removeEvidence(e,['Review wording',id])
-        add(id,p.status==='unresolved'?'Unclear':p.action==='export'&&p.mode!=='deny'?'Required':'Constraint',e,{permission:{actor:p.actor,action:p.action,object:p.object,mode:p.mode},...(p.status==='unresolved'?{conflict:true}:{})})
+        const p=r.policy,id=p.action==='export'?'Export':p.action==='read'?'Access rules':'Refund approval'
+        const positiveExport=p.action==='export'&&p.mode!=='deny'
+        const held=positiveExport&&(heldKeys.has(id)||facts.some(f=>f.id===id&&isIn(f,e)&&f.held===true))
+        removeEvidence(e,['Review wording',id])
+        add(id,held||p.status==='unresolved'?'Unclear':positiveExport?'Required':'Constraint',e,{permission:{actor:p.actor,action:p.action,object:p.object,mode:p.mode},...(p.status==='unresolved'?{conflict:true}:{}),...(held?{held:true}:{})})
+        if(held&&!questions.some(q=>q.id===id&&q.reason==='You marked this item for confirmation.'))questions.push({id,q:'Should this export permission be part of this release?',w:9,reason:'You marked this item for confirmation.',downstreamImpact:0})
       }else if(r.type==='cancellation'){
         const p=r.policy;removeEvidence(e,['Timing','Review wording','Booking','Cancellation'])
         add('Cancellation',p.status==='unresolved'?'Unclear':'Constraint',e,{policy:{actor:p.actor,rule:p.policy,...(p.hoursBefore!==undefined?{hoursBefore:p.hoursBefore}:{})},...(p.status==='unresolved'?{conflict:true}:{})})

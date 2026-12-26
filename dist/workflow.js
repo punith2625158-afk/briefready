@@ -3,6 +3,7 @@
 // contribute to the effective request. All offsets are UTF-16 offsets.
 ;(function(root){
  const review=typeof module!=='undefined'?require('./integrated-review.js'):(...args)=>root.reviewProject(...args)
+ const draftOutput=typeof module!=='undefined'?require('./drafts.js'):Drafts
  const validPreviews=new WeakMap()
  const MAX_EVENTS=24, MAX_SOURCE=8000
  const quantity=/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|single)[ -]pages?\b/gi
@@ -195,6 +196,7 @@
   const event={id,text,mode,replace,status:'accepted',createdVersion:session.version+1,holds:[...held],question:q?{id:q.id,signature:before.context(q,before.base)}:null}
   const next={...session,version:session.version+1,events:[...session.events,event]}
   const after=audit(next,held)
+  draftOutput.make(after.report) // Never offer acceptance of an uneditable generated review.
   const result={version:session.version,event,diff:diff(before.report,after.report),before:before.report,after:after.report,working:after.eff.text}
   validPreviews.set(result,{session,sessionState:JSON.stringify(session),eventState:JSON.stringify(event)})
   return result

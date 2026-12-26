@@ -44,3 +44,50 @@ test('pre-convergence editable schema version 1 history replays without changes'
  assert.equal(restored.events.at(-1).status,'rejected')
  assert.equal(restored.events.at(-2).status,'undone')
 })
+
+for(const exclusive of [false,true])test('Hold and Resume preserve '+(exclusive?'exclusive':'positive')+' scoped export grant',()=>{
+ const grant=(exclusive?'Only warehouse':'Warehouse')+' supervisors may export CSV'
+ const source='Build a website. '+grant+'.'
+ const W=require('./dist/workflow.js'),session=W.create(source)
+ const original=W.audit(session).report
+ const paused=W.audit(session,new Set(['Export'])).report
+ assert.ok(original.tasks.includes('Export'))
+ assert.equal(paused.tasks.includes('Export'),false)
+ assert.ok(paused.tasks.includes('Website'))
+ const fact=paused.facts.find(f=>f.id==='Export')
+ assert.equal(fact.kind,'Unclear')
+ assert.equal(fact.held,true)
+ assert.equal(fact.permission.mode,exclusive?'only':'allow')
+ assert.equal(fact.quote,grant)
+ assert.equal(source.slice(fact.at,fact.at+fact.quote.length),grant)
+ assert.ok(paused.choices.includes('Export'))
+ assert.equal(paused.questions.filter(q=>q.id==='Export'&&q.reason==='You marked this item for confirmation.').length,1)
+ const resumed=W.audit(session,new Set()).report
+ assert.deepEqual(resumed,original)
+})
+
+const denseClauses=Array.from({length:80},(_,i)=>'Only regional warehouse '+String.fromCharCode(97+Math.floor(i/26))+String.fromCharCode(97+i%26)+' supervisors may export CSV.')
+test('generated drafts enforce editable restore limit for dense scope rules',()=>{
+ const source=denseClauses.join(' ')
+ assert.ok(source.length<8000)
+ assert.throws(()=>D.make(W.audit(W.create(source)).report),/too dense.*shorter/i)
+})
+test('over-limit proposed reply cannot create an accept-ready preview or mutate prior review',()=>{
+ const source=denseClauses.slice(0,40).join(' '),reply=denseClauses.slice(40).join(' ')
+ const session=W.create(source),before=JSON.stringify(session),drafts=D.make(W.audit(session).report)
+ assert.ok(drafts.every(x=>x.length<=262144))
+ assert.ok(reply.length<=3000)
+ assert.throws(()=>W.preview(session,reply),/too dense.*shorter/i)
+ assert.equal(JSON.stringify(session),before)
+ assert.deepEqual(D.make(W.audit(session).report),drafts)
+})
+test('independent security density reproduction rejected while sparse policies remain editable',()=>{
+ const words='warehouse,billing,service,clinical,finance,academic,regional,technical,design,marketing,support,legal,operations,logistics,hospital,school,retail,customer,account,software,information,audit,junior,senior,project,local'.split(',')
+ const scenarios=Array.from({length:80},(_,i)=>'Only '+words[i%26]+' '+words[Math.floor(i/26)]+' supervisors may export CSV.')
+ const makeRequest=count=>'Build a dashboard. '+scenarios.slice(0,count).join(' ')
+ assert.ok(makeRequest(80).length<8000)
+ assert.throws(()=>D.make(W.audit(W.create(makeRequest(80))).report),/too dense.*shorter/i)
+ const sparse=D.make(W.audit(W.create(makeRequest(2))).report)
+ assert.ok(sparse.every(text=>text.length<=D.MAX_DRAFT_LENGTH))
+ assert.match(sparse[1],/Build|Create/)
+})

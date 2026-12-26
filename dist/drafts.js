@@ -2,6 +2,7 @@
 // Pure text creation is shared by the editor, clipboard, download and print.
 const Drafts = (() => {
  const titles=['Findings','Brief','Checklist','Questions']
+ const MAX_DRAFT_LENGTH=262144
  const label=f=>f.id+(f.field?' · '+f.field:'')
  const unique=list=>[...new Set(list)]
  const block=(title,rows)=>rows.length?title+'\n'+rows.join('\n'):''
@@ -100,7 +101,9 @@ const Drafts = (() => {
    exclusions,block('On hold · To be confirmed',pending.map(bullet)),conflicts,scopeIssues,deliveryDetails,owners,constraints
   ])
   const questions=r.questions.map((item,i)=>(i+1)+'. '+item.q).join('\n')||'No outstanding questions detected.'
-  return ['',brief,checklist,questions]
+  const drafts=['',brief,checklist,questions]
+  if(drafts.some(text=>text.length>MAX_DRAFT_LENGTH))throw Error('This request is too dense to produce a safely editable review. Split it into shorter requests or reduce repeated/conflicting rules. Your previous review is unchanged.')
+  return drafts
  }
  // Preserve line structure because a new line can introduce a task.
  const splitLines=text=>text.split(/\r\n|[\r\n\u2028\u2029\u0085\v\f]/)
@@ -144,6 +147,6 @@ const Drafts = (() => {
  .replace(/\bBearer[ \t]+[A-Za-z0-9._~+\/-]{12,}={0,2}/gi,'Bearer [TOKEN REDACTED]')
  .replace(/\b(password|passphrase|api[_ -]?key|secret|access[_ -]?token)([ \t]*[:=][ \t]*)(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\r\n\u2028\u2029]+)/gi,'$1$2[SECRET REDACTED]');
 }
- return {titles,label,make,previewDelta,blockingIssueCount,section,full,changed,shortlist,redactExport}
+ return {titles,MAX_DRAFT_LENGTH,label,make,previewDelta,blockingIssueCount,section,full,changed,shortlist,redactExport}
 })()
 if(typeof module!=='undefined')module.exports=Drafts

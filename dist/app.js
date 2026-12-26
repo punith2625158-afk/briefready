@@ -623,7 +623,7 @@ $('quick-demo').onclick=()=>example(4,true)
 $('run').onclick=()=>raw.readOnly?resetView(session?.original||raw.value):generate()
 $('clear').onclick=()=>resetView('')
 out.oninput=()=>{
- if(out.value.length>262144){out.value=drafts[selected];note('Draft exceeds the safe editing limit.');return}
+ if(out.value.length>Drafts.MAX_DRAFT_LENGTH){out.value=drafts[selected];note('Draft exceeds the safe editing limit.');return}
  drafts[selected]=out.value;hint();if(pendingReply)invalidateReply();syncLeaveGuard()
 }
 $('reset').onclick=()=>{if(selected){drafts[selected]=originals[selected];if(pendingReply)invalidateReply();syncLeaveGuard();render(selected);note('Original section restored')}}
@@ -829,9 +829,9 @@ $('load-session').onchange=async e=>{
  try{
   if(file.size>2000000)throw Error('Review file is too large.')
   const data=JSON.parse(await file.text())
-  if(data?.format!=='briefready-review-v1'||(data.pendingText!==undefined&&(typeof data.pendingText!=='string'||data.pendingText.length>3000))||!Array.isArray(data.drafts)||data.drafts.length!==4||!data.drafts.every(x=>typeof x==='string'&&x.length<=262144)||!Array.isArray(data.held)||data.held.length>140||!data.held.every(x=>typeof x==='string'&&x.length<=200)||!Array.isArray(data.draftArchive)||data.draftArchive.length>24||!data.draftArchive.every(x=>typeof x==='string'&&x.length<=800000))throw Error('Invalid editable review file.')
+  if(data?.format!=='briefready-review-v1'||(data.pendingText!==undefined&&(typeof data.pendingText!=='string'||data.pendingText.length>3000))||!Array.isArray(data.drafts)||data.drafts.length!==4||!data.drafts.every(x=>typeof x==='string'&&x.length<=Drafts.MAX_DRAFT_LENGTH)||!Array.isArray(data.held)||data.held.length>140||!data.held.every(x=>typeof x==='string'&&x.length<=200)||!Array.isArray(data.draftArchive)||data.draftArchive.length>24||!data.draftArchive.every(x=>typeof x==='string'&&x.length<=800000))throw Error('Invalid editable review file.')
   const next=BriefWorkflow.deserialize(JSON.stringify(data.session)),nextHeld=new Set(data.held)
-  BriefWorkflow.audit(next,nextHeld)
+  Drafts.make(BriefWorkflow.audit(next,nextHeld).report) // Validate generation before replacing the active workspace.
   if((raw.value.trim()||session)&&!confirm('Open this saved review and replace the current workspace?'))return
   session=next;held=nextHeld;raw.value=next.original;raw.readOnly=false;draftArchive=data.draftArchive;filter='All'
   if(!generate())throw Error('Could not restore review.')
