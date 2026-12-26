@@ -245,3 +245,102 @@ test('semantically duplicate storage spellings are refined independently without
  assert.equal(x.facts.some(f=>f.id==='Store'&&f.conflict),false)
 })
 
+test('approved photographs scheduled after release are the exact asset prerequisite',()=>{
+ const s='Build a website. Launch on January 4, 2027. Launch requires approved photographs from Priya. Priya will deliver approved photographs January 8, 2027.'
+ const a=analysis(s),i=issue(s,'schedule-conflict')
+ assert.ok(i)
+ assert.ok(a.edges.some(e=>e.requires==='Approved photographs'))
+ assert.equal(i.evidence.length,3)
+})
+test('approved product photo alias does not conflate unrelated logo delivery',()=>{
+ const s='Build a website. Go-live is 2027-01-04. Go-live requires approved product photos from Anita. Anita will send approved product photographs on 2027-01-08. Anita will supply approved logos on 2027-01-01.'
+ const i=issue(s,'schedule-conflict')
+ assert.ok(i)
+ assert.ok(i.evidence.some(e=>e.quote.includes('product photographs')))
+ assert.equal(i.evidence.some(e=>e.quote.includes('logos')),false)
+})
+test('a passive dated approved asset arrival links only when no owner was specified',()=>{
+ const s='Launch on January 4, 2027. Launch requires approved images. Approved images will arrive January 8, 2027.'
+ assert.ok(issue(s,'schedule-conflict'))
+ const mismatched=s.replace('requires approved images','requires approved images from Anita')
+ assert.equal(issue(mismatched,'schedule-conflict'),undefined)
+ assert.ok(issue(mismatched,'schedule-uncertain'))
+})
+test('correction marker proposes page count instead of replacing it silently',()=>{
+ const s='Build a six-page website. Correction: reduce the scope to four pages.'
+ const a=analysis(s)
+ assert.ok(a.revisions.some(r=>r.from===6&&r.to===4&&r.status==='proposed'))
+ assert.ok(result(s).facts.some(f=>f.id==='Pages'&&f.kind==='Constraint'&&f.quote==='six-page'))
+ assert.ok(result(s).facts.some(f=>f.id==='Pages'&&f.kind==='Unclear'&&f.quote==='four pages'))
+})
+test('explicit revision after website with page count is a proposal',()=>{
+ const s='Build a website with eight pages. Revision: change the page count to five pages.'
+ assert.ok(analysis(s).revisions.some(r=>r.from===8&&r.to===5))
+})
+test('new role noun phrases are compared only for the explicit export format',()=>{
+ const s='Only warehouse supervisors may export CSV. Contractors may export CSV.'
+ const i=issue(s,'permission-overlap')
+ assert.ok(i)
+ assert.ok(i.tasks.includes('Export'))
+ assert.ok(scope(s,'permission').some(p=>p.actor==='warehouse supervisor'&&p.object==='csv'))
+ assert.equal(result(s).tasks.includes('Export'),false)
+})
+test('different export formats do not create a role membership conflict',()=>{
+ const s='Only regional auditors may export PDF. External contractors may export CSV.'
+ assert.equal(issue(s,'permission-overlap'),undefined)
+ assert.equal(scope(s,'permission').length,2)
+})
+test('same qualified export role explicit allow and deny is unresolved',()=>{
+ const s='Warehouse supervisors may export CSV. Warehouse supervisors must not export CSV.'
+ assert.ok(issue(s,'permission-conflict'))
+ assert.equal(result(s).tasks.includes('Export'),false)
+})
+test('CVV prohibition and transaction identifiers retention are distinct scoped data types',()=>{
+ const s='Take online payments. Do not store card CVVs. Retain transaction IDs.'
+ const x=result(s)
+ assert.ok(x.facts.some(f=>f.id==='Data storage'&&f.kind==='Excluded'&&f.field==='card security codes'))
+ assert.ok(x.facts.some(f=>f.id==='Data storage'&&f.kind==='Required'&&f.field==='transaction identifiers'))
+ assert.equal(x.facts.some(f=>f.id==='Store'),false)
+ assert.equal(issue(s,'storage-conflict'),undefined)
+})
+test('card verification code synonyms conflict on same object while card numbers remain distinct',()=>{
+ const s='Do not store card CVV. Save card security codes. Store card numbers.'
+ assert.ok(issue(s,'storage-conflict'))
+ const x=result(s)
+ assert.ok(x.facts.some(f=>f.id==='Data storage'&&f.field==='card numbers'&&f.kind==='Required'))
+})
+test('customer cancellation window and venue-staff prohibition preserve separate booking feature',()=>{
+ const s='Build a booking app. Customers may cancel bookings until the start time. Venue staff must not cancel customer bookings.'
+ const x=result(s)
+ assert.ok(x.tasks.includes('Booking'))
+ assert.ok(scope(s,'cancellation').some(p=>p.actor==='customer'&&p.policy==='until-start'))
+ assert.ok(scope(s,'cancellation').some(p=>p.actor==='venue staff'&&p.policy==='deny'))
+ assert.equal(issue(s,'cancellation-conflict'),undefined)
+ assert.equal(x.questions.some(q=>q.id==='Booking'),false)
+})
+test('same actor cancellation grant and denial is unresolved, independent booking remains requested',()=>{
+ const s='Create a reservation system. Members may cancel reservations until the start time. Members may not cancel reservations.'
+ assert.ok(issue(s,'cancellation-conflict'))
+ assert.ok(result(s).tasks.includes('Booking'))
+})
+test('actual global booking exclusion is not erased by scoped cancellation parsing',()=>{
+ const s='Build a booking app. Do not build the booking feature. Customers may cancel bookings until the start time.'
+ assert.equal(result(s).tasks.includes('Booking'),false)
+})
+test('overall budget ceiling contradicts exact price in the same currency',()=>{
+ const s='Build an app. Budget exactly ₹40,000. Overall budget must not exceed ₹35,000.'
+ const x=result(s)
+ assert.ok(issue(s,'budget-conflict'))
+ assert.equal(x.facts.filter(f=>f.id==='Budget'&&f.conflict).length,2)
+})
+test('project budget minimum and maximum with overlapping interval not conflict',()=>{
+ const s='Project budget at least INR 25,000. Overall budget must not exceed ₹35,000.'
+ assert.equal(issue(s,'budget-conflict'),undefined)
+ assert.equal(result(s).facts.filter(f=>f.id==='Budget'&&f.kind==='Constraint').length,2)
+})
+test('different currencies remain unconverted; ask clarification on total budget',()=>{
+ const s='Overall budget exactly USD 800. Project budget must not exceed INR 70,000.'
+ assert.equal(issue(s,'budget-conflict'),undefined)
+ assert.ok(issue(s,'budget-currency-uncertain'))
+})
+

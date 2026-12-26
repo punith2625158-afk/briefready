@@ -179,10 +179,13 @@ function renderFirstAction(root){
  strip.setAttribute('aria-labelledby','first-action-title')
  el('h3','Start here',strip).id='first-action-title'
  const grid=el('div','',strip,'first-action-grid')
- function link(label,f,target){
+ function link(label,f,target,context=''){
   const b=el('button',label,target,'first-action-link')
   b.type='button';b.title=f.quote
-  b.setAttribute('aria-label','Show source: '+label)
+  // The primary Start here link keeps its longstanding accessible name.
+  // Supplemental evidence must identify its section and source position so
+  // keyboard/screen-reader users can distinguish repeated exact quotations.
+  b.setAttribute('aria-label',context?'Show source for '+context+': '+f.quote+' (character '+(f.at+1)+')':'Show source: '+label)
   b.onclick=()=>selectFact(f,b)
  }
  const scope=el('div','',grid)
@@ -221,7 +224,7 @@ function renderFirstAction(root){
    el('strong',item.title,row)
    el('span',item.blocking?'Blocked':'Review required',row,item.blocking?'dependency-state':'scope-review-state')
    el('p',item.detail,row)
-   for(const e of item.evidence)link(e.quote,{...e,id:item.title,kind:'Unclear',conflict:item.blocking},row)
+   for(const e of item.evidence)link(e.quote,{...e,id:item.title,kind:'Unclear',conflict:item.blocking},row,'scope issue / '+item.title)
    if(item.question)el('p','Ask: '+item.question,row,'tip')
   }
  }
@@ -248,7 +251,7 @@ function renderFirstAction(root){
    el('strong',r.label,row)
    el('span',r.state,row,'dependency-state')
    const f=facts.find(f=>Drafts.label(f)===r.label&&r.evidence.some(e=>e.sourceStart===f.at&&e.quote===f.quote))
-   if(f)link('Show evidence',f,row)
+   if(f)link('Show evidence',f,row,r.label+' / requirement state')
    if(r.state==='BLOCKED'){
     const explanation=el('div','',row,'dependency-evidence')
     el('b','Resolution required',explanation)
@@ -309,6 +312,16 @@ function renderFirstAction(root){
  if(critical.length)el('p',critical.length+' critical clarification '+(critical.length===1?'decision remains':'decisions remain')+'. Confirm before committing affected work.',readiness,'notice')
  el('p',assess.rubric.interpretation,readiness,'tip')
  if(totals.invalidEvidence)el('p','Some evidence could not be verified. Review the original wording before relying on this assessment.',readiness,'notice')
+ const inputs=assess.inputResponsibilities
+ if(inputs&&inputs.state!=='not-assessed'){
+  const group=el('section','',readiness,'readiness-inputs')
+  group.setAttribute('aria-label','Required input responsibility')
+  el('strong','Input responsibility (separate from delivery accountability)',group)
+  for(const evidence of inputs.entries)link(evidence.quote,{...evidence,id:'Input responsibility',kind:'Owner'},group,'required input responsibility')
+  if(inputs.state==='missing')el('p','Input owner is missing; confirm who supplies required materials.',group,'notice')
+  else if(inputs.state==='partial')el('p','Some inputs are stated. Confirm remaining assets or suppliers; no delivery owner is inferred.',group,'tip')
+  else el('p','Stated input responsibility does not establish who owns implementation or approves delivery.',group,'tip')
+ }
  for(const item of assess.items){
   const group=el('details','',readiness,'readiness-deliverable')
   const stateText={'blocked':'Blocked','needs-clarification':'Needs clarification','ready-to-review':'Ready to review'}[item.status]||'Review'
@@ -320,20 +333,20 @@ function renderFirstAction(root){
    const row=el('div','',group,'readiness-check')
    el('strong',(labels[check.id]||check.id)+' · '+({pass:'Met',open:'Open',blocked:'Blocked'}[check.state]),row)
    el('p',check.reason,row)
-   for(const evidence of check.evidence)link(evidence.quote,{...evidence,id:item.label+' · '+(labels[check.id]||check.id),kind:check.state==='pass'?'Constraint':'Unclear'},row)
+   for(const evidence of check.evidence)link(evidence.quote,{...evidence,id:item.label+' · '+(labels[check.id]||check.id),kind:check.state==='pass'?'Constraint':'Unclear'},row,item.label+' / '+(labels[check.id]||check.id))
   }
   if(item.criteria.length){
    el('b','Acceptance criteria — not executed tests',group)
    for(const criterion of item.criteria){
     const row=el('div','',group,'readiness-check')
     el('p',(criterion.testable?'Testable wording':'Clarify measurable pass condition')+' · '+criterion.state,row,'tip')
-    link(criterion.quote,{...criterion,id:'Acceptance criterion',kind:criterion.testable?'Constraint':'Unclear'},row)
+    link(criterion.quote,{...criterion,id:'Acceptance criterion',kind:criterion.testable?'Constraint':'Unclear'},row,item.label+' / acceptance criterion')
    }
   }
  }
  if(assess.unmappedCriteria.length){
   el('b','Acceptance criteria needing a deliverable',readiness)
-  for(const criterion of assess.unmappedCriteria)link(criterion.quote,{...criterion,id:'Unmapped acceptance criterion',kind:'Unclear'},readiness)
+  for(const criterion of assess.unmappedCriteria)link(criterion.quote,{...criterion,id:'Unmapped acceptance criterion',kind:'Unclear'},readiness,'unmapped acceptance criterion')
  }
  const explanation=el('details','',readiness)
  el('summary','How coverage is calculated',explanation)

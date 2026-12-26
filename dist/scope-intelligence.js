@@ -60,19 +60,42 @@
     const time=Date.UTC(y,m-1,d), parsed=new Date(time)
     return parsed.getUTCFullYear()===y&&parsed.getUTCMonth()===m-1&&parsed.getUTCDate()===d?time:null
   }
+  const assetWords='((?:(?:website|site|page|product|brand|marketing|catalogue?)\\s+)?(?:copy|content|text|photos?|photographs?|images?|graphics?|illustrations?|logos?|assets?|documents?|videos?|designs?|mockups?))'
+  const ownerWords="([A-Za-z][A-Za-z.'’-]*(?:\\s+[A-Za-z][A-Za-z.'’-]*){0,3}?)"
+  const roleWords='((?:(?:[A-Za-z][A-Za-z-]{0,24})\\s+){0,3}(?:supervisors?|contractors?|auditors?|managers?|admins?|administrators?|users?|customers?|members?|staff(?: members?)?|agents?|operators?|owners?|editors?|coordinators?|vendors?|viewers?|guests?))'
+  const modalWords='(may|can|must be allowed to|must not|cannot|can not|may not)'
+  function assetName(a){
+    return clean(a).replace(/^(?:website|site|page) (?=copy$|content$|text$)/,'').replace(/\b(?:photos?|photographs?)$/,'photographs').replace(/\b(image|graphic|illustration|logo|asset|document|video|design|mockup)s?$/,'$1s')
+  }
+  const ownerName=s=>s?clean(s).replace(/^the /,''):null
   function scopeRole(actor){
-    return clean(actor).replace(/\b(finance managers|support agents|staff members|administrators|admins|managers|users|customers|agents|owners|operators)\b/g,v=>v.replace(/s$/,'')).replace(/^administrator$/,'admin')
+    const role=clean(actor).replace(/^the /,'')
+    if(/\b(?:maybe|if|unless|not|no|only|possibly|all|some|other|additional|any|either|or)\b/i.test(role))return null
+    return role.replace(/staff members?$/,'staff').replace(/\b(supervisors|contractors|auditors|administrators|admins|managers|users|customers|members|agents|owners|operators|editors|coordinators|vendors|viewers|guests)$/g,v=>v.slice(0,-1)).replace(/^administrator$/,'admin')
   }
   function taskId(label){return taskAliases.get(clean(label).replace(/^(?:the |an? )/,''))}
   function storageObject(label){
     const k=clean(label).replace(/^(?:the |any |all )/,'')
     if(/^(?:(?:credit|debit|payment) )?card numbers?$/.test(k))return 'card numbers'
+    if(/^(?:(?:credit|debit|payment) )?(?:card )?(?:cvvs?|cvcs?|security codes?|verification codes?)$/.test(k))return 'card security codes'
+    if(/^(?:(?:payment|order) )?transaction (?:ids?|identifiers?|references?)$/.test(k))return 'transaction identifiers'
     if(/^(?:(?:payment|order) )?transaction (?:history|records?)$/.test(k))return 'transaction history'
     if(/^(?:personal account data|personal data|personal information)$/.test(k))return k==='personal account data'?'personal account data':'personal data'
     return null
   }
   function dataOverlap(a,b){
     return a===b||a==='personal data'&&b==='personal account data'||b==='personal data'&&a==='personal account data'
+  }
+  function budgetBound(text){
+    const m=/^(?:the\s+)?(?:(overall|total|project|maximum|minimum)\s+)?budget\s+(?:(?:is|must be|shall be)\s+)?(?:(exactly|at least|at most|must not exceed|shall not exceed|maximum|minimum)\s+)?(?:(₹|\$|£|€|INR|USD|GBP|EUR|Rs)\s*)?(\d+(?:,\d+)*(?:\.\d{1,2})?)(k)?(?:\s+(INR|USD|GBP|EUR))?$/i.exec(text)
+    if(!m||!m[3]&&!m[6]||m[3]&&m[6])return null
+    const token=m[4]
+    if(!/^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d{1,2})?$/.test(token))return null
+    const currency=({'₹':'INR','RS':'INR','$':'USD','£':'GBP','€':'EUR'})[(m[3]||m[6]).toUpperCase()]||(m[3]||m[6]).toUpperCase()
+    const amount=Math.round(Number(token.replace(/,/g,''))*(m[5]?1000:1)*100)
+    if(!Number.isSafeInteger(amount)||amount<0)return null
+    const op=clean(m[2]||m[1]||'exactly')
+    return {amount,currency,mode:/^(at most|must not exceed|shall not exceed|maximum)$/.test(op)?'maximum':/^(at least|minimum)$/.test(op)?'minimum':'exactly'}
   }
   function analyze(source,base={}){
     const {values,limited}=clauses(source)
@@ -108,19 +131,24 @@
     const facts=Array.isArray(base.facts)?base.facts.filter(valid):[]
     const known=new Set(facts.map(f=>f.id))
     const launchDates=[],gates=[],deliveries=[],pending=[]
-    const initialPages=[],revisedPages=[]
+    const initialPages=[],revisedPages=[],budgetRules=[]
     for(const e of values){
       const s=e.quote
       let m
+      const budget=budgetBound(s)
+      if(budget)budgetRules.push({type:'budget',...budget,evidence:e,extended:!facts.some(f=>f.id==='Budget'&&f.at===e.at&&f.quote===e.quote&&(f.kind==='Constraint'||f.conflict))})
       if((m=/^(?:(?:the\s+)?(?:launch(?:\s+date)?|go[ -]live(?:\s+date)?)\s+(?:on|by|is(?:\s+set\s+for)?|will be|must be|shall be)|(?:move|reschedule|change)\s+(?:the\s+)?launch(?:\s+date)?\s+to)\s+(.+)$/i.exec(s)))
         launchDates.push({e,date:completeDate(m[1])})
-      if((m=/^(?:the\s+)?(?:launch|go[ -]live)\s+(?:requires?|depends on|can only proceed after|only after)\s+(?:the\s+)?approved\s+(?:(?:website|site|page)\s+)?(?:copy|content)(?:\s+from\s+([A-Za-z][A-Za-z.'’-]*(?:\s+[A-Za-z][A-Za-z.'’-]*){0,3}))?$/i.exec(s)))
-        gates.push({e,owner:m[1]?clean(m[1]):null})
-      if((m=/^([A-Za-z][A-Za-z.'’-]*(?:\s+[A-Za-z][A-Za-z.'’-]*){0,3}?)\s+(?:(?:will|shall|must)\s+(?:deliver|supply|provide|share|send)|(?:still\s+)?(?:delivers|supplies|provides|shares|sends))\s+(?:the\s+)?(?:required\s+)?approved\s+(?:(?:website|site|page)\s+)?(?:copy|content)\s+(?:(?:on|by)\s+)?(.+)$/i.exec(s)))
-        deliveries.push({e,owner:clean(m[1]),date:completeDate(m[2])})
-      if((m=/^(?:please\s+)?(only\s+)?(finance managers?|support agents?|staff(?: members?)?|admins?|administrators?|managers?|customers?|users?|operators?|owners?)\s+(may|can|must be allowed to|must not|cannot|can not|may not)\s+approve\s+refunds?$/i.exec(s))){
-        const deny=/^(?:must not|cannot|can not|may not)$/i.test(m[3])
-        if(!(m[1]&&deny))scope.push({type:'permission',actor:scopeRole(m[2]),action:'approve',object:'refunds',mode:deny?'deny':m[1]?'only':'allow',evidence:e})
+      if((m=new RegExp('^(?:the\\\s+)?(?:launch|go[ -]live)\\\s+(?:requires?|depends on|can only proceed after|only after|cannot proceed until)\\\s+(?:the\\\s+)?approved\\\s+'+assetWords+'(?:\\\s+from\\\s+'+ownerWords+')?$','i').exec(s)))
+        gates.push({e,asset:assetName(m[1]),owner:ownerName(m[2])})
+      if((m=new RegExp('^'+ownerWords+'\\\s+(?:(?:will|shall|must)\\\s+(?:deliver|supply|provide|share|send)|(?:still\\\s+)?(?:delivers|supplies|provides|shares|sends))\\\s+(?:the\\\s+)?(?:required\\\s+)?approved\\\s+'+assetWords+'\\\s+(?:(?:on|by)\\\s+)?(.+)$','i').exec(s)))
+        deliveries.push({e,asset:assetName(m[2]),owner:ownerName(m[1]),date:completeDate(m[3])})
+      if((m=new RegExp('^(?:the\\\s+)?approved\\\s+'+assetWords+'\\\s+(?:will arrive|will be delivered|arrive|are due|is due)\\\s+(?:(?:on|by)\\\s+)?(.+)$','i').exec(s)))
+        deliveries.push({e,asset:assetName(m[1]),owner:null,date:completeDate(m[2])})
+      if((m=new RegExp('^(?:please\\\s+)?(only\\\s+)?'+roleWords+'\\\s+'+modalWords+'\\\s+(approve\\\s+refunds?|export\\\s+(?:CSV|PDF|Excel|XLSX|JSON))$','i').exec(s))){
+        const deny=/^(?:must not|cannot|can not|may not)$/i.test(m[3]),actor=scopeRole(m[2]),action=/^export/i.test(m[4])?'export':'approve'
+        const object=action==='export'?clean(m[4]).split(' ')[1].replace(/^xlsx$/,'excel'):'refunds'
+        if(actor&&!(m[1]&&deny))scope.push({type:'permission',actor,action,object,mode:deny?'deny':m[1]?'only':'allow',evidence:e})
       }
       if((m=/^(?:please\s+)?(?:(do not|don't|don’t|never|must not)\s+)?(?:store|retain|save|keep)\s+(.+)$/i.exec(s))){
         const object=storageObject(m[2])
@@ -130,15 +158,15 @@
         const object=storageObject(m[2])
         if(object)scope.push({type:'retention',object,mode:/^(?:delete|remove)$/i.test(m[1])?'delete':'retain',days:Number(m[3]),evidence:e})
       }
-      if((m=/^(users?|customers?|staff(?: members?)?|admins?|administrators?)\s+(?:can|may)\s+cancel(?:\s+(?:their|the|an?)\s+(?:appointments?|bookings?|reservations?))?\s+(?:at any time|until\s+(\d{1,5})\s+hours?\s+before\s+(?:the\s+)?(?:appointment|booking|reservation))$/i.exec(s))){
-        const actor=scopeRole(m[1])
-        scope.push({type:'cancellation',actor,action:'cancel',object:'booking',policy:m[2]!==undefined?'until-before':'any-time',...(m[2]!==undefined?{hoursBefore:Number(m[2])}:{}),evidence:e})
+      if((m=new RegExp('^'+roleWords+'\\\s+'+modalWords+'\\\s+cancel(?:\\\s+(?:(their|the|an?|customer|member)\\\s+)?(?:appointments?|bookings?|reservations?))?(?:\\\s+(at any time|until\\\s+the\\\s+start time|until\\\s+start time|until\\\s+(\\\d{1,5})\\\s+hours?\\\s+before\\\s+(?:the\\\s+)?(?:appointment|booking|reservation)))?$','i').exec(s))){
+        const actor=scopeRole(m[1]),deny=/^(?:must not|cannot|can not|may not)$/i.test(m[2])
+        if(actor&&(deny&&!m[4]||!deny&&m[4]))scope.push({type:'cancellation',actor,action:'cancel',object:'booking',subject:['their','customer','member'].includes(clean(m[3]||''))?clean(m[3]):'all',policy:deny?'deny':m[5]!==undefined?'until-before':/start time/i.test(m[4])?'until-start':'any-time',...(m[5]!==undefined?{hoursBefore:Number(m[5])}:{}),evidence:e})
       }
-      if((m=new RegExp('^(?:please\\s+)?(?:build|create|design|deliver)\\s+(?:a\\s+)?'+pageNumber+'[ -]pages?(?:\\s+website)?$','i').exec(s))){
+      if((m=new RegExp('^(?:please\\s+)?(?:build|create|design|deliver)\\s+(?:a\\s+)?(?:website with\\s+)?'+pageNumber+'[ -]pages?(?:\\s+website)?$','i').exec(s))){
         const value=numWords.includes(clean(m[1]))?numWords.indexOf(clean(m[1])):Number(m[1])
         if(value>0)initialPages.push({e,value})
       }
-      if((m=new RegExp('^(?:(?:actually|instead|revised scope:)\\s+)?(?:change|revise|reduce|increase)(?:\\s+(?:the\\s+)?(?:scope|page count|number of pages))?\\s+to\\s+'+pageNumber+'[ -]pages?$','i').exec(s))){
+      if((m=new RegExp('^(?:(?:actually|instead|revised scope:|correction:|revision:|update:)\\s+)?(?:change|revise|reduce|increase)(?:\\s+(?:the\\s+)?(?:scope|page count|number of pages))?\\s+to\\s+'+pageNumber+'[ -]pages?$','i').exec(s))){
         const value=numWords.includes(clean(m[1]))?numWords.indexOf(clean(m[1])):Number(m[1])
         if(value>0)revisedPages.push({e,value})
       }
@@ -152,60 +180,78 @@
       }
     }
     for(const gate of gates){
-      const owners=deliveries.filter(x=>gate.owner?x.owner===gate.owner:true)
+      const owners=deliveries.filter(x=>x.asset===gate.asset&&(!gate.owner||x.owner===gate.owner))
       const sameDelivery=owners.length>0&&owners.every(x=>x.owner===owners[0].owner&&x.date!==null&&x.date===owners[0].date)
       const sameLaunch=launchDates.length>0&&launchDates.every(x=>x.date!==null&&x.date===launchDates[0].date)
       const dated=owners.length===1||sameDelivery?owners[0]:null
       const release=launchDates.length===1||sameLaunch?launchDates[0]:null
       const associated=['Website','App'].filter(t=>(base.tasks||[]).includes(t))
       const tasks=['Launch',...(associated.length===1?associated:[])]
-      edge('Launch','Approved content',[gate.e,...(dated?[dated.e]:[])],'approval','pending')
+      const assetLabel=gate.asset==='copy'||gate.asset==='text'?'content':gate.asset
+      edge('Launch','Approved '+assetLabel,[gate.e,...(dated?[dated.e]:[])],'approval','pending')
       if(release?.date!==null&&release?.date!==undefined&&dated?.date!==null&&dated?.date!==undefined&&release.date<dated.date){
-        issue('schedule-conflict',tasks,'Launch precedes required approved content',
-          'The stated launch date occurs before the dated delivery of required approved copy. Release is blocked, not necessarily development.',
-          [gate.e,release.e,dated.e],'Should the launch move later or must approved copy arrive sooner? Confirm both dates and the approver.','blocker',['Launch'])
+        issue('schedule-conflict',tasks,'Launch precedes required approved '+assetLabel,
+          'The stated launch date occurs before the dated delivery of required approved '+assetLabel+'. Release is blocked, not necessarily development.',
+          [gate.e,release.e,dated.e],'Should the launch move later or must approved '+assetLabel+' arrive sooner? Confirm both dates and the approver.','blocker',['Launch'])
       }else if(!release||release.date===null||!dated||dated.date===null){
         issue('schedule-uncertain',tasks,'Launch prerequisite schedule unresolved',
-          'The launch explicitly depends on approved content, but its exact comparable delivery/launch dates are not both established for the specified owner.',
-          [gate.e,...launchDates.map(x=>x.e),...owners.map(x=>x.e)],'What are the exact launch date and approved-content delivery date, and who will supply the approved content?','blocker',['Launch'])
+          'The launch explicitly depends on approved '+assetLabel+', but its exact comparable delivery/launch dates are not both established for the specified owner.',
+          [gate.e,...launchDates.map(x=>x.e),...owners.map(x=>x.e)],'What are the exact launch date and approved '+assetLabel+' delivery date, and who will supply the asset?','blocker',['Launch'])
       }else{
-        issue('approval-pending',tasks,'Approved content is still required',
+        issue('approval-pending',tasks,'Approved '+assetLabel+' is still required',
           'The date order is not conflicting, but promised delivery does not prove content approval or receipt. Confirm the release gate before going live.',
-          [gate.e,release.e,dated.e],release.date===dated.date?'What time will approved content be available on launch day, and who confirms receipt before launch?':'Who verifies that the approved copy has been received before launch?','blocker',['Launch'])
+          [gate.e,release.e,dated.e],release.date===dated.date?'What time will approved content be available on launch day, and who confirms receipt before launch?':'Who verifies that the approved '+assetLabel+' has been received before launch?','blocker',['Launch'])
       }
       refinements.push({type:'launch-gate',evidence:gate.e})
       if(dated)for(const d of owners)refinements.push({type:'content-delivery',evidence:d.e})
       if(release&&release.date!==null)for(const l of launchDates)refinements.push({type:'launch-date',evidence:l.e})
     }
+    if(budgetRules.some(b=>b.extended))scope.push(...budgetRules)
+    const extendedExport=new Set(scope.filter(p=>p.action==='export'&&!['manager','viewer','admin'].includes(p.actor)).map(p=>p.object))
+    for(let i=scope.length-1;i>=0;i--)if(scope[i].action==='export'&&!extendedExport.has(scope[i].object))scope.splice(i,1)
     const uniquePolicies=new Map()
     for(const policy of scope){
-      const key=JSON.stringify([policy.type,policy.actor,policy.action,policy.object,policy.mode,policy.days,policy.policy,policy.hoursBefore])
+      const key=JSON.stringify([policy.type,policy.actor,policy.action,policy.object,policy.mode,policy.days,policy.policy,policy.hoursBefore,policy.subject,policy.amount,policy.currency])
       if(!uniquePolicies.has(key))uniquePolicies.set(key,{...policy,occurrences:[policy.evidence]})
       else uniquePolicies.get(key).occurrences.push(policy.evidence)
     }
     scope.splice(0,scope.length,...uniquePolicies.values())
     const conflicted=new Set()
+    const budgetScopes=scope.filter(p=>p.type==='budget')
+    const currencies=new Set(budgetScopes.map(p=>p.currency))
+    if(currencies.size>1)issue('budget-currency-uncertain',['Budget'],'Budget currency needs confirmation','The total budget rules name different currencies; no conversion basis is specified.',budgetScopes.map(p=>p.evidence),'Which currency is authoritative, or do these belong to separate budgets?','review')
+    for(const currency of currencies){
+      const group=budgetScopes.filter(p=>p.currency===currency)
+      let lower=0,upper=Infinity
+      for(const b of group){if(b.mode!=='maximum')lower=Math.max(lower,b.amount);if(b.mode!=='minimum')upper=Math.min(upper,b.amount)}
+      if(lower>upper){
+        const involved=group.filter(b=>b.mode!=='maximum'&&b.amount>upper||b.mode!=='minimum'&&b.amount<lower)
+        involved.forEach(b=>conflicted.add(b))
+        issue('budget-conflict',['Budget'],'Total budget limits disagree','Explicit minimum, maximum or exact total budget amounts in '+currency+' have no common feasible value.',involved.map(b=>b.evidence),'Which total budget or compatible limits should apply?','blocker',['Budget'],currency)
+      }
+    }
     for(let i=0;i<scope.length;i++)for(let j=i+1;j<scope.length;j++){
       const a=scope[i],b=scope[j]
       if(a.type!==b.type)continue
-      if(a.type==='permission'){
+      if(a.type==='permission'&&a.action===b.action&&a.object===b.object){
+        const task=a.action==='export'?'Export':'Refund approval',label=a.action==='export'?a.object.toUpperCase()+' export':'refund approval'
         if(a.actor===b.actor&&(a.mode==='deny')!==(b.mode==='deny')){
           conflicted.add(a);conflicted.add(b)
-          issue('permission-conflict',['Refund approval'],'Conflicting refund permission',
-            'The same explicitly named role is both allowed and denied refund approval.',
-            [a.evidence,b.evidence],'Which refund approval rule applies to '+a.actor+'?','blocker',['Refund approval'],a.actor)
+          issue('permission-conflict',[task],'Conflicting '+label+' permission',
+            'The same explicitly named role is both allowed and denied '+label+'.',
+            [a.evidence,b.evidence],'Which '+label+' rule applies to '+a.actor+'?','blocker',[task],label+a.actor)
         }else if(a.actor!==b.actor&&(a.mode==='only'&&b.mode!=='deny'||b.mode==='only'&&a.mode!=='deny')){
           conflicted.add(a);conflicted.add(b)
-          issue('permission-overlap',['Refund approval'],'Exclusive refund role needs clarification',
-            'One clause restricts refund approval to a role while another grants a different role access. Role membership or exceptions are not established.',
-            [a.evidence,b.evidence],'Are the additional roles included in the exclusive role, explicit exceptions, or prohibited?','blocker',['Refund approval'],a.mode==='only'?a.actor:b.actor)
+          issue('permission-overlap',[task],'Exclusive '+label+' role needs clarification',
+            'One clause restricts '+label+' to a role while another grants a different role access. Role membership or exceptions are not established.',
+            [a.evidence,b.evidence],'Are the additional roles included in the exclusive role, explicit exceptions, or prohibited?','blocker',[task],label+(a.mode==='only'?a.actor:b.actor))
         }
       }else if(a.type==='storage'&&a.object===b.object&&a.mode!==b.mode){
         conflicted.add(a);conflicted.add(b)
         issue('storage-conflict',['Data storage'],'Conflicting storage rules',
           'The same named data type is both requested and prohibited for storage.',
           [a.evidence,b.evidence],'May '+a.object+' be stored, and if so under what constraints?','blocker',['Data storage'],a.object)
-      }else if(a.type==='cancellation'&&a.actor===b.actor&&(a.policy!==b.policy||a.hoursBefore!==b.hoursBefore)){
+      }else if(a.type==='cancellation'&&a.actor===b.actor&&(a.subject===b.subject||a.subject==='all'||b.subject==='all')&&(a.policy!==b.policy||a.hoursBefore!==b.hoursBefore)){
         conflicted.add(a);conflicted.add(b)
         issue('cancellation-conflict',['Cancellation'],'Conflicting cancellation window',
           'The same explicitly named actor has different cancellation windows.',
@@ -363,11 +409,13 @@
         add('Data storage',held||p.status==='unresolved'?'Unclear':p.mode==='deny'?'Excluded':'Required',e,{field:p.object,...(p.status==='unresolved'?{conflict:true}:{}),...(held?{held:true}:{})})
         if(held)questions.push({id:'Data storage · '+p.object,q:'Should storage of '+p.object+' be part of this release?',w:9,reason:'You marked this item for confirmation.',downstreamImpact:0})
       }else if(r.type==='permission'){
-        const p=r.policy;removeEvidence(e,['Review wording','Refund approval'])
-        add('Refund approval',p.status==='unresolved'?'Unclear':'Constraint',e,{permission:{actor:p.actor,action:p.action,object:p.object,mode:p.mode},...(p.status==='unresolved'?{conflict:true}:{})})
+        const p=r.policy,id=p.action==='export'?'Export':'Refund approval';removeEvidence(e,['Review wording',id])
+        add(id,p.status==='unresolved'?'Unclear':p.action==='export'&&p.mode!=='deny'?'Required':'Constraint',e,{permission:{actor:p.actor,action:p.action,object:p.object,mode:p.mode},...(p.status==='unresolved'?{conflict:true}:{})})
       }else if(r.type==='cancellation'){
         const p=r.policy;removeEvidence(e,['Timing','Review wording','Booking','Cancellation'])
         add('Cancellation',p.status==='unresolved'?'Unclear':'Constraint',e,{policy:{actor:p.actor,rule:p.policy,...(p.hoursBefore!==undefined?{hoursBefore:p.hoursBefore}:{})},...(p.status==='unresolved'?{conflict:true}:{})})
+      }else if(r.type==='budget'){
+        const p=r.policy;removeEvidence(e,['Review wording','Budget']);add('Budget',p.status==='unresolved'?'Unclear':'Constraint',e,{currency:p.currency,amount:p.amount/100,mode:p.mode,...(p.status==='unresolved'?{conflict:true}:{})});if(a.issues.some(i=>i.kind.startsWith('budget-')))removeQuestions.add('Budget')
       }else if(r.type==='retention'){
         const p=r.policy;removeEvidence(e,['Review wording','Retention','Timing','Data storage'])
         add('Retention',p.status==='unresolved'?'Unclear':'Constraint',e,{field:p.object,days:p.days,mode:p.mode,...(p.status==='unresolved'?{conflict:true}:{})})
@@ -395,10 +443,19 @@
     }
     // Remove obsolete false-positive Store conflict only after every such matched clause was scoped.
     if(a.refinements.some(r=>r.type==='storage')&&!facts.some(f=>f.id==='Store'&&f.kind==='Unclear'))removeQuestions.add('Store')
+    if(a.refinements.some(r=>r.type==='cancellation')){
+      const vs=clauses(source).values
+      const positive=f=>vs.some(e=>isIn(f,e)&&/^(?:please )?(?:build|create|make|develop|add|implement)\s+(?:an? |the )?(?:booking|reservation)(?:\s+(?:app|system|feature|platform|tool|page))?$/i.test(e.quote))
+      const book=facts.filter(f=>f.id==='Booking')
+      if(book.length&&book.every(f=>f.kind==='Required'||f.conflict&&positive(f))){
+        facts=facts.map(f=>{if(f.id!=='Booking'||!f.conflict)return f;const {conflict,...rest}=f;return {...rest,kind:'Required'}})
+        removeQuestions.add('Booking')
+      }
+    }
     const blocked=new Set(a.blockedTasks)
-    facts=facts.map(f=>f.kind==='Required'&&blocked.has(f.id)?{...f,kind:'Unclear',dependency:!f.conflict}:f)
+    facts=facts.map(f=>f.kind==='Required'&&blocked.has(f.id)&&f.id!=='Data storage'?{...f,kind:'Unclear',dependency:!f.conflict}:f)
     const tasks=(baseline.tasks||[]).filter(id=>!blocked.has(id)&&facts.some(f=>f.id===id&&f.kind==='Required'))
-    if(facts.some(f=>f.id==='Data storage'&&f.kind==='Required')&&!tasks.includes('Data storage'))tasks.push('Data storage')
+    for(const id of ['Data storage','Booking','Export'])if((id==='Data storage'||!blocked.has(id))&&facts.some(f=>f.id===id&&f.kind==='Required')&&!tasks.includes(id))tasks.push(id)
     questions=questions.filter(q=>!removeQuestions.has(q.id))
     questions.push(...a.questions)
     questions.sort((x,y)=>y.w-x.w||(y.downstreamImpact||0)-(x.downstreamImpact||0))

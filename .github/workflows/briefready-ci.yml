@@ -39,10 +39,15 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install browser test dependencies
+        id: browser_install
         run: |
           python -m pip install -r requirements-test.txt
           python -m playwright install --with-deps chromium webkit
-      - name: Run phone and desktop regressions
-        run: |
-          python audit-browser.py
-          python clarification-browser.py
+      - name: Run original phone and desktop regressions
+        run: python audit-browser.py
+      - name: Run core clarification journey across mobile and desktop
+        if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
+        run: python clarification-browser.py
+      - name: Run independent keyboard, duplicate, reload and narrow-view checks
+        if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
+        run: python independent-clarification-browser.py

@@ -91,6 +91,36 @@ const ClientClarificationUI = (() => {
      const before=ctx.report.readiness.summary,after=revised.readiness.summary
      add(view,'p','Readiness checks met: '+before.passed+'/'+before.total+' → '+after.passed+'/'+after.total+'; blocked checks: '+before.blocked+' → '+after.blocked+'.')
     }
+    const checklist=Drafts.previewDelta(ctx.report,revised)
+    const comparison=add(view,'section')
+    comparison.className='clarification-comparison'
+    comparison.setAttribute('aria-label','Generated checklist comparison')
+    add(comparison,'h3','Generated checklist · before and after')
+    add(comparison,'p','These are actual generated confirmed checklist items, not your manual edits. The current checklist stays unchanged until you apply.').className='tip'
+    const columns=add(comparison,'div');columns.className='clarification-columns'
+    for(const [title,rows,changed,changedLabel] of [['Current generated checklist',checklist.current,new Set(checklist.removed),'Removed or revised'],['Proposed generated checklist',checklist.proposed,new Set(checklist.added),'Added or revised']]){
+     const column=add(columns,'div')
+     add(column,'strong',title)
+     if(!rows.length)add(column,'p','No confirmed builder tasks.')
+     else{
+      const list=add(column,'ul')
+      for(const text of rows){
+       const row=add(list,'li')
+       add(row,'span',text)
+       const status=add(row,'small',changed.has(text)?changedLabel:'Unchanged')
+       status.className=changed.has(text)?'clarification-delta':'clarification-unchanged'
+      }
+     }
+    }
+    if(checklist.constraints.length){
+     add(comparison,'h3','Changed constraints and decisions')
+     for(const item of checklist.constraints){
+      const row=add(comparison,'div');row.className='clarification-constraint'
+      add(row,'strong',item.label)
+      const before=add(row,'p','Current: '+(item.before.length?item.before.map(e=>e.kind+' — “'+e.quote+'”').join('; '):'No stated constraint'))
+      const after=add(row,'p','Proposed: '+(item.after.length?item.after.map(e=>e.kind+' — “'+e.quote+'”').join('; '):'No stated constraint'))
+     }
+    }else add(comparison,'p','No explicit constraint changes detected.')
     const currentIssues=new Map((ctx.report.scopeIntelligence?.issues||[]).map(i=>[i.kind+'|'+i.title,i]))
     const nextIssues=new Map((revised.scopeIntelligence?.issues||[]).map(i=>[i.kind+'|'+i.title,i]))
     for(const [key,issue] of currentIssues)if(!nextIssues.has(key))add(view,'p','Prior scope issue no longer detected: '+issue.title)

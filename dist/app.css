@@ -730,3 +730,19 @@ footer{color:#737b8e}
 .readiness-deliverable summary{color:var(--ink)}
 .readiness-check p{margin-top:4px}
 #quick-launch-demo{min-height:44px}
+
+/* Compare actual generated scope without requiring horizontal scrolling. */
+.clarification-comparison,.readiness-inputs{padding:9px 10px;margin:10px 0;border:1px solid var(--line);border-radius:8px;box-shadow:none;background:#fff;overflow-wrap:anywhere;min-width:0}
+.clarification-comparison h3{margin:5px 0}
+.clarification-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.clarification-columns>div{background:#f7f8fc;border-radius:8px;padding:9px;min-width:0}
+.clarification-columns ul{list-style:none;padding:0;margin:8px 0}
+.clarification-columns li{padding:6px 0;border-bottom:1px solid var(--line)}
+.clarification-columns li:last-child{border-bottom:0}
+.clarification-columns small{display:block;font-size:.78rem;font-weight:600}
+.clarification-delta{color:var(--orange)}
+.clarification-unchanged{color:var(--muted)}
+.clarification-constraint{padding:7px 0;border-bottom:1px solid var(--line)}
+.clarification-constraint:last-child{border-bottom:0}
+.clarification-constraint p{margin:4px 0}
+@media(max-width:500px){.clarification-columns{grid-template-columns:1fr}}

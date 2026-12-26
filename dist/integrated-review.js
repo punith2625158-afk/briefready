@@ -55,6 +55,17 @@
   }
   return {...report,facts,semanticGraph:{...semantic,nodes,edges},scopeIntelligence:{...graph,issues:[...graph.issues,issue],blockers:[...graph.blockers,{tasks:['Launch'],reason:detail,evidence}],blockedTasks:[...new Set([...graph.blockedTasks,'Launch'])]}}
  }
+ // Input provision and deliverable accountability are different facts.
+ // Do not infer an assignment from a name, tentative language, or a schedule.
+ function inputResponsibilities(source,report){
+  const assets=/\b(?:copy|content|text|images?|photos?|logos?|assets?|graphics?|videos?|documents?|data|materials?)\b/i
+  const supply=/\b(?:provide|provides|provided|supply|supplies|supplied|deliver|delivers|delivered|send|sends|sent|share|shares|shared|own|owns|owned|responsible for)\b/i
+  const uncertain=/\b(?:maybe|might|could|perhaps|possibly|optional|tentative|TBD|unknown|unassigned|not|never|cannot|can not|pending|if|unless)\b|[?]/i
+  const entries=[...new Map(report.facts.filter(f=>f.kind==='Owner'&&!f.conflict&&!f.held&&!uncertain.test(f.quote)&&assets.test(f.quote)&&supply.test(f.quote)&&source.slice(f.at,f.at+f.quote.length)===f.quote).map(f=>[byEvidence(f),{at:f.at,quote:f.quote}])).values()]
+  const inputGap=report.gaps.includes('Content owner')
+  const gate=report.facts.some(f=>f.id==='Approval dependency'&&assets.test(f.quote))
+  return {entries,state:entries.length?(inputGap?'partial':'stated'):(inputGap||gate?'missing':'not-assessed')}
+ }
  function reviewProject(source,held=new Set()){
   const baseline=baseReview(source,held)
   if(baseline.limited)return baseline
@@ -100,7 +111,7 @@
   if(copyOwner)questions=questions.map(q=>q.id==='Content owner'?{...q,q:'Who will provide any remaining images or other content, if needed?',reason:'An approved copy delivery responsibility is already stated: “'+copyOwner.quote+'”. Confirm only the remaining assets.'}:q)
   questions.sort((a,b)=>b.w-a.w||(b.downstreamImpact||0)-(a.downstreamImpact||0))
   const result={...reconciled,facts,questions,gaps,semanticGraph:graphWithAcceptance(reconciled.semanticGraph,promoted)}
-  result.readiness=assess(source,result,{dependencies:result.scopeIntelligence})
+  result.readiness={...assess(source,result,{dependencies:result.scopeIntelligence}),inputResponsibilities:inputResponsibilities(source,result)}
   return result
  }
  return reviewProject
