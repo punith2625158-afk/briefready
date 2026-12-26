@@ -140,24 +140,24 @@
   return {eligible,blocked}
  }
  function readiness(report,eff){
-  const rows=[],taskIds=new Set([...report.tasks,...(report.graph?.blockedTasks||[]),...report.facts.filter(f=>f.kind==='Unclear'&&(f.dependency||f.held)).map(f=>f.id),...(report.conflicts||[]).flatMap(c=>c.affected)])
+  const explicit=clauses(eff),rows=[],taskIds=new Set([...report.tasks,...(report.graph?.blockedTasks||[]),...report.facts.filter(f=>f.kind==='Unclear'&&(f.dependency||f.held)).map(f=>f.id),...(report.conflicts||[]).flatMap(c=>c.affected)])
   for(const id of taskIds){
    const scope=report.facts.filter(f=>f.id===id&&['Required','Unclear'].includes(f.kind))
    if(!scope.length||(!report.tasks.includes(id)&&!scope.some(f=>f.dependency||f.held||f.conflict)))continue
    const name=id.toLowerCase()
    const owners=report.facts.filter(f=>f.kind==='Owner'&&(f.quote.toLowerCase().includes(name)||(id==='Website'&&/\b(?:copy|content|images|logo)\b/i.test(f.quote))))
    const criteria=report.facts.filter(f=>f.id==='Acceptance'&&(f.quote.toLowerCase().includes(name)||report.tasks.length===1))
-   const explicit=clauses(eff)
    const namedOwners=explicit.filter(f=>new RegExp('\\b'+name.replace(/[.*+?^$${}()|[\]\\]/g,'\\$&')+'\\b','i').test(f.quote)&&/\b(?:input owner|owner|responsible for)\b/i.test(f.quote))
    const namedCriteria=explicit.filter(f=>f.quote.toLowerCase().includes(name)&&/\b(?:acceptance|accept if|done when|passes when|acceptance criteria)\b/i.test(f.quote))
    const evidence=f=>locate(eff,f.at,f.quote)
-   rows.push({id,state:report.tasks.includes(id)?'in scope':'on hold',owners:[...owners.map(evidence).filter(Boolean),...namedOwners],criteria:[...criteria.map(evidence).filter(Boolean),...namedCriteria]})
+   const unique=items=>[...new Map(items.map(e=>[e.messageId+':'+e.start,e])).values()]
+   rows.push({id,state:report.tasks.includes(id)?'in scope':'on hold',owners:unique([...owners.map(evidence).filter(Boolean),...namedOwners]),criteria:unique([...criteria.map(evidence).filter(Boolean),...namedCriteria])})
   }
   return rows
  }
  function signature(report){
   const groups=new Map()
-  for(const f of report.facts){const key=f.id+(f.field?' · '+f.field:'');if(!groups.has(key))groups.set(key,[]);groups.get(key).push(f.kind+': '+(f.evidence?.quote||f.quote))}
+  for(const f of report.facts){const key=f.id+(f.field?' · '+f.field:'')+(f.scope?' · '+f.scope:'');if(!groups.has(key))groups.set(key,[]);groups.get(key).push(f.kind+': '+(f.evidence?.quote||f.quote)+(f.quantity?' ['+f.quantity.operator+' '+f.quantity.value+']':''))}
   return groups
  }
  function diff(before,after){

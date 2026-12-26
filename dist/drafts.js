@@ -56,7 +56,7 @@ const Drafts = (() => {
    ...ofKind('Constraint').filter(f=>f.id==='Approval dependency').map(f=>'- Approval prerequisite — “'+f.quote+'” (source character '+(f.at+1)+'); resolve approval authority before the conditional action.'),
    ...(r.dependencies||[]).map(d=>'- Blocked task: '+d.task+' — depends on “'+d.prerequisite+'” (source character '+(d.at+1)+').')
   ])
-  const deliveryDetails=block('Deliverable readiness',(r.readiness||[]).map(x=>'- '+x.id+' ('+x.state+'): input owner '+(x.owners.map(e=>e.quote).join(' / ')||'to confirm')+'; acceptance '+(x.criteria.map(e=>e.quote).join(' / ')||'to confirm')))
+  const deliveryDetails=block('Deliverable readiness',(r.readiness||[]).map(x=>'- '+x.id+' ('+x.state+'): input owner '+(x.owners.map(e=>e.quote+' ['+e.messageId+':'+e.start+'–'+e.end+']').join(' / ')||'to confirm')+'; acceptance '+(x.criteria.map(e=>e.quote+' ['+e.messageId+':'+e.start+'–'+e.end+']').join(' / ')||'to confirm')))
   const recordedAnswers=block('Recorded client replies',(r.answers||[]).map(a=>'- '+a.id+' — “'+a.text+'” ['+a.messageId+']'+(a.recognized?'':' · recorded by reviewer, check interpretation')))
   const conflicts=block('Conflicts requiring reconciliation',(r.conflicts||[]).map(c=>'- '+c.type+(c.affected.length?' · affected '+c.affected.join(', '):'')+' — '+c.evidence.map(e=>'“'+(e.evidence?.quote||e.quote)+'”'+(e.evidence?.messageId?' ['+e.evidence.messageId+']':'')).join(' versus ')))
   const brief=combine([

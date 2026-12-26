@@ -90,3 +90,9 @@ test('Round 2 audit different deliverable quantities remain explicit in handoff'
   const draft=D.make(r)[2];assert.match(draft,/website \(3 pages\)/);assert.match(draft,/(?:app|brochure) \(5 pages\)/i)
  }
 })
+test('negative wording on maximum is a compatible bound, not a forbidden quantity',()=>{
+ const r=review('Build a website. Include 3 pages. Do not include more than 5 pages.')
+ assert(r.tasks.includes('Website'));assert(r.facts.some(f=>f.id==='Pages'&&f.quantity?.operator==='at most'&&f.quantity.value===5))
+ const clash=review('Build a website. Include 7 pages. Do not include more than 5 pages.')
+ assert(!clash.tasks.includes('Website'));assert(clash.conflicts.some(c=>c.type==='Page counts'))
+})

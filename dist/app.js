@@ -14,7 +14,7 @@ const examples=[
  'Build a five-page recruitment site. Launch three first. Applicants must be able to upload resumes. No login except admins. We will provide the copy.'
 ]
 let report,source='',originals=[],drafts=[],selected=0,timer,held=new Set(),filter='All'
-let session=null, effectiveView=null, pendingReply=null, draftArchive=[]
+let session=null, effectiveView=null, pendingReply=null, draftArchive=[], projectedStates=[]
 const edited=()=>drafts.some((s,i)=>s!==originals[i])
 // Register the navigation guard only while user-created work is at risk.
 function warnBeforeLeave(event){event.preventDefault();event.returnValue=''}
@@ -219,7 +219,7 @@ function renderFirstAction(root){
    el('span',d.prerequisite,row,'dependency-evidence')
   }
  }
- const statesForReadiness=RequirementLifecycle.project(report,source)
+ const statesForReadiness=projectedStates
  const lifecycle=el('details','',strip,'dependency-graph')
  el('summary','Requirement states',lifecycle)
  el('p','Confirmed means detected in the request. Client approval is still needed before implementation.',lifecycle,'tip')
@@ -312,7 +312,7 @@ function renderFirstAction(root){
    if(next.limited){el('p','Request exceeds analysis limits.',delta);return}
    const comparison=RequirementLifecycle.compareSnapshots(statesForReadiness,RequirementLifecycle.project(next,text),report,next)
    const changes=comparison.changes.length
-   for(const change of comparison.changes)el('p',change.label+': '+change.before+' → '+change.after,delta)
+   for(const change of comparison.changes){el('p',change.label+': '+change.before+' → '+change.after,delta);if(change.valueChanged)el('p',change.beforeValues.join(' / ')+' → '+change.afterValues.join(' / '),delta,'tip')}
    if(comparison.affected.length){
     el('b','Downstream review recommended',delta)
     el('p','Changed prerequisites may affect these tasks even if their own status has not changed.',delta,'tip')
@@ -457,17 +457,17 @@ function generate(){
   $('msg').textContent='Enter a project request first.'
   raw.setAttribute('aria-invalid','true');raw.focus();return
  }
- let next,nextOriginals,view
+ let next,nextOriginals,view,nextStates
  try{
   if(!session)session=BriefWorkflow.create(raw.value)
-  view=BriefWorkflow.audit(session,held);next=view.report;nextOriginals=Drafts.make(next)
+  view=BriefWorkflow.audit(session,held);next=view.report;nextOriginals=Drafts.make(next);nextStates=RequirementLifecycle.project(next,view.eff.text)
  }catch(error){
   $('msg').textContent=error.message||'Could not review this message. Check the text and try again.'
   if(!raw.readOnly)session=null
   raw.setAttribute('aria-invalid','true');raw.focus()
   return false
  }
- source=view.eff.text;effectiveView=view.eff;report=next
+ source=view.eff.text;effectiveView=view.eff;report=next;projectedStates=nextStates
  evidenceTrigger=null;raw.setAttribute('aria-describedby',requestDescription)
  originals=nextOriginals;drafts=originals.slice();syncLeaveGuard()
  raw.readOnly=true
@@ -511,7 +511,7 @@ function generate(){
 }
 async function copy(text,complete=false){
  const captured=complete?snapshot():null
- const saved=()=>{if(complete){exportedSnapshot=captured;syncLeaveGuard()}}
+ const saved=()=>{if(complete&&!$('reply-text').value.trim()){exportedSnapshot=captured;syncLeaveGuard()}}
  try{await navigator.clipboard.writeText(text);saved();note('Copied to clipboard');return}catch{}
  const temp=el('textarea','',document.body,'clipboard')
  temp.value=text;temp.select()

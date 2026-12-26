@@ -88,3 +88,18 @@ test('readiness flags missing owner and acceptance rather than inventing them',(
  assert(r.readiness.some(x=>x.id==='Login'&&!x.owners.length&&!x.criteria.length))
  assert.match(D.make(r)[2],/input owner to confirm; acceptance to confirm/)
 })
+test('hypothetical same-state quantity change exposes scoped values',()=>{
+ const L=require('./dist/requirement-state.js'),r=require('./dist/review.js')
+ const before='Build a three-page website.',after='Build a five-page website.'
+ const a=r(before),b=r(after),diff=L.compareSnapshots(L.project(a,before),L.project(b,after),a,b)
+ assert(diff.changes.some(c=>c.label==='Pages · Website'&&c.valueChanged&&c.beforeValues.join().includes('3')&&c.afterValues.join().includes('5')))
+})
+test('owner and acceptance metadata are source-bound and do not commission new tasks',()=>{
+ let s=W.create('Build a website. Add login.')
+ const text='Website input owner: marketing team. Website acceptance: gallery loads. Login input owner: security team. Login acceptance: valid accounts sign in.'
+ s=W.commit(s,W.preview(s,text))
+ const r=state(s);assert.deepEqual(r.tasks,['Website','Login']);assert(r.readiness.every(t=>t.owners.length===1&&t.criteria.length===1))
+ assert(r.readiness.every(t=>t.owners[0].messageId==='reply-1'&&t.criteria[0].messageId==='reply-1'))
+ assert.match(D.make(r)[2],/marketing team.*reply-1/)
+ assert(state(W.undo(s)).readiness.every(t=>!t.owners.length&&!t.criteria.length))
+})

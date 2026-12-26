@@ -335,7 +335,8 @@ with sync_playwright() as w:
    strip.get_by_role('button',name='Show source: '+quote,exact=True).click()
    assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')==quote
   p.get_by_role('radio',name='Checklist',exact=True).click()
-  assert '[ ] Build the website' in p.locator('#out').input_value()
+  # Round 3 requires the affected website release task to remain on hold.
+  assert '[ ] Build the website' not in p.locator('#out').input_value()
   assert not errors,errors
   p.reload()
   p.locator('#raw').fill('Build a website.\nNo login.')

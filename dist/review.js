@@ -285,6 +285,14 @@ function review(source,held=new Set()) {
   if(/^(?:hello|hi(?: there)?|thank you|thanks|regards|(?:client |project |scope |meeting |review |draft from )?(?:note|notes|intake|brief|request|message|email):)$/i.test(s))continue
   // Blank links with spaces of the same length, including UTF-16 surrogate pairs.
   const words=s.replace(urls,t=>' '.repeat(t.length))
+  // A labeled owner/acceptance statement describes delivery metadata.
+  // Its examples and acceptance actions do not commission new features.
+  const metadata=/^(.{1,70}?)\s+(input owner|acceptance(?: criteria)?|owner)\s*:\s*(\S.+)$/i.exec(words)
+  if(metadata&&taskIds(metadata[1]).length===1){
+   const kind=/acceptance/i.test(metadata[2])?'Constraint':'Owner'
+   add(kind==='Owner'?'Responsibility':'Acceptance',kind,s,at)
+   continue
+  }
   // Bounded explicit storage scopes: a verb about personal data is not a shop.
   const scopedNameStorage=/^(?:please\s+)?(?:(do not|don't|don’t|never|must not)\s+)?store\s+(?:the\s+)?(student|teacher)\s+names$/i.exec(words)
   if(scopedNameStorage){
@@ -814,10 +822,12 @@ function review(source,held=new Set()) {
   if(group.some(f=>releaseCount.test(f.quote)))continue
   for(const f of group){
    const n=numberOfPages(f),c=clauseOf(f)
-   if(!Number.isFinite(n)||f.kind==='Excluded'||/\b(?:maybe|around|about|roughly|approx(?:imately)?|if|unless|either|or|optional)\b/i.test(c.quote))continue
-   const op=/\b(?:at most|maximum|max(?:imum)? of|up to|no more than|must not exceed)\b/i.test(c.quote)?'at most':/\b(?:at least|minimum|min(?:imum)? of|no fewer than)\b/i.test(c.quote)?'at least':'exact'
+   const upper=/\b(?:at most|maximum|max(?:imum)? of|up to|no more than|must not exceed|(?:do not|must not|never) (?:include|build|deliver|exceed|have)(?: more than)?)\b/i.test(c.quote)&&(/\b(?:at most|maximum|max(?:imum)? of|up to|no more than|must not exceed|more than|exceed)\b/i.test(c.quote))
+   const lower=/\b(?:at least|minimum|min(?:imum)? of|no fewer than|(?:do not|must not|never) (?:include|build|deliver|have) (?:less|fewer) than)\b/i.test(c.quote)
+   const op=upper?'at most':lower?'at least':'exact'
+   if(!Number.isFinite(n)||f.kind==='Excluded'&&op==='exact'||/\b(?:maybe|around|about|roughly|approx(?:imately)?|if|unless|either|or|optional)\b/i.test(c.quote))continue
    f.quantity={value:n,operator:op}
-   if(op!=='exact'&&f.kind!=='Excluded'){f.kind='Constraint';promoteQuote(f)}
+   if(op!=='exact'){f.kind='Constraint';promoteQuote(f)}
    bounds.push({f,n,op})
   }
   // Different named deliverables never share a constraint. If the request

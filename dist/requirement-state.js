@@ -62,10 +62,12 @@ function transition(req,to,{evidence,reason,confirmedByHuman=false,resolvedBlock
 // Pure comparison of two projected requirement snapshots and explicit graphs.
 function compareSnapshots(before,after,oldReport,newReport){
  const a=new Map(before.map(r=>[r.label,r.state])),b=new Map(after.map(r=>[r.label,r.state]))
- const changes=[],affected=new Map()
- for(const label of new Set([...a.keys(),...b.keys()])){
-  if(a.get(label)===b.get(label))continue
-  changes.push({label,before:a.get(label)||'NOT DETECTED',after:b.get(label)||'NOT DETECTED'})
+ const values=report=>{const map=new Map();for(const f of report.facts||[]){const label=f.id+(f.field?' · '+f.field:'')+(f.scope?' · '+f.scope:'');if(!map.has(label))map.set(label,[]);map.get(label).push(f.kind+': '+clean(f.quote)+(f.quantity?' ['+f.quantity.operator+' '+f.quantity.value+']':''))}for(const arr of map.values())arr.sort();return map}
+ const av=values(oldReport),bv=values(newReport),changes=[],affected=new Map()
+ for(const label of new Set([...a.keys(),...b.keys(),...av.keys(),...bv.keys()])){
+  const beforeValues=av.get(label)||[],afterValues=bv.get(label)||[],valueChanged=JSON.stringify(beforeValues)!==JSON.stringify(afterValues)
+  if(a.get(label)===b.get(label)&&!valueChanged)continue
+  changes.push({label,before:a.get(label)||'NOT DETECTED',after:b.get(label)||'NOT DETECTED',valueChanged,beforeValues,afterValues})
   for(const graph of [oldReport.graph,newReport.graph]){
    for(const entry of graph?.impact||[]){
     if(entry.prerequisite!==label)continue
