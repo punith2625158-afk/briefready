@@ -2,7 +2,7 @@
 const Clarifications=(()=>{
  const common=typeof module!=='undefined'&&module.exports
  const twin=common?require('./easa-twin.js'):globalThis.EasaTwin
- const inspect=common?require('./review.js'):review
+ const inspect=common?require('./review.js'):(...args)=>review(...args)
  const details=new Set(['Deadline','Acceptance','Dashboard data','Content owner','Access','Report data source','Page names','Visitor actions','Report recipient'])
  function mode(r,q){
   const group=r.facts.filter(f=>f.id===q.id)
