@@ -56,6 +56,15 @@ with sync_playwright() as w:
    p.get_by_role('radio',name='Brief',exact=True).click()
    text=p.locator('#out').input_value()
    assert 'five pages' in text and 'January 10, 2027' in text and 'January 4, 2027' not in text and 'Approved content is still required' in text,text
+   assert any(line.startswith('- Launch (on hold):') and line.endswith('acceptance to confirm') for line in text.splitlines()),text
+   assert any(line.startswith('- Website (in scope):') and 'acceptance Each page must have a unique title [reply-3:' in line for line in text.splitlines()),text
+   p.get_by_role('radio',name='Findings',exact=True).click()
+   recorded=p.locator('details').filter(has=p.get_by_text('Recorded input owner and acceptance wording by deliverable',exact=True))
+   recorded.locator('summary').click()
+   launch=recorded.locator('.readiness-row').filter(has=p.get_by_text('Launch · on hold',exact=True))
+   website=recorded.locator('.readiness-row').filter(has=p.get_by_text('Website · in scope',exact=True))
+   expect(launch).to_contain_text('Acceptance wording: Decision needed')
+   expect(website).to_contain_text('Acceptance wording: Each page must have a unique title')
    p.locator('#undo-reply').click()
    p.get_by_role('radio',name='Brief',exact=True).click()
    assert 'January 4, 2027' in p.locator('#out').input_value()

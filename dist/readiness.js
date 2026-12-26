@@ -47,7 +47,7 @@
   'Outbound email':/\b(?:email delivery|send emails?|outbound email)\b/i
  };
  const nonTask=new Set(['Acceptance','Approval dependency','Timing','Launch date','Launch schedule','Pages','Page details','Budget','Technology','Layout','Revisions','Quality','Responsibility','Contact fields','Visitor goal','Review wording','Check input','Access rules','Retry policy','Retention','Capacity','Content delivery','Form destination','Task dependency','Data source','Availability','Booking approval']);
- const criterionMarker=/\b(?:acceptance criteria|done when|approved when|complete when|approve (?:it |delivery )?(?:if|when)|sign off (?:if|when)|definition of done)\b/i;
+ const criterionMarker=/\bacceptance\s*:|\b(?:acceptance criteria|done when|approved when|complete when|approve (?:it |delivery )?(?:if|when)|sign off (?:if|when)|definition of done)\b/i;
  const directCriterion=/\b(?:each|every|all)\s+\w+(?:\s+\w+){0,3}\s+(?:must|shall)\s+(?:have|contain|include|pass|display|return|support|respond|be)\b/i;
  const uncertain=/\b(?:maybe|might|possibly|perhaps|optional|tentative|TBD|unknown|unspecified|not decided|pending approval|awaiting approval|proposed|consider|ideally|if feasible|if possible)\b|\?/i;
  const vague=/\b(?:modern|simple|nice|beautiful|professional|good|great|best|fast|quick|soon|easy|user[- ]friendly|intuitive|premium|scalable|secure|high quality|look(?:s)? good|affordable|acceptable)\b/i;
@@ -102,7 +102,11 @@
   const result=[];
   for(const x of candidates){
    if(!x.quote)continue;
-   const scope=ids.filter(id=>matches(id,x.quote));
+   // A named acceptance label scopes the criterion to that deliverable,
+   // rather than matching unrelated task names inside its pass condition.
+   const label=/^(.{1,100}?)\s+acceptance(?: criteria)?\s*:/i.exec(x.quote);
+   const named=label?ids.filter(id=>label[1].trim().toLowerCase()===id.toLowerCase()):[];
+   const scope=named.length?named:ids.filter(id=>matches(id,x.quote));
    // A named task in criterion is explicit. An unscoped criterion is allowed
    // only if the request has exactly one candidate AND explicit marker, not
    // if there is a visibly different known subject.

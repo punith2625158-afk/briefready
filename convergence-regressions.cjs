@@ -91,3 +91,29 @@ test('independent security density reproduction rejected while sparse policies r
  assert.ok(sparse.every(text=>text.length<=D.MAX_DRAFT_LENGTH))
  assert.match(sparse[1],/Build|Create/)
 })
+
+test('legacy exported acceptance wording agrees with scoped readiness after accepted release revision',()=>{
+ let s=W.create('Build a three-page website. Launch date must be January 4, 2027. Launch requires approved page copy from Priya. Priya will deliver approved page copy January 8, 2027.')
+ s=W.commit(s,W.preview(s,'Make it five pages.',{mode:'pages'}))
+ const clause=W.clauses(W.audit(s).eff).find(c=>c.quote==='Launch date must be January 4, 2027.')
+ assert.ok(clause)
+ s=W.commit(s,W.preview(s,'Launch date must be January 10, 2027. Each page must have a unique title.',{mode:'clause',clause}))
+ const r=W.audit(s).report
+ assert.equal(r.readiness.find(i=>i.id==='Launch').criteria.length,0)
+ const website=r.readiness.find(i=>i.id==='Website').criteria
+ assert.deepEqual(website.map(c=>c.quote),['Each page must have a unique title'])
+ assert.equal(website[0].messageId,'reply-2')
+ const rich=r.acceptanceReadiness.items.find(i=>i.id==='Website')
+ assert.deepEqual(website,rich.criteria.map(c=>c.evidence))
+ const brief=D.make(r)[1]
+ assert.match(brief,/^- Launch \(on hold\):.*acceptance to confirm$/m)
+ assert.match(brief,/^- Website \(in scope\):.*acceptance Each page must have a unique title \[reply-2:/m)
+})
+test('explicit Launch acceptance label maps only to Launch in both readiness views',()=>{
+ const source='Build a website. Launch requires approved copy. Launch acceptance: returns HTTP 200.'
+ const r=W.audit(W.create(source)).report
+ assert.deepEqual(r.acceptanceReadiness.items.find(i=>i.id==='Launch').criteria.map(c=>c.quote),['Launch acceptance: returns HTTP 200'])
+ assert.deepEqual(r.readiness.find(i=>i.id==='Launch').criteria,r.acceptanceReadiness.items.find(i=>i.id==='Launch').criteria.map(c=>c.evidence))
+ assert.equal(r.readiness.find(i=>i.id==='Website').criteria.length,0)
+ assert.equal(r.acceptanceReadiness.items.find(i=>i.id==='Website').criteria.length,0)
+})
