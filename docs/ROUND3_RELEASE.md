@@ -20,7 +20,7 @@ The private Round 2 audit contained 30 diagnoses. Exact reported regressions wer
 
 ## Reliability and test interpretation
 
-The test command includes all `*regressions.cjs`, including `scope-regressions.cjs` that older CI omitted. The earlier main candidate at ad41b586 passed 1,364 of 1,364 entries. The convergence runtime 2d86900 passed 1,461 of 1,461 entries, including original, domain scope/readiness, and five independently authored canonical workflow acceptance tests. The old and new totals are not additive. New Round 3 checks cover conflict pairs and scope, exact provenance, readiness, preview, commit/reject/undo/replay, duplicate and invalid inputs, ranking and same-state value change. Existing assertions for conflicting page counts, unresolved prerequisites and launch before required copy were intentionally updated to require a held affected task rather than an active one. Quote, exclusion and independent-task checks remain.
+The test command includes all `*regressions.cjs`, including `scope-regressions.cjs` that older CI omitted. The earlier main candidate at ad41b586 passed 1,364 of 1,364 entries. The convergence runtime 76db941 passed 1,463 of 1,463 entries, including original, domain scope/readiness, and five independently authored canonical workflow acceptance tests. The old and new totals are not additive. New Round 3 checks cover conflict pairs and scope, exact provenance, readiness, preview, commit/reject/undo/replay, duplicate and invalid inputs, ranking and same-state value change. Existing assertions for conflicting page counts, unresolved prerequisites and launch before required copy were intentionally updated to require a held affected task rather than an active one. Quote, exclusion and independent-task checks remain.
 
 The 10,000 generated expansion runs are a separate regression corpus (9,400 distinct inputs), not an accuracy estimate. Semantic-review and cross-domain diagnostics remain separate from the new held-out ordering study.
 
@@ -44,18 +44,18 @@ Coverage wins/ties/losses: 1/11/0. Adaptive coverage improved by one decision bu
 
 ## Convergence evidence and release verification
 
-Tested runtime [2d8690034d50207b2c349d34e529be80a6ab81d5](https://github.com/punith2625158-afk/briefready/commit/2d8690034d50207b2c349d34e529be80a6ab81d5). Packaging and deployment checks are separate. **Runtime qualification passed.** [Logic and browser CI](https://github.com/punith2625158-afk/briefready/actions/runs/51995967138) and [security CI](https://github.com/punith2625158-afk/briefready/actions/runs/51995967089) succeeded on the tested runtime. Packaging, alias and deployed-file checks are tracked separately.
+Tested runtime [76db941a2067cd9024db34df65541d5af3a704d5](https://github.com/punith2625158-afk/briefready/commit/76db941a2067cd9024db34df65541d5af3a704d5). Packaging and deployment checks are separate. **Runtime qualification passed.** [Logic and browser CI](https://github.com/punith2625158-afk/briefready/actions/runs/51997730409) and [security CI](https://github.com/punith2625158-afk/briefready/actions/runs/51997730434) succeeded on the tested runtime. Packaging, alias and deployed-file checks are tracked separately.
 
 | Gate | Measured convergence result |
 |---|---|
-| Full local regression suite | 1,461/1,461 passing; original tests preserved and new cases added |
+| Full local regression suite | 1,463/1,463 passing; original tests preserved and new cases added |
 | Generated expansion | 10,000/10,000, 9,400 distinct inputs; not independent client projects |
 | Disclosed semantic replay | 27/28 fixed predicates, 266/266 exact source references; all 28 intended behaviors independently inspected. H12 fixed predicate expects literal Budget identifier; actual contradictory ₹40k/₹35k constraint remains a priority-11 blocker with both exact quotations. |
 | Adaptive ordering | 47/53 fixed vs 48/53 adaptive decision coverage, 63 vs 68 estimated effort, 46 vs 47 turns; one win, 11 ties, 0 losses |
 | Workflow acceptance | 5/5 independent canonical checks, including reviewed/rejected/undone ledger, malformed/duplicate or stale data, adaptive critical-first ordering, unrecognized response stays unresolved, 3→5 & Jan4→Jan10 source preservation and testable acceptance |
 | Existing editable schema | Prior v1 fixture with accepted/rejected/undone history restored and round-tripped |
 | Browser qualification | Original 360px/desktop, mobile touch/rotation, denied clipboard; four Chromium/WebKit 360/1280 contexts each for the reviewed-reply and release-blocker journeys (8 context executions across two scripts) |
-| Final packaged product PDF | Six-page A4 report, visually checked; SHA-256 `20ef1281dee27e720567c1180edc73a27e46e9391716eeca4aae6b376fbadf03` |
+| Final packaged product PDF | Six-page A4 report, visually checked; SHA-256 `1cbdb3ca5c1d545bb539cf1f6478d3a26f47a40c7161dcdee9330f5f0798befd` |
 | Deployment integrity | Verify final packaged commit, Vercel alias, all runtime assets and both PDFs separately |
 
 The disclosed semantic replay (`node qa/round3-disclosed-replay.cjs`) evaluates two banks (12 and 16 cases). Earlier they were independently evaluated at 3/12 and 8/16 respectively on frozen Round 2; after diagnostic disclosure they became development regressions, **not a fresh holdout**. A prior independent candidate scored 11/16 on the second bank before further fixes. Exact spans establish evidence traceability, not general language accuracy.
@@ -66,9 +66,9 @@ Earlier main public release ad41b586 passed four independent workflow checks: [l
 
 ### Final runtime performance and defensive review
 
-The exact qualified runtime CI measured Chromium synchronous UI generation plus DOM update on 90 identical development requests, three repetitions each: Round 2 p50/p95 2.5/3.3 ms; convergence 3.2/4.2 ms (270 observations per version, excluding network, paint and user input). Additional analysis costs some time; no speed-up claim is made.
+The exact qualified runtime CI measured Chromium synchronous UI generation plus DOM update on 90 identical development requests, three repetitions each: Round 2 p50/p95 1.7/2.2 ms; convergence 2.2/2.8 ms (270 observations per version, excluding network, paint and user input). Additional analysis costs some time; no speed-up claim is made.
 
-A separate defensive reviewer reproduced two defects before release: a scoped export could ignore manual Hold, and a 4,024-character dense permission request could save oversized generated drafts that the importer rejected. The final runtime corrects both; targeted regressions cover Hold/Resume, normal sparse cases, over-limit generation/preview and preserving the existing review. The reviewer ran 32 existing security regressions and seven focused synthetic security checks; this is not a third-party penetration test or an exhaustive vulnerability guarantee.
+A separate defensive reviewer reproduced two defects before release: a scoped export could ignore manual Hold, and a 4,024-character dense permission request could save oversized generated drafts that the importer rejected. The final runtime corrects both; the later public-browser review also identified a legacy acceptance label incorrectly attaching a website-only criterion to Launch. It was aligned with the scoped readiness assessment and regression-tested on the export and browser UI. Targeted regressions cover Hold/Resume, normal sparse cases, over-limit generation/preview and preserving the existing review. The reviewer ran 32 existing security regressions and seven focused synthetic security checks; this is not a third-party penetration test or an exhaustive vulnerability guarantee.
 
 ## Privacy and threat model
 

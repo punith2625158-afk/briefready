@@ -94,8 +94,8 @@ y=section(y-6,'Technical safeguards','A prerequisite mention alone does not auth
 finish()
 
 y=heading('Evidence','Tested behavior, measured trade-offs',5)
-y=para('Runtime evidence is pinned to GitHub commit 2d8690034d50207b2c349d34e529be80a6ab81d5. Packaging and public deployment qualification are recorded separately in the repository. These counts distinguish test kinds.',48,y,499,10.5,14)-16
-for title,data in [('1,461 / 1,461','Local regression entries: prior main suite, convergence, security bounds and independent workflow checks.'),('10,000 / 10,000','Separate generated expansion executions (9,400 distinct inputs); not an accuracy estimate.'),('27 / 28 fixed predicates','Disclosed regression replay: 266/266 exact source references. All 28 intended behaviors inspected; one question ID differs from the fixed predicate.')]:
+y=para('Runtime evidence is pinned to GitHub commit 76db941a2067cd9024db34df65541d5af3a704d5. Packaging and public deployment qualification are recorded separately in the repository. These counts distinguish test kinds.',48,y,499,10.5,14)-16
+for title,data in [('1,463 / 1,463','Local regression entries: prior main suite, convergence, security bounds and independent workflow checks.'),('10,000 / 10,000','Separate generated expansion executions (9,400 distinct inputs); not an accuracy estimate.'),('27 / 28 fixed predicates','Disclosed regression replay: 266/266 exact source references. All 28 intended behaviors inspected; one question ID differs from the fixed predicate.')]:
  y=card(y,title,data,58)
 y=h2(y-6,'Frozen synthetic ordering experiment')
 y=para('12 authored scenario oracles in a fixture commit timestamped before ranking implementation. Equal budgets: 5 turns / 6 effort units per case. Same eligible pool, fixed vs adaptive order. First-five lists and full traces are in qa/round3-ordering-results.json.',48,y,499,10,13)-14
@@ -106,7 +106,7 @@ for i,row in enumerate(rows):
  y-=24
 y-=11
 y=para('Coverage wins/ties/losses: 1/11/0. Adaptive covered one more decision but incurred five extra estimated effort units and one additional turn. No human-feedback or efficiency claim. Convergence rerun reproduces the same totals.',48,y,499,10,13)-10
-text(48,y,'CI: 51995967138 + 51995967089 | Reproduce from the README.',9,muted)
+text(48,y,'CI: 51997730409 + 51997730434 | Reproduce from the README.',9,muted)
 finish()
 
 y=heading('Handoff','Limits, roadmap and ownership',6)
