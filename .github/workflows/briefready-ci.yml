@@ -24,6 +24,10 @@ jobs:
         run: |
           node --test *regressions.cjs tests.cjs benchmark.cjs generated-audit.cjs
           node expanded-audit.cjs
+      - name: Check original workflows through integrated final-round engine
+        run: |
+          node --require ./qa/use-integrated-review.cjs --test tests.cjs audit-regressions.cjs benchmark.cjs generated-audit.cjs decision-regressions.cjs contact-field-regressions.cjs named-page-regressions.cjs handoff-regressions.cjs launch-approval-regressions.cjs requirement-state-regressions.cjs security-regressions.cjs scope-regressions.cjs
+          node --require ./qa/use-integrated-review.cjs expanded-audit.cjs
       - name: Enforce semantic quality gate
         env:
           STRICT_SEMANTIC_GATE: '1'
@@ -39,4 +43,6 @@ jobs:
           python -m pip install -r requirements-test.txt
           python -m playwright install --with-deps chromium webkit
       - name: Run phone and desktop regressions
-        run: python audit-browser.py
+        run: |
+          python audit-browser.py
+          python clarification-browser.py

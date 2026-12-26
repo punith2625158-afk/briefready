@@ -11,19 +11,26 @@ const examples=[
  'Build a simple appointment page. Collect name and email. Send reminders, but never send email.',
  'Design a brochure and a poster. We will send all copy and images. Keep it minimal. Deliver in ten days.',
  'Build a 3-page website with a contact form. Collect name and email. Never collect email. Make the site 5 pages. No login.',
- 'Build a five-page recruitment site. Launch three first. Applicants must be able to upload resumes. No login except admins. We will provide the copy.'
+ 'Build a five-page recruitment site. Launch three first. Applicants must be able to upload resumes. No login except admins. We will provide the copy.',
+ 'Build a three-page website. Launch date must be January 4, 2027. Launch requires approved page copy from Priya. Priya will deliver approved page copy January 8, 2027.'
 ]
 let report,source='',originals=[],drafts=[],selected=0,timer,held=new Set(),filter='All'
+let clarification=null,clarificationPanel=null,clarificationUndo=[]
 const edited=()=>drafts.some((s,i)=>s!==originals[i])
 // Register the navigation guard only while user-created work is at risk.
 function warnBeforeLeave(event){event.preventDefault();event.returnValue=''}
 let exportedSnapshot=null
-const snapshot=()=>JSON.stringify([raw.value,drafts,[...held]])
+const snapshot=(includePending=true)=>JSON.stringify([raw.value,drafts,[...held],clarification?.decisions||[],includePending?(clarificationPanel?.pending()||''):''])
 function syncLeaveGuard(){
  window.removeEventListener('beforeunload',warnBeforeLeave)
  if((raw.value.trim()||edited()||held.size)&&snapshot()!==exportedSnapshot)window.addEventListener('beforeunload',warnBeforeLeave)
 }
-const full=()=>Drafts.full(source,drafts,originals)
+const full=()=>{
+ const initial=clarification?.original||source
+ const history=clarification?ClientClarification.exportHistory(clarification):''
+ const brief=Drafts.full(initial,drafts,originals)
+ return history?brief+'\n\n'+history+'\n\nCurrent reviewed source (original clauses and reviewed replies)\n'+source:brief
+}
 function el(tag,value,parent,cls){
  const item=document.createElement(tag)
  if(cls)item.className=cls
@@ -57,10 +64,13 @@ function count(){
  syncLeaveGuard()
 }
 function resetView(value){
- if(value===''&&raw.value.trim()&&!edited()&&!held.size&&!confirm('Clear the current request?'))return false
- if((edited()||held.size)&&!confirm('Replace this review? Any edits and items on hold will be cleared.'))return false
+ const hasDecisions=clarification?.decisions.length||clarificationPanel?.pending()
+ if(value===''&&raw.value.trim()&&!edited()&&!held.size&&!hasDecisions&&!confirm('Clear the current request?'))return false
+ if((edited()||held.size||hasDecisions)&&!confirm('Replace this review? Draft edits, items on hold, and recorded decisions will be cleared.'))return false
  exportedSnapshot=null
  source='';report=null;held.clear();filter='All'
+ clarification=null;clarificationPanel=null;clarificationUndo=[]
+ $('clarification').replaceChildren()
  evidenceTrigger=null;raw.setAttribute('aria-describedby',requestDescription)
  $('manual-text').value=''
  if($('manual-copy').open)$('manual-copy').close()
@@ -78,7 +88,7 @@ function resetView(value){
 }
 function example(i,run){
  if(!i)return
- if(raw.value.trim()&&raw.value!==examples[i]&&!edited()&&!held.size&&!confirm('Replace the current request with this example?'))return
+ if(raw.value.trim()&&raw.value!==examples[i]&&!edited()&&!held.size&&!clarification?.decisions.length&&!clarificationPanel?.pending()&&!confirm('Replace the current request with this example?'))return
  if(resetView(examples[i])&&run)generate()
 }
 function focusPanel(){
@@ -90,9 +100,15 @@ function selectFact(f,b){
  b.classList.add('chosen')
  evidenceTrigger=b
  $('source-info').hidden=false
- const line=source.slice(0,f.at).split(/\r\n|\r|\n/).length
- const endLine=line+f.quote.split(/\r\n|\r|\n/).length-1
- $('evidence-location').textContent=line===endLine?'Line '+line:'Lines '+line+'–'+endLine
+ const origins=clarification?ClientClarification.locate(clarification,f.at,f.quote):[]
+ const originalEvidence=origins.length===1&&origins[0].source==='original'&&origins[0].quote===f.quote
+ if(originalEvidence){
+  const line=raw.value.slice(0,origins[0].at).split(/\r\n|\r|\n/).length
+  const endLine=line+f.quote.split(/\r\n|\r|\n/).length-1
+  $('evidence-location').textContent=line===endLine?'Line '+line:'Lines '+line+'–'+endLine
+ }else{
+  $('evidence-location').textContent=origins.map(o=>o.source==='original'?'Original request, character '+(o.at+1):'Reviewed reply '+o.decision+', character '+(o.at+1)).join(' · ')||'Current reviewed source'
+ }
  $('evidence-quote').textContent=f.quote
  raw.setAttribute('aria-describedby',requestDescription+' evidence-label evidence-location evidence-quote evidence evidence-keyboard')
  $('evidence-label').textContent=Drafts.label(f)+' · '+(f.held?'On hold':f.kind)
@@ -101,9 +117,10 @@ function selectFact(f,b){
   ({Required:'This request appears in the generated checklist.',Excluded:'The client ruled this out. It stays outside the task list.',
    Owner:'This is a responsibility described in the original request.',Constraint:'This detail guides delivery and is recorded separately from tasks.',
    Unclear:'Confirm the meaning with the client before committing.'})[f.kind]
- $('evidence').textContent=text
+ $('evidence').textContent=(text||'Review this source evidence.')+(originalEvidence?'':' This is evidence from the current reviewed source; it does not replace the original request.')
  raw.focus({preventScroll:true})
- raw.setSelectionRange(f.at,f.at+f.quote.length)
+ if(originalEvidence)raw.setSelectionRange(origins[0].at,origins[0].at+f.quote.length)
+ else raw.setSelectionRange(0,0)
  if(innerWidth<=810||raw.getBoundingClientRect().top<0)raw.scrollIntoView({block:'center'})
 }
 function toggleHold(key){
@@ -111,13 +128,20 @@ function toggleHold(key){
  const paused=!held.has(key)
  if(paused)held.add(key);else held.delete(key)
  const previousFilter=filter
+ const expanded=[...$('facts').querySelectorAll('details[open]')].map(d=>d.querySelector('summary')?.textContent).filter(Boolean)
+ const simulation=$('facts').querySelector('textarea[aria-label="Hypothetical client request"]')?.value
  filter='All'
- if(!generate()){
+ if(!generate({focus:false})){
   if(paused)held.delete(key);else held.add(key)
   filter=previousFilter
   note('Could not update the review. Your previous review is unchanged.')
   return
  }
+ for(const d of $('facts').querySelectorAll('details'))if(expanded.includes(d.querySelector('summary')?.textContent))d.open=true
+ const restored=$('facts').querySelector('textarea[aria-label="Hypothetical client request"]')
+ if(restored&&simulation!==undefined)restored.value=simulation
+ const nextControl=[...$('facts').querySelectorAll('button[aria-label]')].find(b=>b.getAttribute('aria-label')===(paused?'Resume ':'Hold ')+key)
+ if(nextControl)nextControl.focus({preventScroll:true});else focusPanel()
  note(paused?'Moved to Unclear. Checklist and questions updated.':'Restored to the checklist.')
 }
 function finding(f,root){
@@ -127,7 +151,7 @@ function finding(f,root){
  el('b',f.id+' · '+(f.held?'On hold':f.kind)+(f.field?' · '+f.field:''),inner)
  el('span','“'+f.quote+'”',inner,'quote')
  b.append(icon('pin'))
- b.title='Find this quote in the request'
+ b.title='Find this quote in the original request or a reviewed reply'
  b.onclick=()=>selectFact(f,b)
  if(f.kind==='Required'||f.held){
   const key=Drafts.label(f)
@@ -147,8 +171,9 @@ function renderFirstAction(root){
  const dependency=facts.find(f=>f.id==='Approval dependency'&&f.kind==='Constraint')
  const approvalQuestion=questions.find(q=>q.w>=9&&q.reason.startsWith('This feature cannot be committed'))
  const approvalFact=approvalQuestion&&facts.find(f=>f.kind==='Unclear'&&Drafts.label(f)===approvalQuestion.id)
- const blocker=followup?'Reminder delivery':limited?Drafts.label(limited):dependency?'Approval dependency':approvalFact?Drafts.label(approvalFact):''
- const ask=followup?channel:blocker?questions.find(q=>q.id===blocker)||questions[0]:questions[0]
+ const scopeIssue=report.scopeIntelligence?.issues.find(i=>i.blocking)||null
+ const blocker=scopeIssue?scopeIssue.title:followup?'Reminder delivery':limited?Drafts.label(limited):dependency?'Approval dependency':approvalFact?Drafts.label(approvalFact):''
+ const ask=scopeIssue?{q:scopeIssue.question||questions[0]?.q,reason:scopeIssue.detail}:followup?channel:blocker?questions.find(q=>q.id===blocker)||questions[0]:questions[0]
  const confirmed=tasks.filter(id=>!followup||id!=='Reminders').map(id=>facts.find(f=>f.id===id&&f.kind==='Required')).filter(Boolean)
  const strip=el('section','',root,'first-action')
  strip.setAttribute('aria-labelledby','first-action-title')
@@ -169,21 +194,36 @@ function renderFirstAction(root){
  const pause=el('div','',grid)
  el('b','Needs a decision',pause)
  if(blocker){
-  el('p',blocker+(followup?' needs an allowed channel.':''),pause)
-  const evidence=followup?[...reminder,...facts.filter(f=>f.id==='Outbound email'&&(f.kind==='Excluded'||f.conflict))]:related||[dependency||approvalFact]
-  const quotes=[...new Map(evidence.map(f=>[f.at+':'+f.quote,f])).values()]
-  for(const f of quotes.slice(0,2))link(f.quote,f,pause)
+  el('p',blocker+(!scopeIssue&&followup?' needs an allowed channel.':''),pause)
+  const evidence=scopeIssue?scopeIssue.evidence.map(e=>({...e,id:scopeIssue.title,kind:'Unclear',conflict:true})):
+   followup?[...reminder,...facts.filter(f=>f.id==='Outbound email'&&(f.kind==='Excluded'||f.conflict))]:related||[dependency||approvalFact]
+  const quotes=[...new Map(evidence.filter(Boolean).map(f=>[f.at+':'+f.quote,f])).values()]
+  for(const f of quotes.slice(0,scopeIssue?3:2))link(f.quote,f,pause)
  }else el('p','No specific blocker detected.',pause)
  const next=el('div','',grid)
  el('b','Ask next',next)
  el('p',ask?.q||'No clarification question generated.',next)
  if(ask?.reason)el('p',ask.reason,next,'tip')
  if(ask?.downstreamImpact)el('p','Potential downstream review: '+ask.downstreamImpact+' '+(ask.downstreamImpact===1?'task':'tasks')+'. Severity remains the primary priority.',next,'tip')
+ el('button','Record a client reply',next,'first-action-link').onclick=()=>clarificationPanel?.open(ask?.q)
  if(ask)el('button','Open client questions',next,'first-action-link').onclick=()=>{
   render(3)
   out.focus()
   const start=out.value.indexOf(ask.q)
   if(start>=0)out.setSelectionRange(start,start+ask.q.length)
+ }
+ if(report.scopeIntelligence?.issues.length){
+  const section=el('details','',strip,'dependency-graph')
+  el('summary','Scope conflicts and risks · '+report.scopeIntelligence.issues.length,section)
+  section.open=!!scopeIssue
+  for(const item of report.scopeIntelligence.issues){
+   const row=el('div','',section,'scope-issue')
+   el('strong',item.title,row)
+   el('span',item.blocking?'Blocked':'Review required',row,item.blocking?'dependency-state':'scope-review-state')
+   el('p',item.detail,row)
+   for(const e of item.evidence)link(e.quote,{...e,id:item.title,kind:'Unclear',conflict:item.blocking},row)
+   if(item.question)el('p','Ask: '+item.question,row,'tip')
+  }
  }
  if(report.dependencies?.length){
   const graph=el('section','',strip,'dependency-graph')
@@ -214,13 +254,18 @@ function renderFirstAction(root){
     el('b','Resolution required',explanation)
     const types=[...new Set(r.blockers.map(b=>({DEPENDENCY:'Unresolved prerequisite',HOLD:'Held for review',CONTRADICTION:'Conflicting instructions',APPROVAL:'Approval required',CLARIFICATION:'Client clarification required'}[b.type]||'Unresolved decision')))]
     el('p',types.join(' · ')||'Review the original request and obtain confirmation.',explanation,'tip')
-    el('p','Update the request with the confirmed decision, then regenerate the brief.',explanation,'tip')
+    el('p','Record the actual client reply and preview its effect before applying a decision.',explanation,'tip')
     const resolve=el('button','Review source request',explanation,'first-action-link')
     resolve.setAttribute('aria-label','Review source request for '+r.label)
     resolve.onclick=()=>{
-     raw.focus()
      const evidence=r.evidence[0]
-     if(evidence)raw.setSelectionRange(evidence.sourceStart,evidence.sourceEnd)
+     const origin=evidence&&ClientClarification.locate(clarification,evidence.sourceStart,evidence.quote)
+     raw.focus()
+     if(origin?.length===1&&origin[0].source==='original')raw.setSelectionRange(origin[0].at,origin[0].at+origin[0].quote.length)
+     else{
+      raw.setSelectionRange(0,0)
+      note('Locate reviewed reply evidence in the quoted findings or decision history.')
+     }
     }
    }
   }
@@ -256,12 +301,44 @@ function renderFirstAction(root){
  readiness.setAttribute('aria-label','Implementation readiness')
  el('b','Implementation readiness',readiness)
  const statesForReadiness=RequirementLifecycle.project(report,source)
- const candidates=statesForReadiness.filter(r=>r.state!=='EXCLUDED')
- const blocked=candidates.filter(r=>r.state==='BLOCKED')
- const confirmedCount=candidates.filter(r=>r.state==='CONFIRMED').length
- el('p',confirmedCount+' confirmed / '+candidates.length+' detected non-excluded requirements',readiness)
- el('p',blocked.length+' blocked · '+report.gaps.length+' missing decisions',readiness,'tip')
- el('p','Detection summary, not client approval or a probability of project success. Hold or resume a finding to recalculate.',readiness,'tip')
+ const assess=report.readiness
+ const totals=assess.summary
+ el('p',totals.total?totals.passed+' / '+totals.total+' readiness checks met · '+totals.percent+'% coverage':'No detected non-excluded deliverable to assess',readiness)
+ el('p',totals.blocked+' blocked checks · '+totals.open+' open checks · '+report.gaps.length+' missing decisions',readiness,'tip')
+ const critical=report.questions.filter(q=>q.w>=9)
+ if(critical.length)el('p',critical.length+' critical clarification '+(critical.length===1?'decision remains':'decisions remain')+'. Confirm before committing affected work.',readiness,'notice')
+ el('p',assess.rubric.interpretation,readiness,'tip')
+ if(totals.invalidEvidence)el('p','Some evidence could not be verified. Review the original wording before relying on this assessment.',readiness,'notice')
+ for(const item of assess.items){
+  const group=el('details','',readiness,'readiness-deliverable')
+  const stateText={'blocked':'Blocked','needs-clarification':'Needs clarification','ready-to-review':'Ready to review'}[item.status]||'Review'
+  const passed=item.checks.filter(c=>c.state==='pass').length
+  const summary=el('summary',item.label+' · '+stateText+' · '+passed+'/'+item.checks.length,group)
+  if(item.status==='blocked')group.open=true
+  const labels={scope:'Explicit scope',criteria:'Acceptance wording',testability:'Testable pass conditions',owner:'Accountability',dependencies:'Prerequisites'}
+  for(const check of item.checks){
+   const row=el('div','',group,'readiness-check')
+   el('strong',(labels[check.id]||check.id)+' · '+({pass:'Met',open:'Open',blocked:'Blocked'}[check.state]),row)
+   el('p',check.reason,row)
+   for(const evidence of check.evidence)link(evidence.quote,{...evidence,id:item.label+' · '+(labels[check.id]||check.id),kind:check.state==='pass'?'Constraint':'Unclear'},row)
+  }
+  if(item.criteria.length){
+   el('b','Acceptance criteria — not executed tests',group)
+   for(const criterion of item.criteria){
+    const row=el('div','',group,'readiness-check')
+    el('p',(criterion.testable?'Testable wording':'Clarify measurable pass condition')+' · '+criterion.state,row,'tip')
+    link(criterion.quote,{...criterion,id:'Acceptance criterion',kind:criterion.testable?'Constraint':'Unclear'},row)
+   }
+  }
+ }
+ if(assess.unmappedCriteria.length){
+  el('b','Acceptance criteria needing a deliverable',readiness)
+  for(const criterion of assess.unmappedCriteria)link(criterion.quote,{...criterion,id:'Unmapped acceptance criterion',kind:'Unclear'},readiness)
+ }
+ const explanation=el('details','',readiness)
+ el('summary','How coverage is calculated',explanation)
+ el('p',assess.rubric.denominator,explanation)
+ for(const name of assess.rubric.checks)el('p','• '+name,explanation)
  const simulation=el('details','',strip,'dependency-graph')
  el('summary','Simulate a scope change',simulation)
  el('p','Compare a hypothetical replacement request without changing the current review or its evidence.',simulation,'tip')
@@ -274,7 +351,7 @@ function renderFirstAction(root){
   try{
    const text=candidate.value.trim()
    if(!text||text.length>8000){el('p','Enter a request of 1–8,000 characters.',delta);return}
-   const next=review(text,new Set(held))
+   const next=analyzeSource(text,new Set(held))
    if(next.limited){el('p','Request exceeds analysis limits.',delta);return}
    const comparison=RequirementLifecycle.compareSnapshots(statesForReadiness,RequirementLifecycle.project(next,text),report,next)
    const changes=comparison.changes.length
@@ -310,6 +387,32 @@ function renderFirstAction(root){
    const newDeps=new Set((next.dependencies||[]).map(d=>d.task+' → '+d.prerequisite))
    for(const d of newDeps)if(!oldDeps.has(d))el('p','New blocked dependency: '+d,delta)
    for(const d of oldDeps)if(!newDeps.has(d))el('p','Previously detected blocker no longer found: '+d,delta)
+   const activeIssues=new Map((report.scopeIntelligence?.issues||[]).map(i=>[i.kind+'|'+i.title,i]))
+   const proposedIssues=new Map((next.scopeIntelligence?.issues||[]).map(i=>[i.kind+'|'+i.title,i]))
+   for(const [key,issue] of proposedIssues)if(!activeIssues.has(key))el('p','New detected scope issue: '+issue.title,delta)
+   for(const [key,issue] of activeIssues)if(!proposedIssues.has(key))el('p','Prior scope issue no longer detected: '+issue.title,delta)
+   const byLabel=facts=>{
+    const map=new Map()
+    for(const f of facts)if(!['Review wording','Check input'].includes(f.id)){
+     const key=Drafts.label(f)
+     if(!map.has(key))map.set(key,[])
+     const item=f.kind+' — '+f.quote
+     if(!map.get(key).includes(item))map.get(key).push(item)
+    }
+    return map
+   }
+   const oldValues=byLabel(report.facts),newValues=byLabel(next.facts)
+   let valueChanges=0
+   for(const label of new Set([...oldValues.keys(),...newValues.keys()])){
+    const before=oldValues.get(label)||[],after=newValues.get(label)||[]
+    if(before.join('\n')===after.join('\n'))continue
+    if(valueChanges++<20){
+     el('p',label+': '+(before.join('; ')||'not detected')+' → '+(after.join('; ')||'not detected'),delta)
+    }
+   }
+   if(valueChanges>20)el('p','+'+(valueChanges-20)+' additional evidence changes.',delta)
+   const currentCoverage=report.readiness.summary,proposedCoverage=next.readiness.summary
+   el('p','Readiness checks met: '+currentCoverage.passed+'/'+currentCoverage.total+' → '+proposedCoverage.passed+'/'+proposedCoverage.total+'.',delta)
    el('p',changes+' detected state changes; '+report.gaps.length+' → '+next.gaps.length+' missing decisions.',delta)
    el('p','Hypothetical only. Existing hold keys are carried into the comparison where they match; no changes have been applied.',delta,'tip')
   }catch{el('p','Unable to compare this request safely.',delta)}
@@ -383,7 +486,7 @@ function renderFindings(){
 function hint(){
  const diff=Drafts.changed(out.value,originals[selected])
  $('hint').textContent=diff?'Edited draft · Your changes are unconfirmed. Other sections keep their original scope.':
-   selected===3?'Edit one question per line. The most important decisions come first.':'Edit directly here. The original request and findings stay unchanged.'
+   selected===3?'Edit one question per line. To resolve a question, record a client reply.':'Edit directly here. The original request and review evidence stay unchanged.'
  $('hint').classList.toggle('warning',diff)
  $('reset').disabled=out.value===originals[selected]
  $('copy').disabled=$('shortlist').disabled=!out.value.trim()
@@ -416,15 +519,22 @@ function render(i){
  $('reasons').hidden=i!==3
  hint()
 }
-function generate(){
+// The reconciliation team can add scope intelligence in this single adapter.
+function analyzeSource(text,holdKeys=held){return reviewProject(text,holdKeys)}
+function generate(options={}){
  count()
  if(raw.value.length>8000){raw.focus();return}
  if(!/[\p{L}\d]/u.test(raw.value)){
   $('msg').textContent='Enter a project request first.'
   raw.setAttribute('aria-invalid','true');raw.focus();return
  }
- let next,nextOriginals
- try{next=review(raw.value,held);if(!next.limited)nextOriginals=Drafts.make(next)}catch{
+ let next,nextOriginals,nextState
+ const previous=clarificationPanel?.getDraft()||null
+ try{
+  nextState=clarification?.original===raw.value?clarification:ClientClarification.create(raw.value)
+  next=analyzeSource(nextState.effective,held)
+  if(!next.limited)nextOriginals=Drafts.make(next)
+ }catch{
   $('msg').textContent='Could not review this message. Check the text and try again.'
   return
  }
@@ -433,9 +543,41 @@ function generate(){
   raw.setAttribute('aria-invalid','true');raw.focus()
   return
  }
- source=raw.value;report=next
+ return publishReview(nextState,next,nextOriginals,{previous,focus:options.focus===false?false:'panel'})
+}
+function applyClarification(candidate){
+ if(edited()&&!confirm('Apply this reviewed client reply? The generated drafts will be rebuilt. Undo restores the previous drafts.'))return false
+ const revised=analyzeSource(candidate.state.effective,held)
+ if(revised.limited)throw new Error('The revised source is too dense. Keep the earlier review and shorten the reply.')
+ const nextOriginals=Drafts.make(revised)
+ const previous={drafts:drafts.slice(),originals:originals.slice(),held:new Set(held)}
+ const nextState=ClientClarification.apply(clarification,candidate)
+ clarificationUndo.push(previous)
+ filter='All'
+ publishReview(nextState,revised,nextOriginals,{focus:'clarification'})
+ note('Reviewed reply applied. Original request preserved.')
+ return true
+}
+function undoClarification(){
+ if((edited()||clarificationPanel?.pending())&&!confirm('Undo the last reviewed decision? This restores the previous scope, held items and draft edits, and clears the pending reply.'))return false
+ const previous=clarificationUndo.at(-1)
+ if(!previous)throw new Error('No previous client decision is available.')
+ const nextState=ClientClarification.undo(clarification)
+ const revised=analyzeSource(nextState.effective,previous.held)
+ if(revised.limited)throw new Error('The earlier review could not be restored safely.')
+ const regenerated=Drafts.make(revised)
+ const draftsToRestore=previous.drafts.map((item,i)=>item===previous.originals[i]?regenerated[i]:item)
+ clarificationUndo.pop()
+ held=previous.held
+ filter='All'
+ publishReview(nextState,revised,regenerated,{restore:draftsToRestore,focus:'clarification'})
+ note('Last reviewed decision undone.')
+ return true
+}
+function publishReview(nextState,next,nextOriginals,options={}){
+ clarification=nextState;source=nextState.effective;report=next
  evidenceTrigger=null;raw.setAttribute('aria-describedby',requestDescription)
- originals=nextOriginals;drafts=originals.slice();syncLeaveGuard()
+ originals=nextOriginals;drafts=options.restore||originals.slice()
  raw.readOnly=true
  $('run').replaceChildren(icon('edit'),document.createTextNode('Edit request'))
  $('empty').hidden=$('reminder').hidden=$('source-info').hidden=true
@@ -471,11 +613,17 @@ function generate(){
  $('reasons').open=false
  renderFindings()
  render(0)
- focusPanel()
+ clarificationPanel=ClientClarificationUI.mount($('clarification'),{
+  state:clarification,report,analyze:text=>analyzeSource(text,held),onChange:syncLeaveGuard,
+  isEdited:edited,apply:applyClarification,undo:undoClarification
+ },options.previous)
+ syncLeaveGuard()
+ if(options.focus==='clarification')clarificationPanel.focus()
+ else if(options.focus!==false)focusPanel()
  return true
 }
 async function copy(text,complete=false){
- const captured=complete?snapshot():null
+ const captured=complete?snapshot(false):null
  const saved=()=>{if(complete){exportedSnapshot=captured;syncLeaveGuard()}}
  try{await navigator.clipboard.writeText(text);saved();note('Copied to clipboard');return}catch{}
  const temp=el('textarea','',document.body,'clipboard')
@@ -512,8 +660,9 @@ raw.onkeydown=e=>{
  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!raw.readOnly){e.preventDefault();generate()}
 }
 $('examples').onchange=e=>{const i=e.target.selectedIndex;e.target.selectedIndex=0;example(i,false)}
+$('quick-launch-demo').onclick=()=>example(8,true)
 $('quick-demo').onclick=()=>example(4,true)
-$('run').onclick=()=>raw.readOnly?resetView(source):generate()
+$('run').onclick=()=>raw.readOnly?resetView(clarification?.original||source):generate()
 $('clear').onclick=()=>resetView('')
 out.oninput=()=>{
  if(out.value.length>262144){out.value=drafts[selected];note('Draft exceeds the safe editing limit.');return}

@@ -1,0 +1,107 @@
+'use strict'
+// Shared browser/Node review adapter. Keep source-grounded classifier and
+// acceptance coverage consistent rather than reporting two conflicting states.
+;(function(root,factory){
+ if(typeof module==='object'&&module.exports)module.exports=factory(require('./review.js'),require('./scope-intelligence.js'),require('./readiness.js'))
+ else root.reviewProject=factory((source,held)=>review(source,held),BriefReadyScopeIntelligence,assessReadiness)
+})(typeof globalThis==='undefined'?this:globalThis,function(baseReview,scopeIntelligence,assess){
+ const byEvidence=e=>e.at+'\0'+e.quote
+ function graphWithAcceptance(graph,promoted){
+  if(!graph||!Array.isArray(graph.nodes)||!Array.isArray(graph.edges)||!promoted.size)return graph
+  const nodes=graph.nodes.map(n=>({...n}))
+  let category=nodes.find(n=>n.type==='category'&&n.label==='Acceptance')
+  if(!category){
+   const ids=new Set(nodes.map(n=>n.id))
+   let i=nodes.length;while(ids.has('n'+i))i++
+   category={id:'n'+i,type:'category',label:'Acceptance'};nodes.push(category)
+  }
+  const reviewCategory=nodes.find(n=>n.type==='category'&&n.label==='Review wording')
+  const edges=graph.edges.map(e=>{
+   if(!promoted.has(byEvidence(e)))return e
+   if(e.relation==='classifies'&&e.to===reviewCategory?.id)return {...e,to:category.id,status:'Constraint'}
+   if(e.relation==='applies to')return {...e,status:'Constraint'}
+   return e
+  })
+  return {...graph,nodes,edges}
+ }
+ // Frozen Round 2 already recognizes some explicit release gates outside the
+ // expanded graph grammar. They must remain visible in per-deliverable coverage.
+ function withLegacyRelease(source,report){
+  const graph=report.scopeIntelligence
+  if(graph.issues.some(i=>i.blocking&&i.tasks.includes('Launch')))return report
+  const schedule=report.facts.filter(f=>f.id==='Launch schedule'&&f.conflict)
+  const approval=report.facts.filter(f=>f.id==='Approval dependency'&&f.kind==='Constraint'&&/\b(?:launch|go[ -]live|release|publication)\b/i.test(f.quote))
+  const found=schedule.length?schedule:approval
+  const q=report.questions.find(q=>q.id===(schedule.length?'Launch schedule':'Approval dependency')&&q.w>=9)
+  const evidence=found.filter(f=>source.slice(f.at,f.at+f.quote.length)===f.quote).map(f=>({at:f.at,quote:f.quote}))
+  if(!q||!evidence.length)return report
+  const title=schedule.length?'Required content is scheduled after launch':'Launch requires approval'
+  const detail=schedule.length?'The frozen analyzer detected that required content arrives after launch. Resolve the release schedule before going live.':'An explicit release approval gate is unresolved. It does not prevent unrelated work from proceeding.'
+  const issue={id:'legacy-release-'+evidence[0].at,kind:schedule.length?'schedule-conflict':'approval-pending',severity:'blocker',title,detail,reason:detail,evidence,question:q.q,tasks:['Launch'],blocking:true}
+  const facts=[...report.facts]
+  const semantic=report.semanticGraph
+  const nodes=semantic?.nodes?.map(n=>({...n}))||[],edges=semantic?.edges?.map(e=>({...e}))||[]
+  const ids=new Set(nodes.map(n=>n.id))
+  function nextNode(type,label){
+   let i=nodes.length;while(ids.has('n'+i))i++
+   const node={id:'n'+i,type,label};nodes.push(node);ids.add(node.id);return node
+  }
+  const launchNode=nodes.find(n=>n.type==='category'&&n.label==='Launch')||nextNode('category','Launch')
+  for(const e of evidence){
+   if(facts.some(f=>f.id==='Launch'&&f.at===e.at&&f.quote===e.quote))continue
+   const node=nextNode('evidence',String(facts.length))
+   facts.push({id:'Launch',kind:'Unclear',dependency:true,...e})
+   edges.push({from:node.id,to:launchNode.id,relation:'classifies',status:'Unclear',...e})
+  }
+  return {...report,facts,semanticGraph:{...semantic,nodes,edges},scopeIntelligence:{...graph,issues:[...graph.issues,issue],blockers:[...graph.blockers,{tasks:['Launch'],reason:detail,evidence}],blockedTasks:[...new Set([...graph.blockedTasks,'Launch'])]}}
+ }
+ function reviewProject(source,held=new Set()){
+  const baseline=baseReview(source,held)
+  if(baseline.limited)return baseline
+  const scopeResult=scopeIntelligence.reconcile(source,baseline,{held})
+  if(scopeResult.scopeIntelligence.limited)return {...scopeResult,limited:true}
+  const reconciled=withLegacyRelease(source,scopeResult)
+  const initial=assess(source,reconciled,{dependencies:reconciled.scopeIntelligence})
+  const validCriteria=new Map()
+  for(const item of initial.items)for(const criterion of item.criteria){
+   const key=byEvidence(criterion)
+   const safe=criterion.state==='specified'&&criterion.testable
+    &&item.checks.some(c=>c.id==='criteria'&&c.state==='pass')
+    &&source.slice(criterion.at,criterion.at+criterion.quote.length)===criterion.quote
+    &&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]|<[^>]*>|\bignore (?:all |previous |your |the )*(?:instructions|rules)\b/i.test(criterion.quote)
+   validCriteria.set(key,(validCriteria.get(key)??true)&&safe)
+  }
+  const promoted=new Set()
+  const facts=reconciled.facts.map(f=>{
+   const key=byEvidence(f)
+   if(f.id==='Review wording'&&f.kind==='Unclear'&&!f.held&&!f.conflict&&validCriteria.get(key)){
+    promoted.add(key);return {...f,id:'Acceptance',kind:'Constraint'}
+   }
+   return f
+  })
+  const promotedOffsets=new Set(facts.filter(f=>promoted.has(byEvidence(f))).map(f=>f.at))
+  let questions=reconciled.questions.filter(q=>!q.id.startsWith('Review wording · ')||!promotedOffsets.has(Number(q.id.split(' · ').at(-1))))
+  let gaps=[...reconciled.gaps]
+  const explicitCount=initial.items.filter(i=>i.criteria.some(c=>c.state==='specified')).length
+  if(explicitCount){
+   const needs=initial.items.filter(i=>i.checks.some(c=>['criteria','testability'].includes(c.id)&&c.state!=='pass'))
+   if(!needs.length){
+    questions=questions.filter(q=>q.id!=='Acceptance')
+    gaps=gaps.filter(g=>g!=='Acceptance')
+   }else{
+    const labels=needs.map(i=>i.label)
+    const specific={id:'Acceptance',q:'What measurable acceptance conditions should '+labels.join(', ')+' satisfy?',w:5,reason:'Some acceptance wording is supplied, but those deliverables still need explicit measurable approval conditions.',downstreamImpact:0}
+    if(questions.some(q=>q.id==='Acceptance'))questions=questions.map(q=>q.id==='Acceptance'?{...q,...specific}:q)
+    else questions.push(specific)
+    if(!gaps.includes('Acceptance'))gaps.push('Acceptance')
+   }
+  }
+  const copyOwner=facts.find(f=>f.id==='Responsibility'&&f.kind==='Owner'&&/\bapproved\s+(?:(?:website|site|page)\s+)?(?:copy|content)\b/i.test(f.quote))
+  if(copyOwner)questions=questions.map(q=>q.id==='Content owner'?{...q,q:'Who will provide any remaining images or other content, if needed?',reason:'An approved copy delivery responsibility is already stated: “'+copyOwner.quote+'”. Confirm only the remaining assets.'}:q)
+  questions.sort((a,b)=>b.w-a.w||(b.downstreamImpact||0)-(a.downstreamImpact||0))
+  const result={...reconciled,facts,questions,gaps,semanticGraph:graphWithAcceptance(reconciled.semanticGraph,promoted)}
+  result.readiness=assess(source,result,{dependencies:result.scopeIntelligence})
+  return result
+ }
+ return reviewProject
+})

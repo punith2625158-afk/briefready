@@ -53,7 +53,7 @@
     <h2><svg aria-hidden="true" focusable="false"><use href="#msg-icon"/></svg><label for="raw">Client request</label></h2>
     <div class="picker">
      <select id="examples" aria-label="Try an example">
-      <option value="">Try an example</option><option>Website</option><option>Booking app</option><option>Dashboard</option><option>Clinic: email restriction</option><option>Design project</option><option>Conflicting scope</option><option>Recruitment: phased release</option>
+      <option value="">Try an example</option><option>Website</option><option>Booking app</option><option>Dashboard</option><option>Clinic: email restriction</option><option>Design project</option><option>Conflicting scope</option><option>Recruitment: phased release</option><option>Website: release blocker</option>
      </select><svg aria-hidden="true"><use href="#select"/></svg>
     </div>
    </div>
@@ -82,15 +82,17 @@
     <div class="sample-head"><span>Example review · Not your results</span></div>
     <p class="tip">2. Check confirmed requirements, uncertainties and missing decisions against the original message.</p>
     <div class="paper">
-     <blockquote>“Build a <mark class="unclear">simple</mark> <mark class="confirmed">appointment page</mark>. Collect name and email. Send reminders, but never send email.”</blockquote>
-     <div class="preview-row"><b class="confirmed"><svg aria-hidden="true" focusable="false"><use href="#ok"/></svg>Confirmed</b><span>Build an appointment page</span></div>
-     <div class="preview-row"><b class="unclear"><svg aria-hidden="true" focusable="false"><use href="#help"/></svg>Unclear</b><span>What does “simple” mean?</span></div>
-     <div class="preview-row"><b class="missing"><svg aria-hidden="true" focusable="false"><use href="#dots"/></svg>Missing</b><span>Which reminder channel is allowed?</span></div>
+     <blockquote>“Build a <mark class="confirmed">three-page website</mark>. Launch January 4. Required approved copy arrives <mark class="unclear">January 8</mark>.”</blockquote>
+     <div class="preview-row"><b class="confirmed"><svg aria-hidden="true" focusable="false"><use href="#ok"/></svg>Confirmed</b><span>Build a three-page website</span></div>
+     <div class="preview-row"><b class="unclear"><svg aria-hidden="true" focusable="false"><use href="#help"/></svg>Unclear</b><span>Launch is before required content</span></div>
+     <div class="preview-row"><b class="missing"><svg aria-hidden="true" focusable="false"><use href="#dots"/></svg>Missing</b><span>Should the launch date or content deadline change?</span></div>
     </div>
+    <button id="quick-launch-demo" class="primary"><svg aria-hidden="true" focusable="false"><use href="#book"/></svg>Try release blocker demo</button>
     <button id="quick-demo"><svg aria-hidden="true" focusable="false"><use href="#book"/></svg>Try an interactive example</button>
    </div>
    <div id="result" hidden>
     <p class="tip" id="review-guide">Check findings against the source, then edit and export your handoff. Save before closing this tab.</p>
+    <section id="clarification" aria-label="Resolve client questions" class="clarification-panel"></section>
     <div id="tabs" role="radiogroup" aria-label="Review sections"></div>
     <div id="facts"></div>
     <div id="editor" hidden>
@@ -118,9 +120,10 @@
 <dialog id="how" aria-labelledby="how-title">
  <div class="bar"><h2 id="how-title">How it works</h2><button class="plain" aria-label="Close help" id="close-help"><svg aria-hidden="true" focusable="false"><use href="#close"/></svg></button></div>
  <h3>Start with a message</h3><p>Paste one English request, or try a sample. BriefReady uses local rules to find common website, app and design requirements. It can miss context or unfamiliar wording.</p>
- <h3>Check the evidence</h3><p>Choose any quoted finding to locate the original text. Use Hold if a task needs confirmation. It moves out of the generated checklist until you restore it. Exclusions stay separate.</p>
+ <h3>Check the evidence</h3><p>Choose any quoted finding to locate the original text or a reviewed client reply. Use Hold if a task needs confirmation. It moves out of the generated checklist until you restore it. Exclusions stay separate.</p>
+ <h3>Record a client reply</h3><p>Open Resolve client questions, paste the client’s agreed words and preview the changes. Explicitly select any clauses the client replaced. Apply only after confirming, or cancel without changing the original. Undo restores the previous review.</p>
  <h3>Prepare the handoff</h3><p>Edit the brief, checklist or questions. Copy a section, copy the first five questions, or save the whole review with its source. Edits to one draft leave other sections unchanged.</p>
  <p class="notice">The app keeps work in this tab. Save or copy your review before refreshing or closing the page. No client message goes to a model or server.</p>
 </dialog>
-<script src="review.js"></script><script src="drafts.js"></script><script src="requirement-state.js"></script><script src="app.js"></script>
+<script src="review.js"></script><script src="drafts.js"></script><script src="requirement-state.js"></script><script src="clarification.js"></script><script src="clarification-ui.js"></script><script src="scope-intelligence.js"></script><script src="readiness.js"></script><script src="integrated-review.js"></script><script src="app.js"></script>
 </body></html>

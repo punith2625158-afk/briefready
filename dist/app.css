@@ -698,3 +698,35 @@ footer{color:#737b8e}
 
 /* Keep action labels readable in narrow review columns. */
 .minor {white-space:nowrap;overflow-wrap:normal;word-break:normal;flex-shrink:0;min-width:4.5em}
+
+/* Client clarification remains visible across review tabs without shifting their content. */
+.clarification-panel{margin:12px 24px 0;padding:10px 14px;border-radius:12px;border-color:#d8d4ed;box-shadow:none;background:#fcfbff;overflow-wrap:anywhere;min-width:0}
+.clarification-details,.clarification-changes,.clarification-history details{margin:0}
+.clarification-panel label:not(.clarification-choice){display:block;font-weight:650;margin:12px 0 5px}
+.clarification-panel textarea{min-height:84px}
+.clarification-panel select{display:block;width:100%;max-width:100%;text-overflow:ellipsis}
+.clarification-panel .tip{margin:7px 0}
+.clarification-panel pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;max-height:16rem;overflow:auto;background:white;border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;margin:7px 0}
+.clarification-changes{margin-top:12px}
+.clarification-clauses{max-height:14rem;overflow:auto;border:1px solid var(--line);border-radius:8px;background:white;padding:4px}
+.clarification-choice{display:flex;align-items:flex-start;gap:9px;padding:9px 5px;min-height:44px;cursor:pointer}
+.clarification-choice input{flex:0 0 auto;width:19px;height:19px;margin:2px 0 0;accent-color:var(--brand)}
+.clarification-choice input:focus-visible{outline:3px solid #312078;outline-offset:2px}
+.clarification-actions{margin:10px 0}
+.clarification-notice:not(:empty){margin:8px 0;color:var(--orange);font-weight:600}
+.clarification-preview{border:1px dashed #a69bd4;border-radius:9px;padding:12px;background:#fff}
+.clarification-preview h3,.clarification-history h3{margin-top:0}
+.clarification-preview ul,.clarification-history ul{padding-left:20px;margin:6px 0}
+.clarification-history{padding:10px;margin:12px 0 4px;box-shadow:none;border-radius:9px}
+.clarification-history summary{overflow-wrap:anywhere}
+@media(max-width:810px){.clarification-panel{margin:10px 14px 0;padding:9px 10px}}
+
+.scope-issue,.readiness-check{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.scope-issue:last-child,.readiness-check:last-child{border:0}
+.scope-issue strong,.readiness-check strong{display:block;color:var(--ink)}
+.scope-issue>.dependency-state,.scope-review-state{display:inline-block;margin:5px 0;font-size:.82rem;font-weight:650}
+.scope-review-state{color:var(--orange)}
+.readiness-deliverable{margin:9px 0;padding:4px 10px;background:white;border:1px solid var(--line);border-radius:8px}
+.readiness-deliverable summary{color:var(--ink)}
+.readiness-check p{margin-top:4px}
+#quick-launch-demo{min-height:44px}

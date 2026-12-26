@@ -44,7 +44,19 @@ const Drafts = (() => {
   const missing=block('Missing decisions',r.gaps.map(g=>'- '+g+' — To be confirmed'))
   // Explain readiness without inventing a probability or a confirmed decision.
   const blockers=r.questions.filter(q=>q.w>=9)
-  const readiness=block('Execution readiness',[
+  const readiness=r.readiness?block('Execution readiness · Explainable acceptance readiness',[
+   '- Status: '+(blockers.length||r.readiness.summary.blocked?'Blocked by critical decisions':r.questions.length?'Clarification needed':!r.readiness.summary.total?'Scope not established':'No detected blockers'),
+   ...blockers.map(q=>'- Resolve '+q.id+': '+q.q),
+   '- Checks met: '+r.readiness.summary.passed+'/'+r.readiness.summary.total+(r.readiness.summary.percent===null?' (no detected deliverables)':' · '+r.readiness.summary.percent+'% coverage'),
+   '- '+r.readiness.summary.blocked+' blocked checks; '+r.readiness.summary.open+' open checks; '+r.questions.length+' detected questions',
+   '- '+r.readiness.rubric.interpretation,
+   ...r.readiness.items.flatMap(item=>[
+    '- '+item.label+' — '+item.status.replaceAll('-',' ')+' ('+item.checks.filter(c=>c.state==='pass').length+'/'+item.checks.length+' checks met)',
+    ...item.checks.map(c=>'  - '+c.id+': '+c.state+' · '+c.reason+(c.evidence.length?' Evidence: '+c.evidence.map(e=>'“'+e.quote+'”').join('; '):'')),
+    ...item.criteria.map(c=>'  - Acceptance criterion ('+c.state+', '+(c.testable?'testable wording':'needs measurable pass condition')+'): “'+c.quote+'”')
+   ]),
+   ...r.readiness.unmappedCriteria.map(c=>'- Acceptance criterion requiring a deliverable: “'+c.quote+'”')
+  ]):block('Execution readiness',[
    '- Status: '+(!scope.length?'Scope not established':blockers.length?'Blocked by critical decisions':r.questions.length?'Clarification needed':'No detected blockers'),
    '- Confirmed task groups: '+scope.length,
    '- Critical decisions: '+blockers.length+'; total open questions: '+r.questions.length,
@@ -54,9 +66,14 @@ const Drafts = (() => {
    ...ofKind('Constraint').filter(f=>f.id==='Approval dependency').map(f=>'- Approval prerequisite — “'+f.quote+'” (source character '+(f.at+1)+'); resolve approval authority before the conditional action.'),
    ...(r.dependencies||[]).map(d=>'- Blocked task: '+d.task+' — depends on “'+d.prerequisite+'” (source character '+(d.at+1)+').')
   ])
+  const scopeIssues=block('Scope conflicts and risks',(r.scopeIntelligence?.issues||[]).flatMap(item=>[
+   '- '+item.title+' · '+(item.blocking?'Blocked':'Review required')+' — '+item.detail,
+   ...item.evidence.map(e=>'  - Evidence: “'+e.quote+'” (review source character '+(e.at+1)+')'),
+   ...(item.question?['  - Ask: '+item.question]:[])
+  ]))
   const brief=combine([
    block('Confirmed requirements',scope.length?scope.map(s=>'- '+s):['No agreed builder tasks identified.']),
-   readiness,dependencies,constraints,owners,exclusions,unclear,missing
+   readiness,scopeIssues,dependencies,constraints,owners,exclusions,unclear,missing
   ])
   const pending=open.filter(f=>!['Timing','Quality','Review wording','Check input'].includes(f.id))
   const checklist=combine([
