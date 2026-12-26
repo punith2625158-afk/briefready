@@ -217,7 +217,8 @@ with sync_playwright() as w:
   p.locator('#run').click()
   strip=p.get_by_role('region',name='Start here')
   expect(strip).to_contain_text('Which launch date applies?')
-  expect(strip.get_by_role('button',name='Show source: Website',exact=True)).to_be_visible()
+  # Round 3 promise: hold the affected launch/website until dates reconcile.
+  expect(strip).to_contain_text('Website — on hold')
   for q in ('Launch date must be May 6','Launch date must be May 23'):
    strip.get_by_role('button',name='Show source: '+q,exact=True).click()
    assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')==q

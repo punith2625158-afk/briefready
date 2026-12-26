@@ -66,3 +66,27 @@ test('field-level conflict does not demote unrelated field or independent task',
  assert(r.facts.some(f=>f.field==='name'&&f.kind==='Required'))
  assert(r.facts.some(f=>f.field==='email address'&&f.conflict))
 })
+test('Round 2 audit exact permission wording includes role and report format',()=>{
+ const prefix='Build a dashboard. Managers can export CSV reports. '
+ for(const deny of ['Interns cannot export CSV reports.','Managers cannot export PDF reports.']){
+  const r=review(prefix+deny);check(prefix+deny,r);assert(r.tasks.includes('Export'))
+  assert(r.facts.some(f=>f.id==='Export'&&f.kind==='Required'&&f.quote==='Managers can export CSV reports'))
+ }
+ const deny='Managers cannot export CSV reports.'
+ const r=review(prefix+deny);assert(r.conflicts[0].evidence.every(e=>/Managers (can|cannot) export CSV reports/.test(e.quote)));assert(!r.tasks.includes('Export'))
+})
+test('Round 2 audit exact available and explicitly commissioned login cases',()=>{
+ const r=review('Build a dashboard. Export depends on login. Login is already available.')
+ assert.deepEqual(r.tasks,['Dashboard','Export'])
+ assert(r.facts.some(f=>f.id==='Existing work'&&f.quote==='Login is already available'))
+ assert.deepEqual(review('Build a dashboard. Add login. Export depends on login.').tasks,['Dashboard','Login','Export'])
+ for(const s of ['Build a dashboard. Export depends on login. Maybe add login.','Build a dashboard. Maybe add login. Export depends on login.']){
+  const r=review(s);assert.deepEqual(r.tasks,['Dashboard']);assert(r.graph.blockedTasks.includes('Export'));assert(r.graph.blockedTasks.includes('Login'))
+ }
+})
+test('Round 2 audit different deliverable quantities remain explicit in handoff',()=>{
+ for(const s of ['Build a 3-page website. The mobile app has 5 pages.','Build a 3-page website. Also deliver a 5-page brochure.']){
+  const r=review(s);assert.equal(r.conflicts.length,0)
+  const draft=D.make(r)[2];assert.match(draft,/website \(3 pages\)/);assert.match(draft,/(?:app|brochure) \(5 pages\)/i)
+ }
+})

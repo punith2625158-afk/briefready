@@ -170,7 +170,7 @@ function kindFor(id,hit,words,owner){
  if(possibly||alternative||(/\b(?:if|unless)\b/i.test(after)&&!/[\s,](?:and|with|including|plus|that|without)\b/i.test(after)))return 'Unclear'
  if(removal&&hit.index<removal.index&&!/\b(?:add|build|create|implement)\b/i.test(words.slice(0,removal.index)))return 'Excluded'
  if(!/\b(?:redesign|refresh|rebuild|update|revamp|modernize|improve|migrate)\b/i.test(before)&&/\b(?:existing|already (?:have|has|built|use)|currently (?:have|has|use)|used to|previous)(?: an?| the)?\s*$/i.test(before) ||
-   /^\s+(?:already\s+(?:exists?|works?|is\s+(?:live|built|deployed|in place|in production))|is\s+already\s+(?:live|built|deployed|in place|in production))\b/i.test(after))
+   /^\s+(?:already\s+(?:exists?|works?|available|is\s+(?:live|built|deployed|in place|in production|available))|is\s+already\s+(?:live|built|deployed|in place|in production|available))\b/i.test(after))
   return 'Context'
  return owner||constraintIds.has(id)?'Constraint':'Required'
 }
@@ -180,10 +180,10 @@ function findingKey(f) {return f.id+(f.field?' · '+f.field:'')}
 function scopedExportRole(words,kind){
  const role='(administrators?|admins?|managers?|viewers?|interns?|teachers?|students?|customers?|guests?|editors?|operators?|analysts?|members?)'
  const patterns=kind==='Required'?[
-  new RegExp('^(?:only )?'+role+' (?:can|may|must be allowed to) export(?: (?:csv|pdf|excel|xlsx))?$','i'),
+  new RegExp('^(?:only )?'+role+' (?:can|may|must be allowed to) export(?: (?:csv|pdf|excel|xlsx)(?: reports?| files?)?)?$','i'),
   new RegExp('^it (?:must|should|can) export(?: (?:csv|pdf|excel|xlsx))? for '+role+'$','i')
  ]:kind==='Excluded'?[
-  new RegExp('^'+role+' (?:cannot|can not|must not(?: be allowed to)?|may not) export(?: (?:csv|pdf|excel|xlsx))?$','i')
+  new RegExp('^'+role+' (?:cannot|can not|must not(?: be allowed to)?|may not) export(?: (?:csv|pdf|excel|xlsx)(?: reports?| files?)?)?$','i')
  ]:[]
  for(const pattern of patterns){
   const match=pattern.exec(words)
@@ -194,7 +194,7 @@ function scopedExportRole(words,kind){
 // Explicit scopes only; unknown or overlapping scopes remain subject to review.
 // Preserve exact affirmative role grants separately from allow/deny reconciliation.
 function explicitExportAllow(words){
- const m=/^(only\s+)?(administrators?|admins?|managers?|viewers?|interns?|teachers?|students?|customers?|guests?|editors?|operators?|analysts?|members?)\s+(?:can|may|must be allowed to)\s+export\s+(CSV|PDF|Excel|XLSX)$/i.exec(words)
+ const m=/^(only\s+)?(administrators?|admins?|managers?|viewers?|interns?|teachers?|students?|customers?|guests?|editors?|operators?|analysts?|members?)\s+(?:can|may|must be allowed to)\s+export\s+(CSV|PDF|Excel|XLSX)(?:\s+(?:reports?|files?))?$/i.exec(words)
  if(!m)return null
  return {only:!!m[1],role:m[2].toLowerCase().replace(/s$/,'').replace(/^administrator$/,'admin'),format:m[3].toLowerCase().replace(/^xlsx$/,'excel')}
 }
@@ -908,9 +908,9 @@ function review(source,held=new Set()) {
  for(const c of decisions.filter(c=>c.gate)){
   const {task,requires}=c.gate
   if(!facts.some(f=>f.id===task)){
-   add(task,'Unclear',c.s,c.at)
-   const f=facts.find(f=>f.id===task&&f.at===c.at&&f.quote===c.s)
-   if(f)f.dependency=true
+   add(task,'Required',c.s,c.at)
+   // The left-hand task is the explicitly gated deliverable. The right-hand
+   // prerequisite still needs independent evidence; propagation holds the left. 
   }
   if(!facts.some(f=>f.id===requires)&&!explicitExisting.has(requires)){
    add(requires,'Unclear',c.s,c.at)
@@ -1085,6 +1085,6 @@ function review(source,held=new Set()) {
   conflictPairs.push({type:key,evidence,affected:group.some(f=>!f.field)&&gatedTasks.has(group[0].id)?[group[0].id]:[],reason:'The extracted constraints need reconciliation.'})
  }
  const requestAction=facts.filter(f=>f.id==='Website'&&f.kind==='Required').map(f=>source.slice(Math.max(0,f.at-80),f.at+f.quote.length).split(/[.?!;\n]/).pop()).join('\n').match(/\b(redesign|revamp|rebuild)\s+(?:(?:a|an|the|my|our|existing|current|wordpress)\s+){0,4}(?:website|site)\b/i)?.[1]
- return {facts,gaps,tasks,choices,conflicts:conflictPairs,semanticGraph:semanticGraph(facts),inference,dependencies:dependencyFacts,graph:{edges:taskEdges,impact,cycleNodes:[...cycleNodes].sort(),blockedTasks:[...new Set([...taskEdges.map(e=>e.task),...gatedTasks])].filter(id=>blocked.has(id)).sort()},requestAction:requestAction?requestAction[0].toUpperCase()+requestAction.slice(1).toLowerCase():'',questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].map(q=>({...q,downstreamImpact:impact.find(entry=>entry.prerequisite===q.id)?.affected.length||0})).sort((a,b)=>b.w-a.w||b.downstreamImpact-a.downstreamImpact)}
+ return {facts,gaps,tasks,choices,conflicts:conflictPairs,semanticGraph:semanticGraph(facts),inference,dependencies:dependencyFacts,graph:{edges:taskEdges,impact,cycleNodes:[...cycleNodes].sort(),blockedTasks:[...new Set([...taskEdges.map(e=>e.task),...taskEdges.map(e=>e.requires).filter(id=>byTask.get(id)?.some(f=>f.kind==='Unclear')),...gatedTasks])].filter(id=>blocked.has(id)).sort()},requestAction:requestAction?requestAction[0].toUpperCase()+requestAction.slice(1).toLowerCase():'',questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].map(q=>({...q,downstreamImpact:impact.find(entry=>entry.prerequisite===q.id)?.affected.length||0})).sort((a,b)=>b.w-a.w||b.downstreamImpact-a.downstreamImpact)}
 }
 if(typeof module!=='undefined')module.exports=review

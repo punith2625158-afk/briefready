@@ -43,4 +43,5 @@ jobs:
         run: python audit-browser.py
 
       - name: Round 3 end-to-end journey
+        if: always()
         run: python qa/round3_browser.py

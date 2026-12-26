@@ -6,8 +6,9 @@ const Drafts = (() => {
  const unique=list=>[...new Set(list)]
  const block=(title,rows)=>rows.length?title+'\n'+rows.join('\n'):''
  const combine=parts=>parts.filter(Boolean).join('\n\n')
- const quote=f=>(f.evidence?.quote||f.quote)+(f.evidence?.messageId&&f.evidence.messageId!=='original'?' ['+f.evidence.messageId+']':'')+(f.evidence?.partlySuperseded?' [partly superseded]':'')
- const bullet=f=>'- '+label(f)+' — “'+quote(f)+'”'
+ const quote=f=>f.evidence?.quote||f.quote
+ const provenance=f=>(f.evidence?.messageId&&f.evidence.messageId!=='original'?' ['+f.evidence.messageId+']':'')+(f.evidence?.partlySuperseded?' [partly superseded]':'')
+ const bullet=f=>'- '+label(f)+' — “'+quote(f)+'”'+provenance(f)
  const verbs=Object.freeze({'Custom page':'Build',Website:'Build',App:'Build',Dashboard:'Create',Booking:'Implement',Store:'Set up',Design:'Design',Documentation:'Prepare',Menu:'Include',Gallery:'Include',Blog:'Add',Login:'Implement',Payments:'Support',Chat:'Add',Export:'Support',Filters:'Include',Search:'Add',Map:'Include',Profile:'Include',Notifications:'Set up',Reviews:'Display','Data migration':'Deliver','Data pipeline':'Build','Contact form':'Implement'})
  function make(r) {
   // Index facts once; preserve original order within each category.
@@ -22,7 +23,7 @@ const Drafts = (() => {
   const scope=r.tasks.flatMap(id=>{
    if(id==='User action')return unique(required.filter(f=>f.id===id).map(f=>f.quote))
    const values=unique(required.filter(f=>f.id===id).map(f=>f.field||f.quote))
-   const count=id==='Website'&&ofKind('Constraint').find(f=>f.id==='Pages'&&(!f.scope||f.scope==='Website')&&(!f.quantity||f.quantity.operator==='exact'))
+   const count=['Website','App','Design'].includes(id)&&ofKind('Constraint').find(f=>f.id==='Pages'&&(f.scope===id||!f.scope&&id==='Website')&&(!f.quantity||f.quantity.operator==='exact'))
    if(!Object.prototype.hasOwnProperty.call(verbs,id))return id+' — '+values.join(', ')
    const label=id==='Website'&&/\b(?:redesign|revamp|rebuild)\b/i.test(r.requestAction||'')?r.requestAction:verbs[id]
    const quantity=count?' ('+count.quote.replace(/[- ]page$/i,' pages')+')':''
@@ -33,7 +34,7 @@ const Drafts = (() => {
    }
    if(id==='Contact form'&&values.length===1)return 'Implement the '+values[0]
    if(id==='Dashboard'&&values.length===1)return 'Create the '+values[0]
-   if(id==='App'&&values.length===1)return 'Build the '+values[0]
+   if(id==='App'&&values.length===1)return 'Build the '+values[0]+quantity
    if(id==='Blog'&&values.length===1)return 'Add the '+values[0]
    const value=values.join(', ')
    return label+' '+value+quantity
@@ -41,7 +42,7 @@ const Drafts = (() => {
   const exclusions=block('Exclusions',ofKind('Excluded').map(bullet))
   const constraints=block('Constraints and decisions',ofKind('Constraint').map(bullet))
   const owners=block('Responsibilities',ofKind('Owner').map(bullet))
-  const unclear=block('Unclear · To be confirmed',open.map(f=>'- '+label(f)+(f.held?' (held for review)':f.conflict?' (conflicting)':'')+' — “'+quote(f)+'”'))
+  const unclear=block('Unclear · To be confirmed',open.map(f=>'- '+label(f)+(f.held?' (held for review)':f.conflict?' (conflicting)':'')+' — “'+quote(f)+'”'+provenance(f)))
   const missing=block('Missing decisions',r.gaps.map(g=>'- '+g+' — To be confirmed'))
   // Explain readiness without inventing a probability or a confirmed decision.
   const blockers=r.questions.filter(q=>q.w>=9)

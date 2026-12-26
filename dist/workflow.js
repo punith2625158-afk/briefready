@@ -2,7 +2,7 @@
 // Local client-request ledger. Only the original and reviewer-accepted replies
 // contribute to the effective request. All offsets are UTF-16 offsets.
 ;(function(root){
- const review=typeof module!=='undefined'?require('./review.js'):root.review
+ const review=typeof module!=='undefined'?require('./review.js'):(...args)=>root.review(...args)
  const MAX_EVENTS=24, MAX_SOURCE=8000
  const quantity=/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|single)[ -]pages?\b/gi
  const canon=s=>s.trim().replace(/\s+/g,' ').toLowerCase()
@@ -128,9 +128,10 @@
   const eligible=[]
   while(pool.length){
    const value=q=>q.covers.filter(x=>uncovered.has(x)).length/q.effort
+   const safety=q=>q.w>=10?3:q.id==='Approval dependency'?2:q.w>=9?1:0
    // Resolve critical safety decisions first; optimize coverage/effort among
    // questions with the same safety class. Always explain the estimated score.
-   pool.sort((a,b)=>(b.w>=10)-(a.w>=10)||value(b)-value(a)||(b.w||0)-(a.w||0)||(b.downstreamImpact||0)-(a.downstreamImpact||0)||a.id.localeCompare(b.id))
+   pool.sort((a,b)=>safety(b)-safety(a)||value(b)-value(a)||(b.w||0)-(a.w||0)||(b.downstreamImpact||0)-(a.downstreamImpact||0)||a.id.localeCompare(b.id))
    const q=pool.shift()
    const marginal=q.covers.filter(x=>uncovered.has(x))
    eligible.push({...q,marginal,priorityScore:marginal.length/q.effort})
