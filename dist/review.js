@@ -244,7 +244,7 @@ function semanticGraph(facts){
  }
  return {nodes,edges}
 }
-function review(source,held=new Set()) {
+function review(source,held=new Set(),scopeVotes=new Map()) {
  if(typeof source!=='string'||source.length>8000)throw new RangeError('Enter a request of at most 8,000 characters.')
  const facts=[],gaps=[],questions=new Map(),seen=new Set(),decisions=[]
  const ask=(id,q,w=4,reason='')=>questions.set(id,{id,q,w,reason})
@@ -821,6 +821,19 @@ function review(source,held=new Set()) {
  const linkedApprovalOffsets=new Set(dependencyFacts.map(d=>d.at))
  const approvalClauses=facts.filter(f=>f.id==='Approval dependency'&&f.kind==='Constraint')
  if(approvalClauses.length&&approvalClauses.every(f=>linkedApprovalOffsets.has(f.at)))questions.delete('Approval dependency')
+ // Apply validated human scope decisions before holds and dependency propagation.
+ for(const f of facts){
+  const vote=scopeVotes.get(f.id)
+  if(vote&&f.kind==='Required'&&!vote.include){
+   // A deferred optional prerequisite was also named in a dependency clause.
+   f.kind='Constraint'
+   continue
+  }
+  if(!vote||f.kind!=='Unclear'||f.at!==vote.at||f.quote!==vote.quote||f.conflict||f.dependency)continue
+  f.kind=vote.include?'Required':'Excluded'
+  f.decided=true
+  questions.delete(f.id)
+ }
  const choices=[...new Set(facts.filter(f=>f.kind==='Required').map(findingKey))]
  for(const f of facts)if(f.kind==='Required'&&held.has(findingKey(f))){f.held=true;f.kind='Unclear'}
  // Propagate explicit, unambiguous task-to-task gates to a fixed point.

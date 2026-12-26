@@ -48,6 +48,14 @@ Select **Try a 30-second example** or paste the text and press **Review request*
 
 ## Requirement states
 
+### Record a client decision
+
+Try “Build a dashboard. Export depends on login. Maybe add login.” Open **Review client decisions** and choose **Login**. Enter the client's reason and choose **Include**. Check that Export appears on the checklist. Undo the entry and choose **Defer** to keep both tasks off the checklist. Confirm **Acceptance** with a measurable criterion to remove that gap. The brief and checklist include the decision record. Export before leaving or editing the original request. Entries only live in the current review.
+
+[Clarifications](dist/clarifications.js) ranks questions using the review engine's severity and downstream impact. Explicit choices on supported optional features become source-linked assertions replayed through [EasaTwin](dist/easa-twin.js). The review engine applies them before recomputing holds, prerequisites and open questions. Confirmed details close matching questions only while applicable. A client answer is self-reported and its factual accuracy is unverified. Conflicts, conditional approvals and unsupported wording accept notes only. A note never releases a blocked task. Correct the source and review again to change those conditions.
+
+Run `node --test easa-*-regressions.cjs` to check decisions, replay and impact. For a browser check install Python Playwright and Chromium, then run `python qa/clarifications.py`. Set CHROMIUM_PATH to use an existing browser.
+
 Open **Requirement states** in the findings to inspect detected, proposed, blocked and excluded scope. Select Show evidence to return to its exact quote. Confirmed describes the wording detected by the rules; it does not establish client authorization. The lifecycle module is a read-only projection in the browser. The transition API is separately regression-tested and is not a client approval workflow.
 
 ## Run the project
@@ -58,7 +66,7 @@ Open `dist/index.html` in a browser or serve the folder locally.
 python -m http.server 8080 --directory dist
 ```
 
-Visit [localhost:8080](http://localhost:8080). No account, runtime packages, backend, API key or build step is needed. The six application files under `dist/` can be published together on a static host.
+Visit [localhost:8080](http://localhost:8080). No account, runtime packages, backend, API key or build step is needed. The application files under `dist/` can be published together on a static host.
 
 ## How a finding becomes a task
 
@@ -155,16 +163,16 @@ The [scope evaluation](qa/SCOPE_UPGRADE.md) records 1,234 passing Node test entr
 ### Historical Sites release procedure
 
 1. Run the regression and browser checks above. Review any changed findings against their original quotes.
-2. Sync the six files from `dist/` into the existing Sites checkout. Preserve the report and source download. Run `node scripts/build.mjs` and `node scripts/validate-artifact.mjs` in that checkout. The build checks response bodies, headers, HEAD, unknown paths and unsupported methods.
+2. Sync all files from `dist/` into the existing Sites checkout. Preserve the report and source download. Run `node scripts/build.mjs` and `node scripts/validate-artifact.mjs` in that checkout. The build checks response bodies, headers, HEAD, unknown paths and unsupported methods.
 3. Publish to the existing project and verify the live URL. A GitHub commit alone does not publish the Worker. The Vercel configuration has no effect on this host.
 4. Run the [deployment verification workflow](https://github.com/punith2625158-afk/briefready/actions/workflows/live-verification.yml) and production browser smoke checks. If a body differs, inspect the diff before releasing. If delivery breaks, redeploy the previous working Sites version and repeat both checks.
 
 ### Current Vercel release procedure
 
 1. Run repository regression checks and review the changed source.
-2. Deploy the six pinned dist assets and vercel.json to Vercel; Git integration is not yet established.
+2. Deploy all pinned dist assets and vercel.json to Vercel; Git integration is not yet established.
 3. Confirm production READY and run the deployment integrity workflow against the public alias.
-4. Inspect all six byte comparisons and security assertions. Run browser checks against the production target and record limitations. If verification fails, restore the previous verified deployment and repeat the gate.
+4. Inspect byte comparisons for every runtime asset and security assertions. Run browser checks against the production target and record limitations. If verification fails, restore the previous verified deployment and repeat the gate.
 
 [Detailed release evidence](docs/vercel-release-verification.md).
 

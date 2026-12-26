@@ -13,12 +13,13 @@ const examples=[
  'Build a 3-page website with a contact form. Collect name and email. Never collect email. Make the site 5 pages. No login.',
  'Build a five-page recruitment site. Launch three first. Applicants must be able to upload resumes. No login except admins. We will provide the copy.'
 ]
+let answerLog=[]
 let report,source='',originals=[],drafts=[],selected=0,timer,held=new Set(),filter='All'
 const edited=()=>drafts.some((s,i)=>s!==originals[i])
 // Register the navigation guard only while user-created work is at risk.
 function warnBeforeLeave(event){event.preventDefault();event.returnValue=''}
 let exportedSnapshot=null
-const snapshot=()=>JSON.stringify([raw.value,drafts,[...held]])
+const snapshot=()=>JSON.stringify([raw.value,drafts,[...held],answerLog])
 function syncLeaveGuard(){
  window.removeEventListener('beforeunload',warnBeforeLeave)
  if((raw.value.trim()||edited()||held.size)&&snapshot()!==exportedSnapshot)window.addEventListener('beforeunload',warnBeforeLeave)
@@ -57,10 +58,10 @@ function count(){
  syncLeaveGuard()
 }
 function resetView(value){
- if(value===''&&raw.value.trim()&&!edited()&&!held.size&&!confirm('Clear the current request?'))return false
- if((edited()||held.size)&&!confirm('Replace this review? Any edits and items on hold will be cleared.'))return false
+ if(value===''&&raw.value.trim()&&!edited()&&!held.size&&!answerLog.length&&!confirm('Clear the current request?'))return false
+ if((edited()||held.size||answerLog.length)&&!confirm('Replace this review? Decisions, edits and items on hold will be cleared.'))return false
  exportedSnapshot=null
- source='';report=null;held.clear();filter='All'
+ answerLog=[];$('answers').replaceChildren();source='';report=null;held.clear();filter='All'
  evidenceTrigger=null;raw.setAttribute('aria-describedby',requestDescription)
  $('manual-text').value=''
  if($('manual-copy').open)$('manual-copy').close()
@@ -78,7 +79,7 @@ function resetView(value){
 }
 function example(i,run){
  if(!i)return
- if(raw.value.trim()&&raw.value!==examples[i]&&!edited()&&!held.size&&!confirm('Replace the current request with this example?'))return
+ if(raw.value.trim()&&raw.value!==examples[i]&&!edited()&&!held.size&&!answerLog.length&&!confirm('Replace the current request with this example?'))return
  if(resetView(examples[i])&&run)generate()
 }
 function focusPanel(){
@@ -97,6 +98,7 @@ function selectFact(f,b){
  raw.setAttribute('aria-describedby',requestDescription+' evidence-label evidence-location evidence-quote evidence evidence-keyboard')
  $('evidence-label').textContent=Drafts.label(f)+' · '+(f.held?'On hold':f.kind)
  const text=f.held?'Held for confirmation. This item is outside the task list.':
+  f.decided?'This classification reflects a recorded client decision. See the brief for the reason.':
   f.conflict?'The wording conflicts. This item needs a client decision.':
   ({Required:'This request appears in the generated checklist.',Excluded:'The client ruled this out. It stays outside the task list.',
    Owner:'This is a responsibility described in the original request.',Constraint:'This detail guides delivery and is recorded separately from tasks.',
@@ -153,6 +155,8 @@ function renderFirstAction(root){
  const strip=el('section','',root,'first-action')
  strip.setAttribute('aria-labelledby','first-action-title')
  el('h3','Start here',strip).id='first-action-title'
+ el('p',report.readiness.status+' · '+questions.length+' open questions',strip)
+ if(questions.length||answerLog.length)el('button','Review client decisions',strip,'first-action-link').onclick=()=>{render(3);$('answers').querySelector('select,button')?.focus()}
  const grid=el('div','',strip,'first-action-grid')
  function link(label,f,target){
   const b=el('button',label,target,'first-action-link')
@@ -200,7 +204,7 @@ function renderFirstAction(root){
  }
  const lifecycle=el('details','',strip,'dependency-graph')
  el('summary','Requirement states',lifecycle)
- el('p','Confirmed means detected in the request. Client approval is still needed before implementation.',lifecycle,'tip')
+ el('p','Confirmed reflects the request and recorded scope decisions. Client approval is still needed before implementation.',lifecycle,'tip')
  try{
   const states=RequirementLifecycle.project(report,source)
   for(const r of states){
@@ -255,6 +259,8 @@ function renderFirstAction(root){
  const readiness=el('section','',strip,'judge-proof')
  readiness.setAttribute('aria-label','Implementation readiness')
  el('b','Implementation readiness',readiness)
+ el('p',report.readiness.status,readiness)
+ for(const reason of report.readiness.reasons)el('p',reason,readiness,'tip')
  const statesForReadiness=RequirementLifecycle.project(report,source)
  const candidates=statesForReadiness.filter(r=>r.state!=='EXCLUDED')
  const blocked=candidates.filter(r=>r.state==='BLOCKED')
@@ -264,7 +270,7 @@ function renderFirstAction(root){
  el('p','Detection summary, not client approval or a probability of project success. Hold or resume a finding to recalculate.',readiness,'tip')
  const simulation=el('details','',strip,'dependency-graph')
  el('summary','Simulate a scope change',simulation)
- el('p','Compare a hypothetical replacement request without changing the current review or its evidence.',simulation,'tip')
+ el('p','Compare a replacement request without applying recorded answers to it. The current review stays unchanged.',simulation,'tip')
  const candidate=el('textarea','',simulation)
  candidate.value=source;candidate.maxLength=8000;candidate.setAttribute('aria-label','Hypothetical client request')
  const compare=el('button','Compare scope',simulation,'plain')
@@ -413,6 +419,7 @@ function render(i){
  out.value=drafts[i]
  out.setAttribute('aria-label','Edit '+Drafts.titles[i])
  $('section-title').textContent=['','Project brief','Deliverables','Client questions'][i]
+ $('answers').hidden=i!==3
  $('reasons').hidden=i!==3
  hint()
 }
@@ -424,7 +431,7 @@ function generate(){
   raw.setAttribute('aria-invalid','true');raw.focus();return
  }
  let next,nextOriginals
- try{next=review(raw.value,held);if(!next.limited)nextOriginals=Drafts.make(next)}catch{
+ try{next=Clarifications.project(raw.value,held,answerLog);if(!next.limited)nextOriginals=Drafts.make(next)}catch{
   $('msg').textContent='Could not review this message. Check the text and try again.'
   return
  }
@@ -468,6 +475,7 @@ function generate(){
   li.append(q.reason||'This decision affects the proposed scope.')
   if(q.downstreamImpact)el('p','Potential downstream review: '+q.downstreamImpact+' '+(q.downstreamImpact===1?'task':'tasks')+'.',li,'tip')
  }
+ renderAnswers()
  $('reasons').open=false
  renderFindings()
  render(0)
@@ -586,3 +594,57 @@ safeExport.onclick=async()=>{
  note('Redacted review exported. Check for remaining sensitive details before sharing.');
  }catch{note('Secure export failed. No unredacted fallback was generated.');}finally{safeExport.disabled=false;}
 };
+
+function renderAnswers(){
+ const root=$('answers')
+ root.replaceChildren()
+ const {questions,readiness,answers}=report
+ const heading=el('h3',readiness.status+' · '+questions.length+' open',root)
+ heading.tabIndex=-1
+ for(const reason of readiness.reasons)el('p',reason,root,'tip')
+ function apply(next){
+  if(edited()&&!confirm('Rebuild the brief, checklist and questions? This clears manual draft edits.'))return
+  const before=answerLog
+  answerLog=next
+  if(!generate()){answerLog=before;note('Could not apply this answer. Review unchanged.');return}
+  render(3)
+  $('answers').querySelector('h3').focus()
+  note('Brief, checklist and questions updated.')
+ }
+ if(answers.length){
+  const history=el('details','',root)
+  el('summary','Recorded decisions and notes ('+answers.length+')',history)
+  for(const d of answers)el('p',d.id+' · '+d.action+' — '+d.answer+(d.inactive?' (inactive)':''),history)
+  el('button','Undo last entry',root).onclick=()=>apply(answerLog.slice(0,-1))
+ }
+ if(!questions.length)return
+ const picker=el('select','',root)
+ picker.setAttribute('aria-label','Question by priority')
+ for(const [i,q] of questions.entries())el('option',(i+1)+'. '+q.id+(q.w>=9?' · Critical':'')+(q.downstreamImpact?' · affects '+q.downstreamImpact:'') ,picker)
+ const prompt=el('div','',root)
+ function show(){
+  const q=questions[picker.selectedIndex],kind=Clarifications.mode(report,q)
+  prompt.replaceChildren()
+  el('b',q.q,prompt).id='decision-question'
+  el('p',kind==='note'?'Notes keep this question open. Resolve conflicting or conditional wording in the source request.':kind==='scope'?'Record the client’s reason, then choose whether to include this feature in this release.':'Enter the client’s confirmed answer. You are responsible for verifying it.',prompt,'tip')
+  const field=el('input','',prompt)
+  field.setAttribute('aria-labelledby','decision-question')
+  field.autocomplete='off'
+  field.maxLength=300
+  const error=el('p','',prompt)
+  error.setAttribute('role','alert')
+  const actions=kind==='scope'?['Include','Defer']:kind==='detail'?['Confirm']:['Note']
+  for(const action of actions){
+   const button=el('button',action==='Note'?'Save note':action==='Confirm'?'Confirm answer':action,prompt,action==='Defer'?'':'primary')
+   button.onclick=()=>{
+    if(answerLog.length>=100){error.textContent='Review limit reached. Export your work before starting another review.';return}
+    let entry
+    try{entry=Clarifications.decision(report,q,action,field.value)}
+    catch(e){error.textContent=e.message;field.focus();return}
+    apply([...answerLog,entry])
+   }
+  }
+ }
+ picker.onchange=show
+ show()
+}

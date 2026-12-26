@@ -20,7 +20,7 @@ const Drafts = (() => {
   const open=ofKind('Unclear')
   const scope=r.tasks.flatMap(id=>{
    if(id==='User action')return unique(required.filter(f=>f.id===id).map(f=>f.quote))
-   const values=unique(required.filter(f=>f.id===id).map(f=>f.field||f.quote))
+   const values=unique(required.filter(f=>f.id===id).map(f=>f.decided?f.id.toLowerCase():f.field||f.quote))
    const count=id==='Website'&&ofKind('Constraint').find(f=>f.id==='Pages')
    if(!Object.prototype.hasOwnProperty.call(verbs,id))return id+' — '+values.join(', ')
    const label=id==='Website'&&/\b(?:redesign|revamp|rebuild)\b/i.test(r.requestAction||'')?r.requestAction:verbs[id]
@@ -44,8 +44,12 @@ const Drafts = (() => {
   const missing=block('Missing decisions',r.gaps.map(g=>'- '+g+' — To be confirmed'))
   // Explain readiness without inventing a probability or a confirmed decision.
   const blockers=r.questions.filter(q=>q.w>=9)
+  const history=block('Client decisions and notes',(r.answers||[]).map(d=>
+   '- '+d.id+' · '+d.action+(d.inactive?' (inactive after scope change)':'')+' — '+d.answer+
+   (d.quote?' · “'+d.quote+'” at character '+(d.at+1):' · '+d.question)))
   const readiness=block('Execution readiness',[
-   '- Status: '+(!scope.length?'Scope not established':blockers.length?'Blocked by critical decisions':r.questions.length?'Clarification needed':'No detected blockers'),
+   '- Status: '+(r.readiness?.status||(!scope.length?'Scope not established':blockers.length?'Blocked by critical decisions':r.questions.length?'Clarification needed':'No detected blockers')),
+   ...(r.readiness?.reasons||[]).map(reason=>'- '+reason),
    '- Confirmed task groups: '+scope.length,
    '- Critical decisions: '+blockers.length+'; total open questions: '+r.questions.length,
    ...blockers.map(q=>'- Resolve '+q.id+': '+q.q)
@@ -56,12 +60,12 @@ const Drafts = (() => {
   ])
   const brief=combine([
    block('Confirmed requirements',scope.length?scope.map(s=>'- '+s):['No agreed builder tasks identified.']),
-   readiness,dependencies,constraints,owners,exclusions,unclear,missing
+   readiness,history,dependencies,constraints,owners,exclusions,unclear,missing
   ])
   const pending=open.filter(f=>!['Timing','Quality','Review wording','Check input'].includes(f.id))
   const checklist=combine([
    scope.length?scope.map(s=>'[ ] '+s).join('\n'):'No clear builder tasks yet.',
-   exclusions,block('On hold · To be confirmed',pending.map(bullet)),owners,constraints
+   exclusions,block('On hold · To be confirmed',pending.map(bullet)),owners,constraints,history
   ])
   const questions=r.questions.map((item,i)=>(i+1)+'. '+item.q).join('\n')||'No outstanding questions detected.'
   return ['',brief,checklist,questions]

@@ -1,7 +1,7 @@
 'use strict';
 (function(root){
  const normalize=s=>{if(typeof s!=='string'||!s.trim())throw new Error('Expected nonempty semantic field');return s.normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase()};
- const optional=s=>s==null?'':normalize(s);
+ const optional=s=>s==null||s===''?'':normalize(s);
  // Tuple encoding avoids delimiter and short-hash collisions. Identity is independent of source offsets.
  function compile(records,sources){
   if(!Array.isArray(records)||!sources||typeof sources!=='object')throw new TypeError('Invalid compiler input');

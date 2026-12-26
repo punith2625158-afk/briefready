@@ -698,3 +698,11 @@ footer{color:#737b8e}
 
 /* Keep action labels readable in narrow review columns. */
 .minor {white-space:nowrap;overflow-wrap:normal;word-break:normal;flex-shrink:0;min-width:4.5em}
+
+#answers{margin:12px 0 20px;border:1px solid #d8d6f1;border-radius:12px;background:#f8f8ff;padding:16px;overflow-wrap:anywhere}
+#answers h3,#answers p{margin:0 0 8px}
+#answers select,#answers input{display:block;width:100%;min-width:0;font:inherit;font-size:16px;color:inherit;background:white;border:1px solid #918ca8;border-radius:8px;padding:10px;margin:12px 0}
+#answers input:focus-visible{outline:3px solid #7154dd;outline-offset:2px}
+#answers button{margin:4px 8px 4px 0}
+#answers [role=alert]{color:#9c2525}
+@media print{#answers{display:none}}
