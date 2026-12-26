@@ -258,7 +258,8 @@ try:
                     copied = page.evaluate("navigator.clipboard.readText()")
                     assert CLINIC in copied and "To be confirmed · [ ] QA manual note" in copied
                     choose_section(page, "Questions")
-                    expect(page.locator("#out")).to_have_value(re.compile("Which channel is permitted"))
+                    first = next(line.strip() for line in page.locator("#out").input_value().splitlines() if line.strip())
+                    assert re.match(r"^1\.\s+", first) and re.search(r"\bchannel\b[^?]*\b(?:allowed|permitted)\b", first, re.I), first
                     assert_reflow(page, width)
                     assert all(method == "GET" and request.startswith(url + "/") for method, request in requests), requests
                     assert not errors, errors

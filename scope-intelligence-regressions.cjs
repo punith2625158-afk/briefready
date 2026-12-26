@@ -344,3 +344,44 @@ test('different currencies remain unconverted; ask clarification on total budget
  assert.ok(issue(s,'budget-currency-uncertain'))
 })
 
+test('explicit inventory tracking prerequisite on conflicted barcode scanning blocks only dependent work',()=>{
+ const s='Build a logistics dashboard. Add barcode scanning. Add inventory tracking. Inventory tracking requires barcode scanning. Never scan barcodes.'
+ const x=result(s);assert.ok(x.graph.edges.some(e=>e.task==='Inventory tracking'&&e.requires==='Barcode scanning'));assert.equal(x.tasks.includes('Inventory tracking'),false);assert.ok(x.tasks.includes('Dashboard'))
+})
+test('different explicit dependency verbs form one cycle',()=>{
+ const s='Build a dashboard. Add login. Add search. Add filters. Login depends on search. Search requires filters. Filters require login.'
+ const x=result(s);assert.ok(['Login','Search','Filters'].every(t=>x.graph.cycleNodes.includes(t)&&!x.tasks.includes(t)));assert.ok(x.tasks.includes('Dashboard'));assert.ok(issue(s,'dependency-cycle'))
+})
+test('new alias dependency propagates mixed baseline edge conflict transitively',()=>{
+ const s='Add inventory tracking. Add barcode scanning. Add CSV export. Inventory tracking requires scan barcodes. Export depends on inventory tracking. Never scan barcodes.'
+ const x=result(s);assert.equal(x.tasks.includes('Inventory tracking'),false);assert.equal(x.tasks.includes('Export'),false);assert.ok(x.graph.impact.some(i=>i.prerequisite==='Barcode scanning'&&i.affected.some(a=>a.task==='Export')))
+})
+test('alias co-occurrence alone does not infer dependency',()=>{
+ const s='Build a dashboard with inventory tracking and barcode scanning.'
+ assert.equal(analysis(s).edges.length,0)
+})
+test('explicit clinical permission role overlap requires review',()=>{
+ const s='Only ward physicians may view patient records. Clinic receptionists may view patient records.'
+ assert.ok(issue(s,'permission-overlap'));assert.ok(scope(s,'permission').some(p=>p.actor==='ward physician'&&p.action==='read'))
+})
+test('distinct clinical resource access is not mistaken for same object conflict',()=>{
+ const s='Only ward physicians may view patient records. Clinic receptionists may view appointment details.'
+ assert.equal(issue(s,'permission-overlap'),undefined);assert.equal(scope(s,'permission').length,2)
+})
+test('persist card security code prohibition and retain order identifiers remain separate',()=>{
+ const s='Build an online shop. Never persist card security codes. Retain order identifiers.'
+ const x=result(s);assert.ok(x.facts.some(f=>f.id==='Data storage'&&f.field==='card security codes'&&f.kind==='Excluded'));assert.ok(x.facts.some(f=>f.id==='Data storage'&&f.field==='order identifiers'&&f.kind==='Required'));assert.equal(issue(s,'storage-conflict'),undefined)
+})
+test('correction can attach to explicit standalone requested page count',()=>{
+ const s='Build a website. We need six pages. Correction: reduce the scope to four pages.'
+ assert.ok(analysis(s).revisions.some(r=>r.from===6&&r.to===4))
+})
+test('deictic replacement must have an adjacent explicit page-count anchor',()=>{
+ const s='Build a website. Four pages. Update: replace that with six pages.'
+ assert.ok(analysis(s).revisions.some(r=>r.from===4&&r.to===6));assert.equal(analysis('Build a website. Four pages. Add payments. Update: replace that with six pages.').revisions.length,0)
+})
+test('several conflicting original page counts are not implicitly superseded',()=>{
+ const s='Build a website. Four pages. Five pages. Update: replace that with six pages.'
+ assert.equal(analysis(s).revisions.length,0)
+})
+

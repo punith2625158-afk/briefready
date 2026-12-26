@@ -21,7 +21,11 @@
     ['contact form','Contact form'],['blog','Blog'],['report','Report'],['file upload','File upload'],
     ['search','Search'],['map','Map'],['gallery','Gallery'],['profile','Profile'],['chat','Chat'],
     ['data migration','Data migration'],['data pipeline','Data pipeline'],['password reset','Password reset'],
-    ['cancellation','Cancellation']
+    ['cancellation','Cancellation'],['filters','Filters'],['filter','Filters'],['barcode scanning','Barcode scanning'],['scan barcodes','Barcode scanning'],
+    ['qr code scanning','Barcode scanning'],['inventory tracking','Inventory tracking'],['stock tracking','Inventory tracking'],['stock level monitoring','Inventory tracking'],
+    ['audit log','Audit log'],['audit logs','Audit log'],['audit trail','Audit log'],['data retention','Data retention'],['data retention policy','Data retention'],
+    ['feedback form','Contact form'],['store','Store'],['online store','Store'],['shopping cart','Store'],['wishlist','Wishlist'],['reviews','Reviews'],['menu','Menu'],
+    ['documentation','Documentation'],['api documentation','Documentation'],['design','Design'],['logo','Design'],['brochure','Design']
   ])
   function clauses(source){
     if(typeof source!=='string'||source.length>8000)throw new RangeError('Enter a request of at most 8,000 characters.')
@@ -62,7 +66,7 @@
   }
   const assetWords='((?:(?:website|site|page|product|brand|marketing|catalogue?)\\s+)?(?:copy|content|text|photos?|photographs?|images?|graphics?|illustrations?|logos?|assets?|documents?|videos?|designs?|mockups?))'
   const ownerWords="([A-Za-z][A-Za-z.'’-]*(?:\\s+[A-Za-z][A-Za-z.'’-]*){0,3}?)"
-  const roleWords='((?:(?:[A-Za-z][A-Za-z-]{0,24})\\s+){0,3}(?:supervisors?|contractors?|auditors?|managers?|admins?|administrators?|users?|customers?|members?|staff(?: members?)?|agents?|operators?|owners?|editors?|coordinators?|vendors?|viewers?|guests?))'
+  const roleWords='((?:(?:[A-Za-z][A-Za-z-]{0,24})\\s+){0,3}(?:supervisors?|contractors?|auditors?|managers?|admins?|administrators?|users?|customers?|members?|staff(?: members?)?|agents?|operators?|owners?|editors?|coordinators?|vendors?|viewers?|guests?|physicians?|doctors?|nurses?|clinicians?|receptionists?|clerks?|processors?|practitioners?))'
   const modalWords='(may|can|must be allowed to|must not|cannot|can not|may not)'
   function assetName(a){
     return clean(a).replace(/^(?:website|site|page) (?=copy$|content$|text$)/,'').replace(/\b(?:photos?|photographs?)$/,'photographs').replace(/\b(image|graphic|illustration|logo|asset|document|video|design|mockup)s?$/,'$1s')
@@ -71,7 +75,7 @@
   function scopeRole(actor){
     const role=clean(actor).replace(/^the /,'')
     if(/\b(?:maybe|if|unless|not|no|only|possibly|all|some|other|additional|any|either|or)\b/i.test(role))return null
-    return role.replace(/staff members?$/,'staff').replace(/\b(supervisors|contractors|auditors|administrators|admins|managers|users|customers|members|agents|owners|operators|editors|coordinators|vendors|viewers|guests)$/g,v=>v.slice(0,-1)).replace(/^administrator$/,'admin')
+    return role.replace(/staff members?$/,'staff').replace(/\b(supervisors|contractors|auditors|administrators|admins|managers|users|customers|members|agents|owners|operators|editors|coordinators|vendors|viewers|guests|physicians|doctors|nurses|clinicians|receptionists|clerks|processors|practitioners)$/g,v=>v.slice(0,-1)).replace(/^administrator$/,'admin')
   }
   function taskId(label){return taskAliases.get(clean(label).replace(/^(?:the |an? )/,''))}
   function storageObject(label){
@@ -80,6 +84,7 @@
     if(/^(?:(?:credit|debit|payment) )?(?:card )?(?:cvvs?|cvcs?|security codes?|verification codes?)$/.test(k))return 'card security codes'
     if(/^(?:(?:payment|order) )?transaction (?:ids?|identifiers?|references?)$/.test(k))return 'transaction identifiers'
     if(/^(?:(?:payment|order) )?transaction (?:history|records?)$/.test(k))return 'transaction history'
+    if(/^order (?:ids?|identifiers?|references?)$/.test(k))return 'order identifiers'
     if(/^(?:personal account data|personal data|personal information)$/.test(k))return k==='personal account data'?'personal account data':'personal data'
     return null
   }
@@ -145,12 +150,12 @@
         deliveries.push({e,asset:assetName(m[2]),owner:ownerName(m[1]),date:completeDate(m[3])})
       if((m=new RegExp('^(?:the\\\s+)?approved\\\s+'+assetWords+'\\\s+(?:will arrive|will be delivered|arrive|are due|is due)\\\s+(?:(?:on|by)\\\s+)?(.+)$','i').exec(s)))
         deliveries.push({e,asset:assetName(m[1]),owner:null,date:completeDate(m[2])})
-      if((m=new RegExp('^(?:please\\\s+)?(only\\\s+)?'+roleWords+'\\\s+'+modalWords+'\\\s+(approve\\\s+refunds?|export\\\s+(?:CSV|PDF|Excel|XLSX|JSON))$','i').exec(s))){
-        const deny=/^(?:must not|cannot|can not|may not)$/i.test(m[3]),actor=scopeRole(m[2]),action=/^export/i.test(m[4])?'export':'approve'
-        const object=action==='export'?clean(m[4]).split(' ')[1].replace(/^xlsx$/,'excel'):'refunds'
+      if((m=new RegExp('^(?:please\\\s+)?(only\\\s+)?'+roleWords+'\\\s+'+modalWords+'\\\s+(approve\\\s+refunds?|export\\\s+(?:CSV|PDF|Excel|XLSX|JSON)|(?:view|read|access)\\s+(?:patient records|medical records|appointment details|personal data))$','i').exec(s))){
+        const deny=/^(?:must not|cannot|can not|may not)$/i.test(m[3]),actor=scopeRole(m[2]),action=/^export/i.test(m[4])?'export':/^approve/i.test(m[4])?'approve':'read'
+        const object=action==='export'?clean(m[4]).split(' ')[1].replace(/^xlsx$/,'excel'):action==='approve'?'refunds':clean(m[4]).replace(/^(?:view|read|access) /,'')
         if(actor&&!(m[1]&&deny))scope.push({type:'permission',actor,action,object,mode:deny?'deny':m[1]?'only':'allow',evidence:e})
       }
-      if((m=/^(?:please\s+)?(?:(do not|don't|don’t|never|must not)\s+)?(?:store|retain|save|keep)\s+(.+)$/i.exec(s))){
+      if((m=/^(?:please\s+)?(?:(do not|don't|don’t|never|must not)\s+)?(?:store|retain|save|keep|persist)\s+(.+)$/i.exec(s))){
         const object=storageObject(m[2])
         if(object)scope.push({type:'storage',object,mode:m[1]?'deny':'allow',evidence:e})
       }
@@ -162,13 +167,15 @@
         const actor=scopeRole(m[1]),deny=/^(?:must not|cannot|can not|may not)$/i.test(m[2])
         if(actor&&(deny&&!m[4]||!deny&&m[4]))scope.push({type:'cancellation',actor,action:'cancel',object:'booking',subject:['their','customer','member'].includes(clean(m[3]||''))?clean(m[3]):'all',policy:deny?'deny':m[5]!==undefined?'until-before':/start time/i.test(m[4])?'until-start':'any-time',...(m[5]!==undefined?{hoursBefore:Number(m[5])}:{}),evidence:e})
       }
-      if((m=new RegExp('^(?:please\\s+)?(?:build|create|design|deliver)\\s+(?:a\\s+)?(?:website with\\s+)?'+pageNumber+'[ -]pages?(?:\\s+website)?$','i').exec(s))){
-        const value=numWords.includes(clean(m[1]))?numWords.indexOf(clean(m[1])):Number(m[1])
+      const positivePage = new RegExp('^(?:(?:please\\s+)?(?:build|create|design|deliver|we need|we require)\\s+(?:a\\s+)?(?:website with\\s+)?'+pageNumber+'[ -]pages?(?:\\s+(?:for (?:the |a )?website|(?:[a-z-]+\\s+){0,3}website))?|'+pageNumber+'\\s+pages?)$','i').exec(s)
+      if(positivePage&&(positivePage[1]||positivePage[2]&&known.has('Website'))){
+        const token=positivePage[1]||positivePage[2],value=numWords.includes(clean(token))?numWords.indexOf(clean(token)):Number(token)
         if(value>0)initialPages.push({e,value})
       }
-      if((m=new RegExp('^(?:(?:actually|instead|revised scope:|correction:|revision:|update:)\\s+)?(?:change|revise|reduce|increase)(?:\\s+(?:the\\s+)?(?:scope|page count|number of pages))?\\s+to\\s+'+pageNumber+'[ -]pages?$','i').exec(s))){
+      if((m=new RegExp('^(?:(?:actually|instead|revised scope:|correction:|revision:|update:)\\s+)?(?:change|revise|reduce|increase)(?:\\s+(?:the\\s+)?(?:scope|page count|number of pages))?\\s+to\\s+'+pageNumber+'[ -]pages?$','i').exec(s))||(m=new RegExp('^(?:(?:actually|instead|correction:|revision:|update:)\\s+)?replace\\s+that\\s+with\\s+'+pageNumber+'[ -]pages?$','i').exec(s))){
         const value=numWords.includes(clean(m[1]))?numWords.indexOf(clean(m[1])):Number(m[1])
-        if(value>0)revisedPages.push({e,value})
+        const deictic=/\breplace\s+that\b/i.test(s)
+        if(value>0&&(!deictic||initialPages.length===1&&values[values.indexOf(e)-1]===initialPages[0].e))revisedPages.push({e,value})
       }
       if((m=/^(?:the\s+)?(.+?)\s+(?:requires?|depends on|needs)\s+(?:the\s+)?(.+)$/i.exec(s))){
         const task=taskId(m[1]),requires=taskId(m[2])
@@ -208,7 +215,8 @@
     }
     if(budgetRules.some(b=>b.extended))scope.push(...budgetRules)
     const extendedExport=new Set(scope.filter(p=>p.action==='export'&&!['manager','viewer','admin'].includes(p.actor)).map(p=>p.object))
-    for(let i=scope.length-1;i>=0;i--)if(scope[i].action==='export'&&!extendedExport.has(scope[i].object))scope.splice(i,1)
+    const extendedRead=new Set(scope.filter(p=>p.action==='read'&&!['doctor','receptionist','admin','patient','staff','guest','customer'].includes(p.actor)).map(p=>p.object))
+    for(let i=scope.length-1;i>=0;i--)if(scope[i].action==='export'&&!extendedExport.has(scope[i].object)||scope[i].action==='read'&&!extendedRead.has(scope[i].object))scope.splice(i,1)
     const uniquePolicies=new Map()
     for(const policy of scope){
       const key=JSON.stringify([policy.type,policy.actor,policy.action,policy.object,policy.mode,policy.days,policy.policy,policy.hoursBefore,policy.subject,policy.amount,policy.currency])
@@ -234,7 +242,7 @@
       const a=scope[i],b=scope[j]
       if(a.type!==b.type)continue
       if(a.type==='permission'&&a.action===b.action&&a.object===b.object){
-        const task=a.action==='export'?'Export':'Refund approval',label=a.action==='export'?a.object.toUpperCase()+' export':'refund approval'
+        const task=a.action==='export'?'Export':a.action==='read'?'Access rules':'Refund approval',label=a.action==='export'?a.object.toUpperCase()+' export':a.action==='read'?'access to '+a.object:'refund approval'
         if(a.actor===b.actor&&(a.mode==='deny')!==(b.mode==='deny')){
           conflicted.add(a);conflicted.add(b)
           issue('permission-conflict',[task],'Conflicting '+label+' permission',
@@ -244,7 +252,7 @@
           conflicted.add(a);conflicted.add(b)
           issue('permission-overlap',[task],'Exclusive '+label+' role needs clarification',
             'One clause restricts '+label+' to a role while another grants a different role access. Role membership or exceptions are not established.',
-            [a.evidence,b.evidence],'Are the additional roles included in the exclusive role, explicit exceptions, or prohibited?','blocker',[task],label+(a.mode==='only'?a.actor:b.actor))
+            [a.evidence,b.evidence],'For '+label+', are the additional roles included in the exclusive role, explicit exceptions, or prohibited?','blocker',[task],label+(a.mode==='only'?a.actor:b.actor))
         }
       }else if(a.type==='storage'&&a.object===b.object&&a.mode!==b.mode){
         conflicted.add(a);conflicted.add(b)
@@ -409,7 +417,7 @@
         add('Data storage',held||p.status==='unresolved'?'Unclear':p.mode==='deny'?'Excluded':'Required',e,{field:p.object,...(p.status==='unresolved'?{conflict:true}:{}),...(held?{held:true}:{})})
         if(held)questions.push({id:'Data storage · '+p.object,q:'Should storage of '+p.object+' be part of this release?',w:9,reason:'You marked this item for confirmation.',downstreamImpact:0})
       }else if(r.type==='permission'){
-        const p=r.policy,id=p.action==='export'?'Export':'Refund approval';removeEvidence(e,['Review wording',id])
+        const p=r.policy,id=p.action==='export'?'Export':p.action==='read'?'Access rules':'Refund approval';removeEvidence(e,['Review wording',id])
         add(id,p.status==='unresolved'?'Unclear':p.action==='export'&&p.mode!=='deny'?'Required':'Constraint',e,{permission:{actor:p.actor,action:p.action,object:p.object,mode:p.mode},...(p.status==='unresolved'?{conflict:true}:{})})
       }else if(r.type==='cancellation'){
         const p=r.policy;removeEvidence(e,['Timing','Review wording','Booking','Cancellation'])
