@@ -15,8 +15,6 @@ jobs:
           persist-credentials: false
       - name: Check JavaScript syntax
         run: |
-          node --check dist/review.js
-          node --check dist/drafts.js
-          node --check dist/app.js
+          for file in dist/*.js; do node --check "$file"; done
       - name: Run security and functional regressions
         run: node --test security-regressions.cjs tests.cjs

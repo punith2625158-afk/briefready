@@ -23,7 +23,8 @@ jobs:
           tmp=$(mktemp -d)
           trap 'rm -rf "$tmp"' EXIT
           mismatch=0
-          for file in index.html app.js review.js drafts.js app.css requirement-state.js; do
+          for asset in dist/*.html dist/*.js dist/*.css; do
+            file="${asset#dist/}"
             route="$file"
             if [ "$file" = index.html ]; then route=""; fi
             if curl --fail --silent --show-error --location --max-time 20 --proto '=https' --proto-redir '=https' "$base/$route" -o "$tmp/$file"; then
@@ -73,7 +74,8 @@ jobs:
           require_policy "^x-permitted-cross-domain-policies:[[:space:]]*none[[:space:]]*$" legacy-cross-domain
           require_policy "^strict-transport-security:[[:space:]]*max-age=63072000[[:space:]]*(;|$)" hsts
           backup=https://briefready-team-lion.fitpeacock64.chatgpt.site
-          for file in index.html app.js review.js drafts.js app.css requirement-state.js BriefReady_Round2.pdf; do
+          for asset in dist/*.html dist/*.js dist/*.css docs/BriefReady_Round2.pdf; do
+            file="${asset##*/}"
             expected="dist/$file"
             if [ "$file" = BriefReady_Round2.pdf ]; then expected="docs/$file"; fi
             if curl --fail --silent --show-error --max-time 15 --proto '=https' "$backup/$file" -o "$tmp/backup-$file" && cmp -s "$expected" "$tmp/backup-$file"; then
