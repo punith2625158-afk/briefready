@@ -428,6 +428,13 @@ with sync_playwright() as w:
   con.close()
  print('PASS: 360px and desktop; empty input, classification, exact quote selection, edited clipboard, reload, storage and no outbound requests.')
 
+ from qa.semantic_workflows import exercise
+ for width in (360,1280):
+  page=b.new_page(viewport={'width':width,'height':800})
+  exercise(page)
+  page.close()
+ print('PASS: role rules, scope simulations, prerequisite decisions, undo and suggested checks.')
+
  # Dedicated mobile contexts: touch, mobile viewport and device user agent.
  for engine,device in [(b,'Pixel 7'),(w.webkit.launch(),'iPhone 13')]:
   con=engine.new_context(**w.devices[device])

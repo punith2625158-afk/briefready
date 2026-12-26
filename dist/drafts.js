@@ -18,7 +18,11 @@ const Drafts = (() => {
   const ofKind=kind=>factsByKind.get(kind)||[]
   const required=ofKind('Required')
   const open=ofKind('Unclear')
-  const scope=r.tasks.flatMap(id=>{
+  const waiting=new Set(r.graph?.waiting||[])
+  const scope=r.tasks.filter(id=>!waiting.has(id)).flatMap(id=>{
+   if(id==='Export'&&required.some(f=>f.id===id&&f.permission))return unique(required.filter(f=>f.id===id).map(f=>'Enforce permission — “'+f.quote+'”'))
+   if(id==='Guest checkout')return 'Support guest checkout'
+   if(id==='Order tracking')return 'Implement order tracking'
    if(id==='User action')return unique(required.filter(f=>f.id===id).map(f=>f.quote))
    const values=unique(required.filter(f=>f.id===id).map(f=>f.decided?f.id.toLowerCase():f.field||f.quote))
    const count=id==='Website'&&ofKind('Constraint').find(f=>f.id==='Pages')
@@ -39,6 +43,7 @@ const Drafts = (() => {
   })
   const exclusions=block('Exclusions',ofKind('Excluded').map(bullet))
   const constraints=block('Constraints and decisions',ofKind('Constraint').map(bullet))
+  const superseded=block('Superseded by client decision',ofKind('Superseded').map(bullet))
   const owners=block('Responsibilities',ofKind('Owner').map(bullet))
   const unclear=block('Unclear · To be confirmed',open.map(f=>'- '+label(f)+(f.held?' (held for review)':f.conflict?' (conflicting)':'')+' — “'+f.quote+'”'))
   const missing=block('Missing decisions',r.gaps.map(g=>'- '+g+' — To be confirmed'))
@@ -58,14 +63,19 @@ const Drafts = (() => {
    ...ofKind('Constraint').filter(f=>f.id==='Approval dependency').map(f=>'- Approval prerequisite — “'+f.quote+'” (source character '+(f.at+1)+'); resolve approval authority before the conditional action.'),
    ...(r.dependencies||[]).map(d=>'- Blocked task: '+d.task+' — depends on “'+d.prerequisite+'” (source character '+(d.at+1)+').')
   ])
+  const plan=block('Delivery sequence',(r.delivery?.stages.length>1?r.delivery.stages:[]).map((group,i)=>
+   (i+1)+'. '+group.join(' · ')))
+  const needs=block('Waiting for prerequisite confirmation',[...waiting].map(id=>'- '+id))
+  const checks=block('Suggested acceptance checks · Client review required',(r.delivery?.tests||[]).map(t=>
+   '- '+t.id+' · '+t.text+' (source character '+(t.at+1)+(t.decided?', recorded decision':'')+')'))
   const brief=combine([
    block('Confirmed requirements',scope.length?scope.map(s=>'- '+s):['No agreed builder tasks identified.']),
-   readiness,history,dependencies,constraints,owners,exclusions,unclear,missing
+   readiness,history,superseded,dependencies,needs,plan,constraints,owners,exclusions,unclear,missing,checks
   ])
-  const pending=open.filter(f=>!['Timing','Quality','Review wording','Check input'].includes(f.id))
+  const pending=open.filter(f=>!waiting.has(f.id)&&!['Timing','Quality','Review wording','Check input'].includes(f.id))
   const checklist=combine([
    scope.length?scope.map(s=>'[ ] '+s).join('\n'):'No clear builder tasks yet.',
-   exclusions,block('On hold · To be confirmed',pending.map(bullet)),owners,constraints,history
+   needs,plan,exclusions,block('On hold · To be confirmed',pending.map(bullet)),owners,constraints,history,superseded,checks
   ])
   const questions=r.questions.map((item,i)=>(i+1)+'. '+item.q).join('\n')||'No outstanding questions detected.'
   return ['',brief,checklist,questions]

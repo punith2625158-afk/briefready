@@ -23,6 +23,30 @@ Production was verified against source commit [`4454b3c`](https://github.com/pun
 
 These results apply to the pinned snapshot, not automatically to subsequent commits. Independent usability, accessibility and penetration testing remain unverified.
 
+## Round 3 engineering branch
+
+The production links above describe the earlier release. To try this branch locally, serve the entire `dist` directory and follow these examples in the request picker. Use **Review request** after selecting an example.
+
+| Example | Try this | Expected result |
+|---|---|---|
+| Role permissions | Expand **Permissions by role** and **Delivery order and acceptance checks**. Select a quote. | Managers may export CSV files. Interns may not. The source selection matches the rule. |
+| Optional prerequisite | Open **Review client decisions**. Give a reason and include Login. Undo and defer it. | Export follows Login in the delivery order. Deferral leaves both off the checklist. |
+| Store and guest checkout | Open **Simulate a scope change**. Choose **Add or remove features**. Enter “Remove login and allow guest checkout.” | Other work remains in scope. The preview asks how guests verify order ownership and receive receipts. The source and drafts stay unchanged. |
+
+### What the review can decide
+
+- Complete English statements about supported roles, actions, objects and formats become permission rules. An exclusive grant that overlaps another role needs a membership decision. Excel and XLSX share a format. A short reference such as “Interns can view reports but cannot export them” uses the preceding clause as evidence.
+- When two rules for the same role, action, resource and format directly oppose each other, the reviewer can record an authorized choice with a reason. The other quote moves to **Superseded**. The choice records the reviewer's statement. BriefReady cannot verify the client's identity or grant real access.
+- For an unnamed implementation responsibility in “Export depends on login”, choose **Available** if login exists, **Include** to add it to the work, or **Defer** to block export. An explicit optional feature remains undecided until confirmed. The checklist excludes work waiting on prerequisites. Independent tasks can share a stage.
+- Scope edits reopen acceptance and other answers whose supporting facts changed. Earlier answers remain in the history, marked inactive when they no longer apply. A client must confirm the actual acceptance criteria. Suggested checks are examples for human review. They do not execute tests on the client's product.
+- The preview compares a full replacement or up to 60 simple add/remove instructions. Full replacement highlights revised wording even when the requirement status stays the same. Incremental previews retain omitted features and separate explicit dependency paths from possible consequences. The latter currently cover guest checkout, tracking and receipts. Use full replacement for detailed policy rewrites.
+
+### Boundaries and verification
+
+The parser uses a bounded English vocabulary and explicit clause patterns. It does not model arbitrary role hierarchies or reliably resolve references across sentences. Unrecognized phrasing can still be misclassified. Check each source quote. Complex conflicts, conditional approvals and ambiguous groups need a revised request. Holds are category-level. Export your work before replacing the request.
+
+`node --test easa-semantics-regressions.cjs` checks role distinctions, negative wording, permission decisions, sequencing, revalidation and previews. Its 384 generated role cases vary two roles, a format, a negative phrase and clause order. They measure these patterns only. Run `python qa/semantic_workflows.py` for the standalone Chromium journeys. The main browser audit also runs them at 360 and 1280 pixels.
+
 ## BriefReady at a glance
 
 | Question | Answer |
@@ -52,7 +76,7 @@ Select **Try a 30-second example** or paste the text and press **Review request*
 
 Try “Build a dashboard. Export depends on login. Maybe add login.” Open **Review client decisions** and choose **Login**. Enter the client's reason and choose **Include**. Check that Export appears on the checklist. Undo the entry and choose **Defer** to keep both tasks off the checklist. Confirm **Acceptance** with a measurable criterion to remove that gap. The brief and checklist include the decision record. Export before leaving or editing the original request. Entries only live in the current review.
 
-[Clarifications](dist/clarifications.js) ranks questions using the review engine's severity and downstream impact. Explicit choices on supported optional features become source-linked assertions replayed through [EasaTwin](dist/easa-twin.js). The review engine applies them before recomputing holds, prerequisites and open questions. Confirmed details close matching questions only while applicable. A client answer is self-reported and its factual accuracy is unverified. Conflicts, conditional approvals and unsupported wording accept notes only. A note never releases a blocked task. Correct the source and review again to change those conditions.
+[Clarifications](dist/clarifications.js) ranks questions using the review engine's severity and downstream impact. Explicit choices on supported optional features become source-linked assertions replayed through [EasaTwin](dist/easa-twin.js). The review engine applies them before recomputing holds, prerequisites and open questions. Confirmed details close matching questions only while applicable. A client answer is self-reported and its factual accuracy is unverified. Conflicts beyond exact opposing permission pairs, conditional approvals and unsupported wording accept notes only. A note never releases a blocked task. Correct the source and review again to change those conditions.
 
 Run `node --test easa-*-regressions.cjs` to check decisions, replay and impact. For a browser check install Python Playwright and Chromium, then run `python qa/clarifications.py`. Set CHROMIUM_PATH to use an existing browser.
 
@@ -74,6 +98,8 @@ Visit [localhost:8080](http://localhost:8080). No account, runtime packages, bac
 |---|---|
 | [review.js](dist/review.js) | Separate clauses, mask URLs and email addresses during matching, verify quotes against UTF-16 offsets, check polarity and uncertainty, and rank open decisions. |
 | [requirement-state.js](dist/requirement-state.js) | Project source-linked requirement states, preserve blockers and prevent unsupported readiness transitions. Browser projection is read-only. |
+| [clarifications.js](dist/clarifications.js) | Replay human decisions, prioritize prerequisite questions and check whether earlier answers still apply. |
+| [delivery.js](dist/delivery.js) | Derive suggested checks, affected decisions and risk questions from scope and dependency paths. |
 | [drafts.js](dist/drafts.js) | Build a brief, task list, questions and export text from the same records. Mark manual edits separately. |
 | [app.js](dist/app.js) | Coordinate evidence selection, holds, draft state, clipboard fallback, text download and print. |
 | [index.html](dist/index.html) and [app.css](dist/app.css) | Provide labeled controls, keyboard navigation, mobile layout and print styling. |

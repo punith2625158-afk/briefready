@@ -706,3 +706,10 @@ footer{color:#737b8e}
 #answers button{margin:4px 8px 4px 0}
 #answers [role=alert]{color:#9c2525}
 @media print{#answers{display:none}}
+
+.review-item{padding:12px 0;border-top:1px solid #daddea;overflow-wrap:anywhere}
+.review-item p{margin:4px 0;line-height:1.55}
+.review-item button{white-space:normal;text-align:left;overflow-wrap:anywhere;max-width:100%}
+.simulation-mode{margin:8px 0;max-width:100%;width:100%;font-size:1rem}
+.dependency-graph [role=status] ul{margin:6px 0 14px;padding-inline-start:22px}
+.dependency-graph [role=status]{overflow-wrap:anywhere}

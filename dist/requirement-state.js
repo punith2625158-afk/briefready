@@ -38,9 +38,10 @@ function project(review,source){
   const contradiction=facts.some(f=>f.kind==='Required')&&facts.some(f=>f.kind==='Excluded')
   const approval=(review.questions||[]).some(q=>(q.id===label||q.id===facts[0].id)&&q.reason?.startsWith('This feature cannot be committed'))
   const confirmed=facts.some(f=>f.kind==='Required')
-  const blocked=approval||contradiction||facts.some(f=>f.kind==='Unclear'&&(f.dependency||f.conflict||f.held||confirmed))||deps.has(facts[0].id)
+  const blocked=!!review.graph?.waiting?.includes(facts[0].id)||approval||contradiction||facts.some(f=>f.kind==='Unclear'&&(f.dependency||f.conflict||f.held||confirmed))||deps.has(facts[0].id)
   const state=excluded?STATES.EXCLUDED:blocked?STATES.BLOCKED:confirmed?STATES.CONFIRMED:STATES.PROPOSED
   const blockers=(deps.get(facts[0].id)||[]).map(dep=>Object.freeze({type:'DEPENDENCY',evidence:evidenceFromFact({at:dep.at,quote:dep.prerequisite},source)}))
+  if(review.graph?.waiting?.includes(facts[0].id))blockers.push(Object.freeze({type:'DEPENDENCY',evidence:Object.freeze(evidence.slice())}))
   for(const f of facts.filter(f=>f.kind==='Unclear'&&(f.dependency||f.conflict||f.held||confirmed||approval)))blockers.push(Object.freeze({type:f.held?'HOLD':f.conflict?'CONTRADICTION':approval?'APPROVAL':'CLARIFICATION',evidence:evidenceFromFact(f,source)}))
   if(contradiction)blockers.push(Object.freeze({type:'CONTRADICTION',evidence:Object.freeze(evidence.slice())}))
   return Object.freeze({id:requirementId(label,evidence),label,state,evidence:Object.freeze(evidence),blockers:Object.freeze(blockers),history:Object.freeze([])})
@@ -62,10 +63,15 @@ function transition(req,to,{evidence,reason,confirmedByHuman=false,resolvedBlock
 // Pure comparison of two projected requirement snapshots and explicit graphs.
 function compareSnapshots(before,after,oldReport,newReport){
  const a=new Map(before.map(r=>[r.label,r.state])),b=new Map(after.map(r=>[r.label,r.state]))
- const changes=[],affected=new Map()
+ const changes=[],affected=new Map(),revised=[]
+ const evidenceOf=row=>JSON.stringify(row.evidence.map(e=>e.quote.toLowerCase().replace(/\s+/g,' ')).sort())
+ const oldEvidence=new Map(before.map(r=>[r.label,evidenceOf(r)]))
+ const newEvidence=new Map(after.map(r=>[r.label,evidenceOf(r)]))
  for(const label of new Set([...a.keys(),...b.keys()])){
-  if(a.get(label)===b.get(label))continue
-  changes.push({label,before:a.get(label)||'NOT DETECTED',after:b.get(label)||'NOT DETECTED'})
+  if(a.get(label)===b.get(label)){
+   if(oldEvidence.get(label)===newEvidence.get(label))continue
+   revised.push({label,before:before.find(r=>r.label===label).evidence.map(e=>e.quote),after:after.find(r=>r.label===label).evidence.map(e=>e.quote)})
+  }else changes.push({label,before:a.get(label)||'NOT DETECTED',after:b.get(label)||'NOT DETECTED'})
   for(const graph of [oldReport.graph,newReport.graph]){
    for(const entry of graph?.impact||[]){
     if(entry.prerequisite!==label)continue
@@ -76,7 +82,7 @@ function compareSnapshots(before,after,oldReport,newReport){
  const key=e=>e.task+' requires '+e.requires
  const oldEdges=new Set((oldReport.graph?.edges||[]).map(key)),newEdges=new Set((newReport.graph?.edges||[]).map(key))
  const oldQuestions=new Set(oldReport.questions.map(q=>q.q))
- return {changes,affected:[...affected.values()],added:[...newEdges].filter(e=>!oldEdges.has(e)),removed:[...oldEdges].filter(e=>!newEdges.has(e)),newQuestions:newReport.questions.filter(q=>!oldQuestions.has(q.q)).map(q=>q.q)}
+ return {changes,revised,affected:[...affected.values()],added:[...newEdges].filter(e=>!oldEdges.has(e)),removed:[...oldEdges].filter(e=>!newEdges.has(e)),newQuestions:newReport.questions.filter(q=>!oldQuestions.has(q.q)).map(q=>q.q)}
 }
 const api=Object.freeze({STATES,project,transition,requirementId,compareSnapshots})
 if(typeof module!=='undefined'&&module.exports)module.exports=api

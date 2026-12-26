@@ -45,6 +45,8 @@ const numericDate = /\b(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[/.–-]\d{1,2}[/.�
 const duration = /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|a|an|\d+)[ -](?:(?:business|working|calendar) )?(?:days?|weeks?|months?|hours?)\b/i
 const pageCount = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|zero|single)[ -]pages?\b/i
 const terms = [
+ ['Order tracking',/\b(?:order tracking|track (?:their |my |an? )?orders?)\b/i],
+ ['Guest checkout',/\bguest check[ -]?out\b/i],
  ['Website',/\b(?:web\s?site|site|landing page|home ?page|web portal|webpage|web shop|portfolio site)s?\b/i],
  ['App',/\b(?:mobile app|web app|app|application|platform|software|portal|tool|system|bot|chatbot|(?:REST )?API|plugin)s?\b/i],
  ['Audit log',/\b(?:audit logs?|audit trails?|activity logs?)\b/i],
@@ -141,7 +143,12 @@ function *clauses(source) {
    const quote=part[0].replace(/^\s*(?:(?:but|however)\s+|[-•*]\s+)/i,'').trim()
      .replace(/(?:\s+(but|however|and)|[.,])$/i,'').trim()
    if(!quote)continue
-   yield {quote,at:line.index+part.index+part[0].indexOf(quote)}
+   const at=line.index+part.index+part[0].indexOf(quote)
+   const pair=/^((?:remove|drop|exclude|disable|add|allow|include|enable) [a-z -]+?) and ((?:add|allow|include|enable|remove|drop|exclude|disable) [a-z -]+)$/i.exec(quote)
+   if(pair&&!uncertainWords.test(quote)&&!restricted.test(quote)){
+    yield {quote:pair[1],at}
+    yield {quote:pair[2],at:at+pair[1].length+5}
+   }else yield {quote,at}
   }
  }
 }
@@ -150,10 +157,10 @@ function *clauses(source) {
 // deliverable just because a child feature is optional.
 function kindFor(id,hit,words,owner){
  const before=words.slice(0,hit.index),after=words.slice(hit.index+hit[0].length)
- const left=before.split(/\b(?:then|also|plus|and (?:add|build|include|create|enable))\b/i).pop()
+ const left=before.split(/\b(?:then|also|plus|and (?:add|build|include|create|enable|allow))\b/i).pop()
  // Prohibiting removal preserves a feature; it does not request its exclusion.
  const preserve=/\b(?:do not|don't|don’t|never|must not)\s+(?:disable|remove|delete|turn off|deactivate|drop)\s+(?:(?:the|a|an|existing)\s+)*$/i.test(left)
- const neg=(!preserve&&negative.test(left))||postNegative.test(after)
+ const neg=(!preserve&&(negative.test(left)||/^(?:drop|disable)\b/i.test(left)))||postNegative.test(after)
  if(restricted.test(after)&&(!/^(?:\s+with|\s+and|\s*,)/i.test(after)||negative.test(left)))return 'Unclear'
  const possibly=uncertainWords.test(left)||/\b(?:pending|subject to|awaiting)\s+(?:(?:client|budget|management|legal|security|stakeholder|final|written)\s+){0,3}(?:approval|sign[ -]?off|confirmation)\b/i.test(words)||/^\s*(?:(?:are|is|will be)\s+)?(?:if|unless|optional|later|depending|would be nice|might|may|nice to have|only if|in phase (?:2|two))\b/i.test(after)
  const removal=/\b(?:should|must|will|needs? to)\s+be\s+(?:removed|retired|decommissioned)\b/i.exec(words)
@@ -230,11 +237,11 @@ function semanticGraph(facts){
   const evidence=node('evidence',String(i))
   const category=node('category',f.id)
   edges.push({from:evidence,to:category,relation:'classifies',status:f.kind,at:f.at,quote:f.quote})
-  const scope=explicitScope(f.id,f.quote)|| (f.id==='Export'?scopedExportRole(f.quote,f.kind):'')
+  const scope=f.permission?.actor||explicitScope(f.id,f.quote)|| (f.id==='Export'?scopedExportRole(f.quote,f.kind):'')
   if(scope)edges.push({from:evidence,to:node('scope',scope),relation:'applies to',status:f.kind,at:f.at,quote:f.quote})
   if(f.permission){
    const p=f.permission
-   edges.push({from:node('actor',p.actor),to:node('resource',p.object),relation:p.mode+' '+p.action,status:f.kind,at:f.at,quote:f.quote})
+   edges.push({from:node('actor',p.actor),to:node('resource',[p.format,p.object].filter(Boolean).join(' ')||'unspecified'),relation:p.mode+' '+p.action,status:f.kind,at:f.at,quote:f.quote})
   }
   if(f.condition){
    const trigger=node('trigger',f.condition.trigger)
@@ -244,8 +251,73 @@ function semanticGraph(facts){
  }
  return {nodes,edges}
 }
+// Only complete permission clauses are eligible for automatic reconciliation.
+// "Only managers" limits actors. "Managers can only" limits actions and needs review.
+const roleName='(?:administrators?|admins?|managers?|interns?|supervisors?|viewers?|analysts?|auditors?|editors?|guests?|customers?|students?|teachers?|members?|employees?|staff|users?)'
+const policySubject=new RegExp('^(only )?('+roleName+') (can not|may not|can|may|must be allowed to|must not be allowed to|must never|never|must not|cannot|can[’\\x27]t) (.+)$','i')
+const policyCommand=new RegExp('^(do not allow|allow|deny|forbid) ('+roleName+') to (.+)$','i')
+const exportFor=new RegExp('^it (?:must|should|can) (export(?: .+)?) for ('+roleName+')$','i')
+const policyObject=/^(export|view|read|download)(?: (?:the )?(csv|pdf|xlsx|excel))?(?: (?:the )?(files?|reports?|invoices?|orders?|records?|documents?|data))?(?: (?:as|in) (csv|pdf|xlsx|excel))?$/i
+function parsePolicy(words){
+ const text=words.trim().replace(/\s+/g,' ').toLowerCase()
+ const subject=policySubject.exec(text),command=policyCommand.exec(text),suffix=exportFor.exec(text)
+ if(!subject&&!command&&!suffix)return
+ const actor=(subject?.[2]||command?.[2]||suffix[2]).replace(/s$/,'').replace(/^administrator$/,'admin')
+ const deny=subject?!['can','may','must be allowed to'].includes(subject[3]):command&&command[1]!=='allow'
+ const rule=policyObject.exec(subject?.[4]||command?.[3]||suffix[1])
+ if(!rule||rule[2]&&rule[4]||subject?.[1]&&deny)return
+ const action=rule[1]==='view'?'read':rule[1]
+ if(action==='read'&&!rule[3])return
+ const format=(rule[2]||rule[4]||'').replace(/^xlsx$/,'excel')
+ const object=(rule[3]||'').replace(/s$/,'')
+ return {actor,action,object,format,mode:deny?'deny':subject?.[1]?'exclusive':'allow'}
+}
+function overlaps(a,b){
+ if(a.action!==b.action||a.format&&b.format&&a.format!==b.format)return false
+ if(a.object&&b.object&&a.object!==b.object&&![a.object,b.object].some(x=>['file','data'].includes(x)))return false
+ return true
+}
+function reconcilePolicies(group,ask){
+ const conflicts=new Set()
+ let exclusiveOverlap=false
+ const grant=f=>f.permission.mode!=='deny'
+ for(let i=0;i<group.length;i++)for(const other of group.slice(i+1)){
+  const f=group[i],a=f.permission,b=other.permission
+  if(!overlaps(a,b))continue
+  const broad=['staff','employee','member','user']
+  const same=a.actor===b.actor||broad.includes(a.actor)||broad.includes(b.actor)
+  const exclusive=a.actor!==b.actor&&grant(f)&&grant(other)&&[a.mode,b.mode].includes('exclusive')
+  if(!exclusive&&!(same&&grant(f)!==grant(other)))continue
+  if(exclusive)exclusiveOverlap=true
+  conflicts.add(f);conflicts.add(other)
+ }
+ if(conflicts.size){
+  const actors=[...new Set([...conflicts].map(f=>f.permission.actor))]
+  const id=group[0].id
+  const label=id==='Export'?'export':'access'
+  const clarify=exclusiveOverlap?'Is the other role included in the restricted role, an exception, or excluded?':
+   'Which '+label+' permissions apply to each role ('+actors.join(', ')+')?'
+  ask(id,'The request conflicts on '+label+'. '+clarify,11,'An allow and a restriction may overlap for this resource. Confirm role membership, format and exceptions.')
+  for(const f of conflicts){f.kind='Unclear';f.conflict=true}
+ }
+ // Keep disjoint prohibitions as enforceable constraints on the allowed feature.
+ if(group.some(f=>f.kind==='Required'))for(const f of group)if(f.kind==='Excluded')f.kind='Constraint'
+}
+// Extract plain endpoints before general feature matching. A reference in
+// "export depends on login" must never override an explicit scope decision.
+function simpleEdge(words){
+ const m=/^(?:please )?(?:the )?(.+?) (?:depends? on|requires? completion of|can only start after) (?:an? |the )?(.+)$/i.exec(words)
+ if(!m)return
+ const endpoint=text=>{
+  const matches=terms.filter(([id,re])=>!constraintIds.has(id)&&re.exec(text)?.[0].length===text.length)
+  return matches.length===1?matches[0][0]:null
+ }
+ const task=endpoint(m[1]),requires=endpoint(m[2])
+ if(task&&requires&&task!==requires)return {task,requires,left:m[1],right:m[2]}
+}
 function review(source,held=new Set(),scopeVotes=new Map()) {
  if(typeof source!=='string'||source.length>8000)throw new RangeError('Enter a request of at most 8,000 characters.')
+ const plainEdges=[]
  const facts=[],gaps=[],questions=new Map(),seen=new Set(),decisions=[]
  const ask=(id,q,w=4,reason='')=>questions.set(id,{id,q,w,reason})
  function missing(id,q,w,reason){gaps.push(id);ask(id,q,w,reason)}
@@ -266,6 +338,53 @@ function review(source,held=new Set(),scopeVotes=new Map()) {
   if(/^(?:hello|hi(?: there)?|thank you|thanks|regards|(?:client |project |scope |meeting |review |draft from )?(?:note|notes|intake|brief|request|message|email):)$/i.test(s))continue
   // Blank links with spaces of the same length, including UTF-16 surrogate pairs.
   const words=s.replace(urls,t=>' '.repeat(t.length))
+  const edge=simpleEdge(words)
+  if(edge){
+   plainEdges.push({...edge,s,at})
+   decisions.push({s,words,at,eligible:false,edge})
+   add('Task dependency','Constraint',s,at)
+   continue
+  }
+  // A shared subject and object may cross "but" within one sentence only.
+  // Retain the whole phrase as evidence for the inherited reference.
+  const previous=facts.at(-1)
+  const continuation=/^(cannot|must not|must never|may not|can|may) (export|download) (them|it)$/i.exec(words)
+  if(continuation&&previous?.permission?.action==='read'&&previous.permission.object&&
+     previous.permission.mode==='allow'&&
+     /^\s*,?\s*but\s+$/i.test(source.slice(previous.at+previous.quote.length,at))){
+   const p=previous.permission
+   const mode=/^(can|may)$/i.test(continuation[1])?'allow':'deny'
+   const size=facts.length
+   add('Export',mode==='allow'?'Required':'Excluded',source.slice(previous.at,at+s.length),previous.at)
+   if(facts.length>size)facts[size].permission={...p,action:continuation[2].toLowerCase(),mode}
+   continue
+  }
+  if(continuation){
+   add('Export','Unclear',s,at)
+   ask('Export','Who should be able to export or download which items?',9,'The reference does not identify both the role and the resource.')
+   continue
+  }
+  const policy=parsePolicy(words)
+  if(policy){
+   const id=policy.action==='read'?'Access rules':'Export'
+   const kind=id==='Access rules'?'Constraint':policy.mode==='deny'?'Excluded':'Required'
+   const size=facts.length
+   add(id,kind,s,at)
+   if(facts.length>size)facts[size].permission=policy
+   continue
+  }
+  if(/\b(?:export|download)\b/i.test(words)&&/^(?:only )?[a-z]+ can only /i.test(words)){
+   add('Export','Unclear',s,at)
+   ask('Export','Does “only” limit the action, the resource, or the people who may export?',9,'The scope of the restriction changes what the system permits.')
+   continue
+  }
+  if(/\b(?:export|download)\b/i.test(words)&&(policySubject.test(words)||policyCommand.test(words))&&
+     !/\b(?:approval|approves?|sign[ -]?off|confirmation|consent)\b/i.test(words)&&
+     /\b(?:if|unless|after|until|only when|except|depending on|it|them)\b/i.test(words)){
+   add('Export','Unclear',s,at)
+   ask('Export','Which role, resource and condition should govern this export?',9,'The condition or reference needs an explicit decision.')
+   continue
+  }
   // Bounded explicit storage scopes: a verb about personal data is not a shop.
   const scopedNameStorage=/^(?:please\s+)?(?:(do not|don't|don’t|never|must not)\s+)?store\s+(?:the\s+)?(student|teacher)\s+names$/i.exec(words)
   if(scopedNameStorage){
@@ -548,6 +667,7 @@ function review(source,held=new Set(),scopeVotes=new Map()) {
     if(id==='App'&&/^(?:portal|app|platform|system)$/i.test(hit[0])&&
       /\b(?:on|in|through|via)\s+(?:the|this|our|your)\s*$/i.test(words.slice(0,hit.index))&&
       /^(?:please\s+)?(?:do not|don't|don’t|never)\s+(?:take|accept|process|enable|offer|support|allow)\s+[^.;]{0,70}\b(?:payments?|checkout)\b/i.test(words))continue
+    if(id==='Payments'&&/^check[ -]?out$/i.test(hit[0])&&/\bguest $/i.test(words.slice(0,hit.index)))continue
     let kind=kindFor(id,hit,words,owner)
     if(restricted.test(words.slice(hit.index+hit[0].length))&&restricted.test(words.slice(hit.index+hit[0].length).split(/\b(?:and|with|including|without)\b/i)[0]))kind='Unclear'
     if(kind==='Context'){add('Existing work','Constraint',s,at);continue}
@@ -572,6 +692,20 @@ function review(source,held=new Set(),scopeVotes=new Map()) {
  if(limited){
   // A later exclusion may have been lost. Do not issue a partial checklist.
   return {limited:true,facts:[],gaps:['Shorter request'],tasks:[],questions:[],choices:[]}
+ }
+ // Resolve explicit features first regardless of which sentence came first.
+ for(const d of plainEdges){
+  if(!facts.some(f=>f.id===d.task))add(d.task,'Required',d.left,d.at+d.s.indexOf(d.left))
+ }
+ for(const d of plainEdges){
+  if(facts.some(f=>f.id===d.requires))continue
+  add(d.requires,'Constraint',d.right,d.at+d.s.lastIndexOf(d.right))
+  const f=facts.at(-1),vote=scopeVotes.get(d.requires)
+  f.external=true
+  if(vote&&vote.at===f.at&&vote.quote===f.quote){
+   f.decided=true
+   f.kind=vote.action==='Available'?'Constraint':vote.include?'Required':'Excluded'
+  }else missing('Prerequisite · '+d.requires,'Is '+d.requires.toLowerCase()+' already available, or should it be included in this release?',9,'An explicit dependency names a prerequisite without commissioning it.')
  }
  const active=id=>facts.some(f=>f.id===id&&f.kind==='Required')
  const present=(id,kind)=>facts.some(f=>f.id===id&&f.kind===kind)
@@ -648,7 +782,9 @@ function review(source,held=new Set(),scopeVotes=new Map()) {
    ask('Budget','The stated budget amounts differ. Which total budget applies?',10,'The budget constraints have no common feasible amount.')
   }
  }
- const permissions=facts.filter(f=>f.permission)
+ const permissions=facts.filter(f=>f.permission&&f.id==='Access rules'&&f.permission.action==='read'&&f.permission.format===undefined)
+ const reads=facts.filter(f=>f.permission?.action==='read'&&f.permission.format!==undefined)
+ if(reads.length)reconcilePolicies(reads,ask)
  for(const f of permissions)for(const g of permissions){
   const a=f.permission,b=g.permission
   if(a.actor===b.actor&&a.action===b.action&&((a.object===b.object&&(a.mode==='deny')!==(b.mode==='deny'))||(a.object!==b.object&&a.mode==='only'&&b.mode!=='deny'))){
@@ -766,6 +902,29 @@ function review(source,held=new Set(),scopeVotes=new Map()) {
    ask(key,'How many pages are in the first delivery, and which pages are deferred?',10,'The total scope and the initial release may be different.')
    continue
   }
+  if(id==='Export'&&group.every(f=>f.permission)){
+   reconcilePolicies(group,ask)
+   // A decision may select exactly one of two opposite rules with the
+   // same actor, action, object and format. Never guess exceptions.
+   if(group.length===2&&group.every(f=>f.conflict)&&
+     ['actor','action','object','format'].every(k=>group[0].permission[k]===group[1].permission[k])&&
+     group.some(f=>f.permission.mode==='allow')&&group.some(f=>f.permission.mode==='deny')){
+    for(const f of group)f.alternative=true
+    const vote=scopeVotes.get(id)
+    const chosen=group.find(f=>f.at===vote?.at&&f.quote===vote.quote&&
+     (f.permission.mode==='allow'?'Allow':'Deny')===vote.action)
+    if(chosen){
+     const other=group.find(f=>f!==chosen)
+     chosen.kind=vote.action==='Allow'?'Required':'Excluded'
+     chosen.decided=true
+     delete chosen.conflict
+     other.kind='Superseded'
+     delete other.conflict
+     questions.delete(id)
+    }
+   }
+   continue
+  }
   if(id==='Export'){
    const allows=group.filter(f=>f.kind==='Required'), denies=group.filter(f=>f.kind==='Excluded')
    const allowedRoles=allows.map(f=>scopedExportRole(f.quote,f.kind))
@@ -824,12 +983,7 @@ function review(source,held=new Set(),scopeVotes=new Map()) {
  // Apply validated human scope decisions before holds and dependency propagation.
  for(const f of facts){
   const vote=scopeVotes.get(f.id)
-  if(vote&&f.kind==='Required'&&!vote.include){
-   // A deferred optional prerequisite was also named in a dependency clause.
-   f.kind='Constraint'
-   continue
-  }
-  if(!vote||f.kind!=='Unclear'||f.at!==vote.at||f.quote!==vote.quote||f.conflict||f.dependency)continue
+  if(f.external||f.alternative||!vote||f.kind!=='Unclear'||f.at!==vote.at||f.quote!==vote.quote||f.conflict||f.dependency)continue
   f.kind=vote.include?'Required':'Excluded'
   f.decided=true
   questions.delete(f.id)
@@ -848,7 +1002,7 @@ function review(source,held=new Set(),scopeVotes=new Map()) {
  for(const c of decisions){
   const m=/^(?:please\s+)?(?:the\s+)?(.+?)\s+(?:depends? on|requires? completion of|can only start after)\s+(.+)$/i.exec(c.words)
   if(!m||/\b(?:not|never|without|unless|maybe|optional|or)\b/i.test(c.words))continue
-  const left=taskIds(m[1]),right=taskIds(m[2])
+  const left=c.edge?[c.edge.task]:taskIds(m[1]),right=c.edge?[c.edge.requires]:taskIds(m[2])
   if(left.length!==1||right.length!==1||left[0]===right[0])continue
   if(!byTask.has(left[0])||!byTask.has(right[0]))continue
   const edgeKey=left[0]+'\u0000'+right[0]
@@ -885,7 +1039,7 @@ function review(source,held=new Set(),scopeVotes=new Map()) {
   ask(start,'Which prerequisite should be resolved first to break the circular dependency involving '+start.toLowerCase()+'?',10,'Explicit task dependencies form a cycle; execution order needs confirmation.')
  }
  const blocked=new Set(),queue=[],causes=new Map()
- for(const [id,group] of byTask)if(group.some(f=>f.kind==='Unclear'||f.kind==='Excluded')||!group.some(f=>f.kind==='Required')){blocked.add(id);queue.push(id)}
+ for(const [id,group] of byTask)if(group.some(f=>f.kind==='Unclear'||f.kind==='Excluded')||!group.some(f=>f.kind==='Required'||f.external)){blocked.add(id);queue.push(id)}
  for(let cursor=0;cursor<queue.length;cursor++){
   const prerequisite=queue[cursor]
   for(const task of dependents.get(prerequisite)||[]){
@@ -921,6 +1075,19 @@ function review(source,held=new Set(),scopeVotes=new Map()) {
   if(affected.length)impact.push({prerequisite,affected})
  }
  const tasks=[...new Set(facts.filter(f=>f.kind==='Required').map(f=>f.id))]
+ const waiting=new Set()
+ for(const f of facts.filter(f=>f.external&&!f.decided)){
+  const reach=impact.find(x=>x.prerequisite===f.id)
+  for(const item of reach?.affected||[])waiting.add(item.task)
+ }
+ const stages=[],remaining=new Set(tasks)
+ while(remaining.size){
+  const batch=[...remaining].filter(id=>!taskEdges.some(e=>e.task===id&&remaining.has(e.requires)))
+  if(!batch.length)break
+  stages.push(batch)
+  for(const id of batch)remaining.delete(id)
+ }
+ if(stages.length)tasks.splice(0,tasks.length,...stages.flat())
  const seenUnclear=new Set()
  for(const f of facts.filter(f=>f.kind==='Unclear')){
   const key=findingKey(f)
@@ -967,7 +1134,8 @@ function review(source,held=new Set(),scopeVotes=new Map()) {
    else gaps.push('Form fields')
   }
  }
- if(active('Payments')){
+ if(active('Guest checkout')&&active('Order tracking'))missing('Guest verification','How should guests prove ownership before viewing an order?',9,'Guest checkout and tracking need an agreed way to verify order ownership.')
+ if(active('Payments')||active('Guest checkout')){
   const method=/\b(?:Stripe|PayPal|UPI|Razorpay)\b/i.test(scope)
   const confirmation=confirmed(/\b(?:payment|checkout)\s+confirm|confirmation goes|payment receipt/i)
   if(!method||!confirmation)missing('Payment flow',method?'How should payment confirmation be delivered?':confirmation?'Which payment method should customers use?':'How should payments be collected and confirmed?',6,'The provider and confirmation path affect checkout.')
@@ -1008,6 +1176,6 @@ function review(source,held=new Set(),scopeVotes=new Map()) {
   return {limited:true,facts:[],gaps:['Verify source evidence'],tasks:[],questions:[],choices:[]}
  }
  const requestAction=facts.filter(f=>f.id==='Website'&&f.kind==='Required').map(f=>source.slice(Math.max(0,f.at-80),f.at+f.quote.length).split(/[.?!;\n]/).pop()).join('\n').match(/\b(redesign|revamp|rebuild)\s+(?:(?:a|an|the|my|our|existing|current|wordpress)\s+){0,4}(?:website|site)\b/i)?.[1]
- return {facts,gaps,tasks,choices,semanticGraph:semanticGraph(facts),inference,dependencies:dependencyFacts,graph:{edges:taskEdges,impact,cycleNodes:[...cycleNodes].sort(),blockedTasks:[...new Set(taskEdges.map(e=>e.task))].filter(id=>blocked.has(id)).sort()},requestAction:requestAction?requestAction[0].toUpperCase()+requestAction.slice(1).toLowerCase():'',questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].map(q=>({...q,downstreamImpact:impact.find(entry=>entry.prerequisite===q.id)?.affected.length||0})).sort((a,b)=>b.w-a.w||b.downstreamImpact-a.downstreamImpact)}
+ return {facts,gaps,tasks,choices,semanticGraph:semanticGraph(facts),inference,dependencies:dependencyFacts,graph:{edges:taskEdges,impact,stages,waiting:[...waiting],cycleNodes:[...cycleNodes].sort(),blockedTasks:[...new Set(taskEdges.map(e=>e.task))].filter(id=>blocked.has(id)).sort()},requestAction:requestAction?requestAction[0].toUpperCase()+requestAction.slice(1).toLowerCase():'',questions:[...new Map([...questions.values()].map(x=>[x.q,x])).values()].map(q=>({...q,downstreamImpact:impact.find(entry=>entry.prerequisite===q.id.replace(/^Prerequisite · /,''))?.affected.length||0})).sort((a,b)=>b.w-a.w||b.downstreamImpact-a.downstreamImpact)}
 }
 if(typeof module!=='undefined')module.exports=review

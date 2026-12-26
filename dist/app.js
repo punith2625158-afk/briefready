@@ -11,7 +11,10 @@ const examples=[
  'Build a simple appointment page. Collect name and email. Send reminders, but never send email.',
  'Design a brochure and a poster. We will send all copy and images. Keep it minimal. Deliver in ten days.',
  'Build a 3-page website with a contact form. Collect name and email. Never collect email. Make the site 5 pages. No login.',
- 'Build a five-page recruitment site. Launch three first. Applicants must be able to upload resumes. No login except admins. We will provide the copy.'
+ 'Build a five-page recruitment site. Launch three first. Applicants must be able to upload resumes. No login except admins. We will provide the copy.',
+ 'Build a dashboard. Managers can export CSV files. Interns must never export CSV files. Only auditors can export PDF reports.',
+ 'Build an e-commerce website with login, payments and order tracking.',
+ 'Build a dashboard. Export depends on login. Maybe add login.'
 ]
 let answerLog=[]
 let report,source='',originals=[],drafts=[],selected=0,timer,held=new Set(),filter='All'
@@ -98,6 +101,7 @@ function selectFact(f,b){
  raw.setAttribute('aria-describedby',requestDescription+' evidence-label evidence-location evidence-quote evidence evidence-keyboard')
  $('evidence-label').textContent=Drafts.label(f)+' · '+(f.held?'On hold':f.kind)
  const text=f.held?'Held for confirmation. This item is outside the task list.':
+  f.kind==='Superseded'?'A recorded decision supersedes this instruction. It is retained for reference.':
   f.decided?'This classification reflects a recorded client decision. See the brief for the reason.':
   f.conflict?'The wording conflicts. This item needs a client decision.':
   ({Required:'This request appears in the generated checklist.',Excluded:'The client ruled this out. It stays outside the task list.',
@@ -151,7 +155,7 @@ function renderFirstAction(root){
  const approvalFact=approvalQuestion&&facts.find(f=>f.kind==='Unclear'&&Drafts.label(f)===approvalQuestion.id)
  const blocker=followup?'Reminder delivery':limited?Drafts.label(limited):dependency?'Approval dependency':approvalFact?Drafts.label(approvalFact):''
  const ask=followup?channel:blocker?questions.find(q=>q.id===blocker)||questions[0]:questions[0]
- const confirmed=tasks.filter(id=>!followup||id!=='Reminders').map(id=>facts.find(f=>f.id===id&&f.kind==='Required')).filter(Boolean)
+ const confirmed=tasks.filter(id=>!report.graph.waiting.includes(id)&&(!followup||id!=='Reminders')).map(id=>facts.find(f=>f.id===id&&f.kind==='Required')).filter(Boolean)
  const strip=el('section','',root,'first-action')
  strip.setAttribute('aria-labelledby','first-action-title')
  el('h3','Start here',strip).id='first-action-title'
@@ -177,7 +181,9 @@ function renderFirstAction(root){
   const evidence=followup?[...reminder,...facts.filter(f=>f.id==='Outbound email'&&(f.kind==='Excluded'||f.conflict))]:related||[dependency||approvalFact]
   const quotes=[...new Map(evidence.map(f=>[f.at+':'+f.quote,f])).values()]
   for(const f of quotes.slice(0,2))link(f.quote,f,pause)
- }else el('p','No specific blocker detected.',pause)
+ }else if(report.graph.waiting.length)el('p','Check prerequisites for '+report.graph.waiting.join(', ')+'.',pause)
+ else if(report.graph.blockedTasks.length)el('p','Waiting on prerequisites — '+report.graph.blockedTasks.join(', '),pause)
+ else el('p','No specific blocker detected.',pause)
  const next=el('div','',grid)
  el('b','Ask next',next)
  el('p',ask?.q||'No clarification question generated.',next)
@@ -201,6 +207,36 @@ function renderFirstAction(root){
    el('span','→',row,'dependency-arrow')
    el('span',d.prerequisite,row,'dependency-evidence')
   }
+ }
+ const delivery=report.delivery
+ const permissions=facts.filter(f=>f.permission)
+ if(permissions.length){
+  const panel=el('details','',strip,'dependency-graph')
+  el('summary','Permissions by role ('+permissions.length+')',panel)
+  for(const f of permissions){
+   const p=f.permission,row=el('div','',panel,'review-item')
+   const status=f.kind==='Superseded'?'Superseded':f.kind==='Unclear'?'Needs review':({allow:'Allow',deny:'Deny',only:'Resource restriction',exclusive:'Only this role'}[p.mode])
+   el('b',p.actor+' · '+status,row)
+   el('p',[p.action,p.format,p.object].filter(Boolean).join(' '),row)
+   link('“'+f.quote+'”',f,row)
+  }
+ }
+ if(delivery.tests.length||delivery.stages.length){
+  const panel=el('details','',strip,'dependency-graph')
+  el('summary','Delivery order and acceptance checks ('+delivery.tests.length+')',panel)
+  if(delivery.stages.length){
+   el('b','Suggested delivery order',panel)
+   const sequence=el('ol','',panel)
+   for(const stage of delivery.stages)el('li',stage.join(' · '),sequence)
+  }
+  el('p','Review these proposed checks with the client. They do not count as confirmed acceptance criteria.',panel,'tip')
+  for(const t of delivery.tests){
+   const row=el('div','',panel,'review-item')
+   el('b',t.id+(t.decided?' · recorded decision':''),row)
+   el('p',t.text,row)
+   link('“'+t.quote+'”',facts.find(f=>f.at===t.at&&f.id===t.id&&f.quote===t.quote),row)
+  }
+  if(delivery.uncovered.length)el('p','Write custom checks for '+delivery.uncovered.join(', ')+'.',panel,'tip')
  }
  const lifecycle=el('details','',strip,'dependency-graph')
  el('summary','Requirement states',lifecycle)
@@ -270,20 +306,58 @@ function renderFirstAction(root){
  el('p','Detection summary, not client approval or a probability of project success. Hold or resume a finding to recalculate.',readiness,'tip')
  const simulation=el('details','',strip,'dependency-graph')
  el('summary','Simulate a scope change',simulation)
- el('p','Compare a replacement request without applying recorded answers to it. The current review stays unchanged.',simulation,'tip')
+ el('p','Preview changes without modifying your review. Full replacement starts without recorded answers.',simulation,'tip')
+ const simulationMode=el('select','',simulation,'simulation-mode')
+ simulationMode.setAttribute('aria-label','Comparison mode')
+ el('option','Full replacement',simulationMode)
+ el('option','Add or remove features',simulationMode)
+ const modeHint=el('p','',simulation,'tip')
  const candidate=el('textarea','',simulation)
  candidate.value=source;candidate.maxLength=8000;candidate.setAttribute('aria-label','Hypothetical client request')
  const compare=el('button','Compare scope',simulation,'plain')
  const delta=el('div','',simulation);delta.setAttribute('role','status')
+ const examplesByMode=[source,'']
+ let lastMode=0
+ simulationMode.onchange=()=>{
+  examplesByMode[lastMode]=candidate.value
+  lastMode=simulationMode.selectedIndex
+  candidate.value=examplesByMode[lastMode]
+  modeHint.textContent=lastMode?'Keep all other scope. Try “Remove login and allow guest checkout.” Use one action per sentence.':'Replace the entire request for this preview.'
+  delta.replaceChildren()
+ }
+ candidate.oninput=()=>delta.replaceChildren()
  compare.onclick=()=>{
   delta.replaceChildren()
   try{
    const text=candidate.value.trim()
    if(!text||text.length>8000){el('p','Enter a request of 1–8,000 characters.',delta);return}
-   const next=review(text,new Set(held))
+   if(simulationMode.selectedIndex===1){
+    let result
+    try{result=Clarifications.simulate(report,text)}
+    catch(error){el('p',error.message,delta);return}
+    function section(title,items){
+     if(!items.length)return
+     el('b',title,delta)
+     const list=el('ul','',delta)
+     for(const item of items)el('li',item,list)
+    }
+    el('p','Preview only. Your current review is unchanged.',delta,'tip')
+    section('Proposed additions',result.add)
+    section('Proposed removals',result.remove)
+    section('Retained scope',result.retained)
+    section('Explicit dependencies affected',result.affected.map(x=>x.path.join(' → ')))
+    section('Potential risks to review',result.risks)
+    section('Decisions to reconfirm',result.recheck)
+    section('Questions for the client',result.questions)
+    section('Proposed checks',result.checks.map(x=>x.text))
+    return
+   }
+   const next=Clarifications.project(text,new Set(held),[])
    if(next.limited){el('p','Request exceeds analysis limits.',delta);return}
    const comparison=RequirementLifecycle.compareSnapshots(statesForReadiness,RequirementLifecycle.project(next,text),report,next)
    const changes=comparison.changes.length
+   for(const change of comparison.revised)el('p',change.label+' · wording changed — '+change.before.join(', ')+' → '+change.after.join(', '),delta)
+   for(const d of report.answers)if(d.action==='Confirm'&&!d.inactive&&d.basis!==Delivery.basis(next,d.id))el('p','Reconfirm previous answer — '+d.id,delta)
    for(const change of comparison.changes)el('p',change.label+': '+change.before+' → '+change.after,delta)
    if(comparison.affected.length){
     el('b','Downstream review recommended',delta)
@@ -316,7 +390,7 @@ function renderFirstAction(root){
    const newDeps=new Set((next.dependencies||[]).map(d=>d.task+' → '+d.prerequisite))
    for(const d of newDeps)if(!oldDeps.has(d))el('p','New blocked dependency: '+d,delta)
    for(const d of oldDeps)if(!newDeps.has(d))el('p','Previously detected blocker no longer found: '+d,delta)
-   el('p',changes+' detected state changes; '+report.gaps.length+' → '+next.gaps.length+' missing decisions.',delta)
+   el('p',changes+' detected state changes · '+comparison.revised.length+' wording changes · '+report.gaps.length+' → '+next.gaps.length+' missing decisions.',delta)
    el('p','Hypothetical only. Existing hold keys are carried into the comparison where they match; no changes have been applied.',delta,'tip')
   }catch{el('p','Unable to compare this request safely.',delta)}
  }
@@ -363,6 +437,7 @@ function renderFindings(){
   ['Confirmed',confirmed.filter(f=>f.kind==='Required'),'Confirmed','ok'],
   ['Excluded',confirmed.filter(f=>f.kind==='Excluded'),'Confirmed','ok'],
   ['Constraints',confirmed.filter(f=>f.kind==='Constraint'),'Confirmed','ok'],
+  ['Superseded',confirmed.filter(f=>f.kind==='Superseded'),'Confirmed','ok'],
   ['Responsibilities',confirmed.filter(f=>f.kind==='Owner'),'Confirmed','ok'],
   ['Unclear',unclear,'Unclear','help'],['Missing',gaps,'Missing','dots']
  ]
@@ -612,6 +687,8 @@ function renderAnswers(){
   note('Brief, checklist and questions updated.')
  }
  if(answers.length){
+  const stale=answers.filter(d=>d.inactive)
+  if(stale.length)el('p','Earlier answers no longer apply to this scope — '+[...new Set(stale.map(d=>d.id))].join(', ')+'.',root,'tip')
   const history=el('details','',root)
   el('summary','Recorded decisions and notes ('+answers.length+')',history)
   for(const d of answers)el('p',d.id+' · '+d.action+' — '+d.answer+(d.inactive?' (inactive)':''),history)
@@ -626,16 +703,18 @@ function renderAnswers(){
   const q=questions[picker.selectedIndex],kind=Clarifications.mode(report,q)
   prompt.replaceChildren()
   el('b',q.q,prompt).id='decision-question'
-  el('p',kind==='note'?'Notes keep this question open. Resolve conflicting or conditional wording in the source request.':kind==='scope'?'Record the client’s reason, then choose whether to include this feature in this release.':'Enter the client’s confirmed answer. You are responsible for verifying it.',prompt,'tip')
+  if(q.downstreamImpact)el('p','May affect '+q.downstreamImpact+' dependent task'+(q.downstreamImpact===1?'':'s')+'.',prompt,'tip')
+  if(kind==='permission')for(const f of report.facts.filter(f=>f.alternative&&f.conflict))el('p','“'+f.quote+'”',prompt)
+  el('p',kind==='permission'?'Record the client’s reason, then choose the authorized rule. The other instruction stays in the history.':kind==='prerequisite'?'Record the reason. Choose Available for an existing prerequisite, Include to build it, or Defer to keep dependent work blocked.':kind==='note'?'Notes keep this question open. Resolve conflicting or conditional wording in the source request.':kind==='scope'?'Record the client’s reason, then choose whether to include this feature in this release.':'Enter the client’s confirmed answer. You are responsible for verifying it.',prompt,'tip')
   const field=el('input','',prompt)
   field.setAttribute('aria-labelledby','decision-question')
   field.autocomplete='off'
   field.maxLength=300
   const error=el('p','',prompt)
   error.setAttribute('role','alert')
-  const actions=kind==='scope'?['Include','Defer']:kind==='detail'?['Confirm']:['Note']
+  const actions=Clarifications.actions(kind)
   for(const action of actions){
-   const button=el('button',action==='Note'?'Save note':action==='Confirm'?'Confirm answer':action,prompt,action==='Defer'?'':'primary')
+   const button=el('button',action==='Note'?'Save note':action==='Confirm'?'Confirm answer':action,prompt,action==='Defer'||action==='Allow'?'':'primary')
    button.onclick=()=>{
     if(answerLog.length>=100){error.textContent='Review limit reached. Export your work before starting another review.';return}
     let entry
