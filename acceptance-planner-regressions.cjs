@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {plan,evaluate,boundaryCases}=require('./dist/acceptance-planner.js');
+const {plan,evaluate,boundaryCases,restoreRecords}=require('./dist/acceptance-planner.js');
 const q='Dashboard acceptance: display at least 20 rows';
 const source='Dashboard acceptance: display at least 20 users';
 const item={id:'Dashboard',checks:[],criteria:[{at:0,quote:source,state:'specified',testable:true}]};
@@ -20,3 +20,17 @@ for(const quote of ['Dashboard acceptance: display at least 20 users and at most
  assert.deepEqual(boundaryCases(check),[]);
 }
 console.log('Acceptance planner focused assertions passed');
+
+// Import must enforce the same invariants as recording an observation.
+const assessment={items:[item]};
+const key=JSON.stringify([source,t.id,t.status,t.bound,t.missing]);
+const valid={key,actual:'20',evidence:'Observed in test'};
+assert.deepEqual(restoreRecords(source,assessment,[valid]),[valid]);
+for(const records of [
+ [{...valid,actual:'not a number'}],
+ [{...valid,actual:'20.1'}],
+ [{...valid,actual:' '}],
+ [{...valid,evidence:' '}],
+ [valid,{...valid,actual:'19'}]
+])assert.throws(()=>restoreRecords(source,assessment,records),/Invalid acceptance observations/);
+assert.deepEqual(restoreRecords(source,assessment,[{...valid,key:'old-criterion'}]),[]);

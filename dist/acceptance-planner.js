@@ -33,6 +33,22 @@
    return {deliverable:item.id,checks,coverage:checks.length?'criteria-present':'no-mapped-criteria'};
   });
  }
- const api=Object.freeze({plan,evaluate,boundaryCases});
+ // Revalidate imported observations before replacing a user's workspace.
+ function restoreRecords(source,assessment,records){
+  const fail=()=>{throw new Error('Invalid acceptance observations. The current workspace was not replaced.');};
+  if(!Array.isArray(records)||records.length>100)fail();
+  const active=new Map(plan(source,assessment).flatMap(p=>p.checks.map(t=>[JSON.stringify([source,t.id,t.status,t.bound,t.missing]),t])));
+  const seen=new Set(),restored=[];
+  for(const r of records){
+   if(!r||typeof r.key!=='string'||r.key.length>20000||seen.has(r.key)||typeof r.actual!=='string'||r.actual.length>120||!r.actual.trim()||typeof r.evidence!=='string'||r.evidence.length>1000||!r.evidence.trim())fail();
+   seen.add(r.key);
+   const check=active.get(r.key);
+   if(!check)continue; // Criteria may have changed since an older review was saved.
+   if(check.status==='clarify'||(check.bound&&evaluate(check,r.actual)===null))fail();
+   restored.push({key:r.key,actual:r.actual.trim(),evidence:r.evidence.trim()});
+  }
+  return restored;
+ }
+ const api=Object.freeze({plan,evaluate,boundaryCases,restoreRecords});
  if(typeof module==='object'&&module.exports)module.exports=api;else root.AcceptanceTestPlanner=api;
 })(globalThis);
