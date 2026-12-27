@@ -161,14 +161,18 @@
     const workGates=[],approvalEvents=[];
     const approver='((?:[a-z][a-z-]{0,24}\\s+){0,3}(?:client|customer|lead|owner|manager|director|coordinator|supervisor|reviewer|approver|committee|team|administrator|admin|board|principal|editor))';
     const workGate=new RegExp('^(?:(?:the|our|your)\\s+)?'+approver+'\\s+(?:must|shall|needs? to|is required to)\\s+approve\\s+(.+?)\\s+before\\s+(?:work|implementation|development)\\s+(?:begins|starts|can begin|can start)$','i');
+    const passiveWorkGate=new RegExp('^(.+?)\\s+(?:must|shall|needs? to|is required to)\\s+be approved by\\s+(?:(?:the|our|your)\\s+)?'+approver+'\\s+before\\s+(?:work|implementation|development)\\s+(?:begins|starts|can begin|can start)$','i');
     const approvalEvent=new RegExp('^(?:(?:the|our|your)\\s+)?'+approver+'\\s+(has already approved|has approved|already approved|has not approved|has not yet approved|has revoked approval of)\\s+(.+)$','i');
     const validActor=s=>!/\b(?:maybe|possibly|someone|anyone|not|never|no|if|unless|or|either|and|any|some|other)\b/i.test(s);
     for(const e of values){
       if(/^[ \t]*\?/.test(source.slice(e.at+e.quote.length)))continue;
-      const m=workGate.exec(e.quote),a=approvalEvent.exec(e.quote);
+      const m=workGate.exec(e.quote),p=passiveWorkGate.exec(e.quote),a=approvalEvent.exec(e.quote);
       if(m&&validActor(m[1])){
         const task=taskId(m[2]);
         if(task)workGates.push({task,actor:clean(m[1]),e});
+      }else if(p&&validActor(p[2])){
+        const task=taskId(p[1]);
+        if(task)workGates.push({task,actor:clean(p[2]),e});
       }else if(a&&validActor(a[1])){
         const task=taskId(a[3]);
         if(task)approvalEvents.push({task,actor:clean(a[1]),positive:!/\b(?:not|revoked)\b/i.test(a[2]),e});
@@ -288,9 +292,13 @@
         const deictic=/\breplace\s+that\b/i.test(s)
         if(value>0&&(!deictic||initialPages.length===1&&values[values.indexOf(e)-1]===initialPages[0].e))revisedPages.push({e,value})
       }
-      if((m=/^(?:the\s+)?(.+?)\s+(?:requires?|depends on|needs)\s+(?:the\s+)?(.+)$/i.exec(s))){
+      if(!question&&(m=/^(?:the\s+)?(.+?)\s+(?:requires?|depends? on|needs?)\s+(?:the\s+)?(.+)$/i.exec(s))){
         const task=taskId(m[1]),requires=taskId(m[2])
-        if(task&&requires&&known.has(task)&&known.has(requires)&&!(base.graph?.edges||[]).some(g=>g.task===task&&g.requires===requires))edge(task,requires,[e])
+        // Keep the legacy graph's specialized questions for incidental/excluded scope;
+        // retain explicit edges here when both deliverables are independently requested.
+        const independentlyScoped=[task,requires].every(id=>facts.some(f=>f.id===id&&f.kind==='Required'&&!(f.at>=e.at&&f.at+f.quote.length<=e.at+e.quote.length)))
+        const legacyEdge=(base.graph?.edges||[]).some(g=>g.task===task&&g.requires===requires)
+        if(task&&requires&&known.has(task)&&known.has(requires)&&(!legacyEdge||independentlyScoped))edge(task,requires,[e])
       }
       if((m=/^(?:please\s+)?(?:add|build|enable|implement|create)\s+(?:an?\s+|the\s+)?(.+?)\s+(?:(?:only\s+)?after|not\s+until|pending|subject\s+to|conditional\s+on)\s+([a-z][a-z -]{0,50}\s+approval)(?:\s+is\s+granted)?$/i.exec(s))){
         const task=taskId(m[1])
