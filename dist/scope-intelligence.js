@@ -66,7 +66,7 @@
   }
   const assetWords='((?:(?:website|site|page|product|brand|marketing|catalogue?)\\s+)?(?:copy|content|text|photos?|photographs?|images?|graphics?|illustrations?|logos?|assets?|documents?|videos?|designs?|mockups?))'
   const ownerWords="([A-Za-z][A-Za-z.'’-]*(?:\\s+[A-Za-z][A-Za-z.'’-]*){0,3}?)"
-  const roleWords='((?:(?:[A-Za-z][A-Za-z-]{0,24})\\s+){0,3}(?:supervisors?|contractors?|auditors?|managers?|admins?|administrators?|users?|customers?|members?|staff(?: members?)?|agents?|operators?|owners?|editors?|coordinators?|vendors?|viewers?|guests?|physicians?|doctors?|nurses?|clinicians?|receptionists?|clerks?|processors?|practitioners?))'
+  const roleWords='((?:(?:[A-Za-z][A-Za-z-]{0,24})\\s+){0,3}(?:supervisors?|contractors?|auditors?|analysts?|managers?|admins?|administrators?|users?|customers?|members?|staff(?: members?)?|agents?|operators?|owners?|editors?|coordinators?|vendors?|viewers?|guests?|physicians?|doctors?|nurses?|clinicians?|receptionists?|clerks?|processors?|practitioners?))'
   const modalWords='(may|can|must be allowed to|must not|cannot|can not|may not)'
   function assetName(a){
     return clean(a).replace(/^(?:website|site|page) (?=copy$|content$|text$)/,'').replace(/\b(?:photos?|photographs?)$/,'photographs').replace(/\b(image|graphic|illustration|logo|asset|document|video|design|mockup)s?$/,'$1s')
@@ -75,7 +75,7 @@
   function scopeRole(actor){
     const role=clean(actor).replace(/^the /,'')
     if(/\b(?:maybe|if|unless|not|no|only|possibly|all|some|other|additional|any|either|or)\b/i.test(role))return null
-    return role.replace(/staff members?$/,'staff').replace(/\b(supervisors|contractors|auditors|administrators|admins|managers|users|customers|members|agents|owners|operators|editors|coordinators|vendors|viewers|guests|physicians|doctors|nurses|clinicians|receptionists|clerks|processors|practitioners)$/g,v=>v.slice(0,-1)).replace(/^administrator$/,'admin')
+    return role.replace(/staff members?$/,'staff').replace(/\b(supervisors|contractors|auditors|analysts|administrators|admins|managers|users|customers|members|agents|owners|operators|editors|coordinators|vendors|viewers|guests|physicians|doctors|nurses|clinicians|receptionists|clerks|processors|practitioners)$/g,v=>v.slice(0,-1)).replace(/^administrator$/,'admin')
   }
   function taskId(label){return taskAliases.get(clean(label).replace(/^(?:the |an? )/,''))}
   function storageObject(label){
@@ -92,7 +92,7 @@
     return a===b||a==='personal data'&&b==='personal account data'||b==='personal data'&&a==='personal account data'
   }
   function budgetBound(text){
-    const m=/^(?:the\s+)?(?:(overall|total|project|maximum|minimum)\s+)?budget\s+(?:(?:is|must be|shall be)\s+)?(?:(exactly|at least|at most|must not exceed|shall not exceed|maximum|minimum)\s+)?(?:(₹|\$|£|€|INR|USD|GBP|EUR|Rs)\s*)?(\d+(?:,\d+)*(?:\.\d{1,2})?)(k)?(?:\s+(INR|USD|GBP|EUR))?$/i.exec(text)
+    const m=/^(?:the\s+)?(?:(overall|total|project|maximum|minimum)\s+)?budget\s+(?:(?:is|must be|shall be)\s+)?(?:(exactly|at least|at most|must not exceed|shall not exceed|cannot exceed|can not exceed|may not exceed|maximum|minimum)\s+)?(?:(₹|\$|£|€|INR|USD|GBP|EUR|Rs)\s*)?(\d+(?:,\d+)*(?:\.\d{1,2})?)(k)?(?:\s+(INR|USD|GBP|EUR))?$/i.exec(text)
     if(!m||!m[3]&&!m[6]||m[3]&&m[6])return null
     const token=m[4]
     if(!/^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d{1,2})?$/.test(token))return null
@@ -100,7 +100,7 @@
     const amount=Math.round(Number(token.replace(/,/g,''))*(m[5]?1000:1)*100)
     if(!Number.isSafeInteger(amount)||amount<0)return null
     const op=clean(m[2]||m[1]||'exactly')
-    return {amount,currency,mode:/^(at most|must not exceed|shall not exceed|maximum)$/.test(op)?'maximum':/^(at least|minimum)$/.test(op)?'minimum':'exactly'}
+    return {amount,currency,mode:/^(at most|must not exceed|shall not exceed|cannot exceed|can not exceed|may not exceed|maximum)$/.test(op)?'maximum':/^(at least|minimum)$/.test(op)?'minimum':'exactly'}
   }
   function analyze(source,base={}){
     const {values,limited}=clauses(source)
@@ -145,6 +145,19 @@
       let m
       const budget=budgetBound(s)
       if(budget)budgetRules.push({type:'budget',...budget,evidence:e,extended:!facts.some(f=>f.id==='Budget'&&f.at===e.at&&f.quote===e.quote&&(f.kind==='Constraint'||f.conflict))})
+      // A release prohibition until approval is not a prohibition on building.
+      if((m=/^(?:please\s+)?(?:do not|don't|never)\s+launch\s+(?:the\s+)?(website|site|app|mobile app)\s+until\s+(?:(?:the|required)\s+)?((?:(?:page|website|site|app)\s+)?(?:copy|content|text|images?|photos?|designs?))\s+(?:is|are|has been|have been)\s+approved$/i.exec(s))){
+        const target=/app/i.test(m[1])?'App':'Website'
+        if(known.has(target)){
+          const asset=assetName(m[2]),input='Approved '+asset
+          edge('Launch',input,[e],'approval','pending')
+          issue('approval-pending',['Launch',target],target+' launch requires approved '+asset,
+            'The stated approval gate prevents the '+target.toLowerCase()+' launch, not unrelated development. Approval has not been established.',
+            [e],'Who confirms approved '+asset+' before the '+target.toLowerCase()+' launches?','blocker',['Launch'],target+asset)
+          refinements.push({type:'scoped-launch-gate',target,evidence:e})
+        }
+      }
+
       if((m=/^(?:(?:the\s+)?(?:launch(?:\s+date)?|go[ -]live(?:\s+date)?)\s+(?:on|by|is(?:\s+set\s+for)?|will be|must be|shall be)|(?:move|reschedule|change)\s+(?:the\s+)?launch(?:\s+date)?\s+to)\s+(.+)$/i.exec(s)))
         launchDates.push({e,date:completeDate(m[1])})
       if((m=new RegExp('^(?:the\\\s+)?(?:launch|go[ -]live)\\\s+(?:requires?|depends on|can only proceed after|only after|cannot proceed until)\\\s+(?:the\\\s+)?approved\\\s+'+assetWords+'(?:\\\s+from\\\s+'+ownerWords+')?$','i').exec(s)))
@@ -165,6 +178,12 @@
         const deny=/^(?:must not|cannot|can not|may not)$/i.test(m[3]),actor=scopeRole(m[2]),action=/^export/i.test(m[4])?'export':/^approve/i.test(m[4])?'approve':'read'
         const object=action==='export'?clean(m[4]).split(' ')[1].replace(/^xlsx$/,'excel'):action==='approve'?'refunds':clean(m[4]).replace(/^(?:view|read|access) /,'')
         if(actor&&!(m[1]&&deny))scope.push({type:'permission',actor,action,object,mode:deny?'deny':m[1]?'only':'allow',evidence:e})
+      }
+      // A narrow coordinated clause shares an explicit actor. Preserve the
+      // complete quotation and leave the separate view wording for review.
+      if((m=new RegExp('^'+roleWords+'\\s+(?:may|can)\\s+(?:view|read|access)\\s+(?:data|reports?|records?|(?:the )?dashboard)\\s+but\\s+(?:must not|cannot|can not|may not)\\s+export\\s+(CSV|PDF|Excel|XLSX|JSON)$','i').exec(s))){
+        const actor=scopeRole(m[1])
+        if(actor)scope.push({type:'permission',actor,action:'export',object:clean(m[2]).replace(/^xlsx$/,'excel'),mode:'deny',evidence:e,compound:true})
       }
       if((m=/^(?:please\s+)?(?:(do not|don't|don’t|never|must not)\s+)?(?:store|retain|save|keep|persist)\s+(.+)$/i.exec(s))){
         const object=storageObject(m[2])
@@ -417,6 +436,7 @@
     let questions=(baseline.questions||[]).map(q=>({...q}))
     const removeQuestions=new Set()
     const heldKeys=options.held instanceof Set?options.held:new Set(Array.isArray(options.held)?options.held:[])
+    const restoredBuilds=new Set(),clearedLegacyConflicts=new Set()
     const isIn=(f,e)=>f.at>=e.at&&f.at+f.quote.length<=e.at+e.quote.length
     const removeEvidence=(e,ids)=>{facts=facts.filter(f=>!isIn(f,e)||!ids.includes(f.id));removeQuestions.add('Review wording · '+e.at)}
     const add=(id,kind,e,extra={})=>{
@@ -434,7 +454,8 @@
         const p=r.policy,id=p.action==='export'?'Export':p.action==='read'?'Access rules':'Refund approval'
         const positiveExport=p.action==='export'&&p.mode!=='deny'
         const held=positiveExport&&(heldKeys.has(id)||facts.some(f=>f.id===id&&isIn(f,e)&&f.held===true))
-        removeEvidence(e,['Review wording',id])
+        if(p.compound)facts=facts.filter(f=>!isIn(f,e)||f.id!==id)
+        else removeEvidence(e,['Review wording',id])
         add(id,held||p.status==='unresolved'?'Unclear':positiveExport?'Required':'Constraint',e,{permission:{actor:p.actor,action:p.action,object:p.object,mode:p.mode},...(p.status==='unresolved'?{conflict:true}:{}),...(held?{held:true}:{})})
         if(held&&!questions.some(q=>q.id===id&&q.reason==='You marked this item for confirmation.'))questions.push({id,q:'Should this export permission be part of this release?',w:9,reason:'You marked this item for confirmation.',downstreamImpact:0})
       }else if(r.type==='cancellation'){
@@ -445,6 +466,10 @@
       }else if(r.type==='retention'){
         const p=r.policy;removeEvidence(e,['Review wording','Retention','Timing','Data storage'])
         add('Retention',p.status==='unresolved'?'Unclear':'Constraint',e,{field:p.object,days:p.days,mode:p.mode,...(p.status==='unresolved'?{conflict:true}:{})})
+      }else if(r.type==='scoped-launch-gate'){
+        removeEvidence(e,['Review wording',r.target])
+        add('Approval dependency','Constraint',e)
+        add('Launch','Unclear',e,{dependency:true,scope:r.target})
       }else if(r.type==='launch-gate'){
         removeEvidence(e,['Review wording']);add(r.plain?'Task dependency':'Approval dependency','Constraint',e);add('Launch','Unclear',e,{dependency:true})
       }else if(r.type==='launch-date'){
@@ -468,7 +493,27 @@
       }
     }
     // Remove obsolete false-positive Store conflict only after every such matched clause was scoped.
-    if(a.refinements.some(r=>r.type==='storage')&&!facts.some(f=>f.id==='Store'&&f.kind==='Unclear'))removeQuestions.add('Store')
+    const storageRefinements=a.refinements.filter(r=>r.type==='storage')
+    if(storageRefinements.length&&!facts.some(f=>f.id==='Store'&&f.kind==='Unclear')){
+      removeQuestions.add('Store')
+      // A store-verb conflict is obsolete ONLY if each original evidence
+      // span is fully classified as an object-scoped storage policy.
+      // Real same-object conflicts remain in scopeIntelligence.issues.
+      const oldConflicts=baseline.conflicts||[]
+      result.conflicts=oldConflicts.filter(c=>c.type!=='Store'||!c.evidence?.length||
+        !c.evidence.every(e=>storageRefinements.some(r=>isIn(e,r.evidence))))
+      if(result.conflicts.length<oldConflicts.length&&!result.conflicts.some(c=>c.type==='Store'))clearedLegacyConflicts.add('Store')
+    }
+    const exportRefinements=a.refinements.filter(r=>r.type==='permission'&&r.policy.action==='export')
+    if(exportRefinements.length&&!facts.some(f=>f.id==='Export'&&f.kind==='Unclear')){
+      const oldConflicts=result.conflicts||[]
+      const fullyScoped=c=>c.type==='Export'&&c.evidence?.length&&c.evidence.every(e=>exportRefinements.some(r=>isIn(e,r.evidence)))
+      if(oldConflicts.some(fullyScoped)){
+        result.conflicts=oldConflicts.filter(c=>!fullyScoped(c))
+        removeQuestions.add('Export')
+        if(!result.conflicts.some(c=>c.type==='Export'))clearedLegacyConflicts.add('Export')
+      }
+    }
     if(a.refinements.some(r=>r.type==='cancellation')){
       const vs=clauses(source).values
       const positive=f=>vs.some(e=>isIn(f,e)&&/^(?:please )?(?:build|create|make|develop|add|implement)\s+(?:an? |the )?(?:booking|reservation)(?:\s+(?:app|system|feature|platform|tool|page))?$/i.test(e.quote))
@@ -478,10 +523,35 @@
         removeQuestions.add('Booking')
       }
     }
+    // Restore an explicit build only if *every* classifier conflict span for
+    // that target is either an explicit build clause or a recognized release gate.
+    // Do not override an actual build prohibition, a conditional request, or Hold.
+    const scopedGates=a.refinements.filter(r=>r.type==='scoped-launch-gate')
+    for(const target of new Set(scopedGates.map(r=>r.target))){
+      if(heldKeys.has(target))continue
+      const gates=scopedGates.filter(r=>r.target===target)
+      const oldConflicts=result.conflicts||[]
+      const group=oldConflicts.filter(c=>c.type===target)
+      const isGate=e=>gates.some(r=>isIn(e,r.evidence))
+      const isAffirmative=e=>/^(?:please\s+)?(?:build|create|design|develop|deliver)\b/i.test(e.quote)&&!/(?:\b(?:not|never|maybe|might|if|unless|optional|pending)\b|\bonly after\b|\bsubject to\b)/i.test(e.quote)
+      if(group.length&&group.every(c=>c.evidence?.length&&c.evidence.some(isGate)&&c.evidence.every(e=>isGate(e)||isAffirmative(e)))){
+        const affirmed=group.flatMap(c=>c.evidence.filter(isAffirmative))
+        facts=facts.map(f=>{
+          if(f.id!==target||!f.conflict||f.held||!affirmed.some(e=>isIn(f,e)))return f
+          const {conflict,...rest}=f;return {...rest,kind:'Required'}
+        })
+        if(facts.some(f=>f.id===target&&f.kind==='Required')&&!facts.some(f=>f.id===target&&f.conflict)){
+          restoredBuilds.add(target)
+          removeQuestions.add(target)
+          result.conflicts=oldConflicts.filter(c=>c.type!==target)
+          clearedLegacyConflicts.add(target)
+        }
+      }
+    }
     const blocked=new Set(a.blockedTasks)
     facts=facts.map(f=>f.kind==='Required'&&blocked.has(f.id)&&f.id!=='Data storage'?{...f,kind:'Unclear',dependency:!f.conflict}:f)
     const tasks=(baseline.tasks||[]).filter(id=>!blocked.has(id)&&facts.some(f=>f.id===id&&f.kind==='Required'))
-    for(const id of ['Data storage','Booking','Export'])if((id==='Data storage'||!blocked.has(id))&&facts.some(f=>f.id===id&&f.kind==='Required')&&!tasks.includes(id))tasks.push(id)
+    for(const id of ['Data storage','Booking','Export',...restoredBuilds])if((id==='Data storage'||!blocked.has(id))&&facts.some(f=>f.id===id&&f.kind==='Required')&&!tasks.includes(id))tasks.push(id)
     questions=questions.filter(q=>!removeQuestions.has(q.id))
     questions.push(...a.questions)
     questions.sort((x,y)=>y.w-x.w||(y.downstreamImpact||0)-(x.downstreamImpact||0))
@@ -494,7 +564,12 @@
       if(!result.choices.includes(key))result.choices.push(key)
     }
     result.semanticGraph=semanticGraph(result.facts,baseline.semanticGraph)
-    const graph=baseline.graph||{edges:[],impact:[],cycleNodes:[],blockedTasks:[]}
+    const originalGraph=baseline.graph||{edges:[],impact:[],cycleNodes:[],blockedTasks:[]}
+    // Remove an isolated legacy block only if the conflicting evidence was
+    // fully reconciled and no real scoped block or dependency could explain it.
+    const graph={...originalGraph,blockedTasks:(originalGraph.blockedTasks||[]).filter(id=>
+      !clearedLegacyConflicts.has(id)||blocked.has(id)||(originalGraph.edges||[]).some(e=>e.task===id||e.requires===id)||(originalGraph.cycleNodes||[]).includes(id))}
+    result.graph=graph
     const extra=a.edges.filter(e=>!graph.edges?.some(g=>g.task===e.task&&g.requires===e.requires))
     if(extra.length||a.inference.length){
       const combined=new Map((graph.impact||[]).map(e=>[e.prerequisite,{prerequisite:e.prerequisite,affected:[...e.affected]}]))
