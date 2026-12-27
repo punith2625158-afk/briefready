@@ -770,3 +770,6 @@ footer{color:#737b8e}
 .estimate-fields input:focus-visible{outline:3px solid #175b70;outline-offset:2px}
 @media(max-width:480px){.estimate-fields{grid-template-columns:1fr}}
 @media(forced-colors:active){.estimate-fields input{background:Canvas;color:CanvasText;border-color:Highlight}}
+
+/* Full-review disclosure is adjacent to export actions and shown only when history exists. */
+#export-history-warning{order:1;flex:1 0 100%;min-width:0;margin:0;font-size:.875rem;line-height:1.5;overflow-wrap:anywhere}

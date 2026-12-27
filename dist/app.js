@@ -26,6 +26,7 @@ function pendingChoice(){
 }
 const snapshot=()=>JSON.stringify([raw.value,drafts,[...held],session?.events||[],draftArchive,$('reply-text').value,$('reply-text').value?pendingChoice():null])
 function syncLeaveGuard(){
+ $('export-history-warning').hidden=!(session?.events.length||draftArchive.length)
  window.removeEventListener('beforeunload',warnBeforeLeave)
  if((raw.value.trim()||edited()||held.size)&&snapshot()!==exportedSnapshot)window.addEventListener('beforeunload',warnBeforeLeave)
 }
@@ -323,7 +324,7 @@ function renderFirstAction(root){
     el('b','Resolution required',explanation)
     const types=[...new Set(r.blockers.map(b=>({DEPENDENCY:'Unresolved prerequisite',HOLD:'Held for review',CONTRADICTION:'Conflicting instructions',APPROVAL:'Approval required',CLARIFICATION:'Client clarification required'}[b.type]||'Unresolved decision')))]
     el('p',types.join(' · ')||'Review the original request and obtain confirmation.',explanation,'tip')
-    el('p','Update the request with the confirmed decision, then regenerate the brief.',explanation,'tip')
+    el('p','Preview and accept a client reply to resolve the blocker without losing the original request or decision history.',explanation,'tip')
     const resolve=el('button','Review source request',explanation,'first-action-link')
     resolve.setAttribute('aria-label','Review source request for '+r.label)
     resolve.onclick=()=>{
@@ -752,6 +753,7 @@ count()
 /* Best-effort redacted export: never mutates the original evidence. */
 const safeExport=el('button','Redacted export + fingerprint',$('exports'));
 safeExport.type='button';
+safeExport.setAttribute('aria-describedby','export-history-warning');
 safeExport.onclick=async()=>{
  if(!report||safeExport.disabled)return;
  if(!globalThis.crypto?.subtle){note('Fingerprint unavailable in this browser context.');return;}
