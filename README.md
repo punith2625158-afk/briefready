@@ -27,6 +27,19 @@ For a second walkthrough, select **Dashboard: conflicting limits and owners** fr
 
 Also implemented: editable brief/checklist/questions; exact source navigation; risk-first questions; keyboard/mobile layouts; print, text copy, reversible holds, explicit save/restore; optional estimate comparison from user-entered values; best-effort redacted export. Approval is a reviewed record, not authenticated authorization.
 
+## Commercial value and review boundaries
+
+| Client wording | Risk before review | What to inspect in BriefReady |
+| --- | --- | --- |
+| Three-page website; later five-page website | Unagreed extra scope | Conflicting counts and reviewed replacement |
+| Login depends on security review; notifications depend on login | Starting blocked work | Explicit dependency chain and prioritized question |
+| Dashboard acceptance: at least 20 rows; at most 10 rows | Incompatible delivery expectations | Conflicting acceptance evidence and readiness hold |
+| Dashboard acceptance: looks professional | Subjective acceptance dispute | Open testability check and measurable clarification |
+
+These are illustrative review scenarios, not measured financial savings. The tool does not guarantee that every ambiguity is detected. Confirm scope, price, authorization and delivered work with the client.
+
+Development status: [acceptance test planner candidate](docs/ROUND3_CURRENT.md#development-candidate--acceptance-test-planner-not-shipped) is tracked separately from qualified release evidence.
+
 ## Run locally
 
 The product uses plain HTML/CSS/JavaScript. Python 3 is sufficient to serve it.
