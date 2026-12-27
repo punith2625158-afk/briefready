@@ -66,6 +66,16 @@ These are measurable targets, **not achieved results**.
 | 60 days | Generalization and accessibility | Freeze 1,000 independently annotated briefs, separate development set, target 99% accuracy and 100% valid evidence refs on that defined bank. Manual WCAG 2.2 AA review incl. keyboard, focus and screen-reader behavior. |
 | 90 days | Secure collaboration | Threat-model and independently test opt-in encrypted local persistence and multi-reviewer decision trails. Preserve private offline use; no unencrypted automatic client storage. |
 
+### Roadmap execution gates
+
+| Horizon | Dependencies and approach | Complexity / principal risk | Validation and customer benefit |
+| --- | --- | --- | --- |
+| 30 days | Recruit freelancers and small teams; freeze representative tasks and compare with manual preparation. | Medium; recruitment and selection bias. | Record unaided completion, errors, time and SUS with denominators; identify friction before expanding features. |
+| 60 days | Freeze independent annotation guidelines and holdout corpus; review keyboard, focus, contrast and screen-reader behavior. | High; annotation disagreement and overfitting. | Report per-category precision/recall, evidence validity and disagreement; publish manual accessibility findings and retest fixes. |
+| 90 days | Threat model opt-in encrypted persistence and reviewer identity before implementation. | High; key loss, unauthorized access and misleading approval claims. | Test recovery, access boundaries and offline compatibility; commission independent security review before enabling collaboration. |
+
+Milestones depend on evidence from the preceding phase. The numerical targets above are aspirations, not guarantees; publish actual outcomes including failures.
+
 ## Submission checklist
 
 | Official item | Where to find it |
