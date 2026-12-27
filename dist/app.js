@@ -908,6 +908,7 @@ $('save-session').onclick=()=>{
  try{downloadFile('BriefReady-editable-review.json',serialized,'application/json')}catch{fileError('Could not download the editable review. Your workspace is unchanged.');return}
  exportedSnapshot=snapshot();syncLeaveGuard();note('Editable review downloaded. Keep it private.')
 }
+$('save-session-editor').onclick=$('save-session').onclick
 $('load-session').onchange=async e=>{
  const file=e.target.files?.[0];e.target.value='';if(!file)return
  try{

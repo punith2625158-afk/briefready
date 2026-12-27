@@ -169,6 +169,23 @@ def strict_judge_checks(b,engine,temp):
  p.locator('#run').click()
  p.get_by_role('radio',name='Checklist',exact=True).click()
  assert not any(line.startswith('[ ]') and 'search' in line.lower() for line in p.locator('#out').input_value().splitlines())
+ draft=p.locator('#out')
+ edited=draft.input_value()+'\n[ ] Mobile draft addition'
+ draft.fill(edited)
+ copy=p.locator('#copy')
+ copy.scroll_into_view_if_needed()
+ local_save=p.get_by_role('button',name='Save editable review',exact=True)
+ assert abs(copy.bounding_box()['y']-local_save.bounding_box()['y'])<=100
+ copy.focus()
+ p.keyboard.press('Tab')
+ expect(local_save).to_be_focused()
+ with p.expect_download() as dl:p.keyboard.press('Enter')
+ saved=Path(temp)/('local-mobile-save-'+engine.name+'.json')
+ dl.value.save_as(saved)
+ data=json.loads(saved.read_text())
+ assert data['drafts'][2]==edited
+ assert data['session']['original']=='Build a website. Add search after login. Add a contact form.'
+ p.locator('#reset').click()
  p.get_by_role('radio',name='Findings',exact=True).click()
  p.get_by_role('button',name='Record a client reply',exact=True).click()
  expect(p.locator('#reply-question')).to_have_value('Login')
