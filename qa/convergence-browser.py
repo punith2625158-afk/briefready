@@ -55,10 +55,23 @@ with sync_playwright() as w:
    c=b.new_context(viewport={'width':width,'height':850},accept_downloads=True)
    p=c.new_page();errors=[]
    p.on('pageerror',lambda e:errors.append(str(e)))
-   p.goto(url);p.get_by_role('button',name='Try release blocker demo',exact=True).click()
+   p.goto(url)
+   assert p.locator('#load-session').bounding_box()['height'] >= 44
+   p.get_by_role('button',name='Try release blocker demo',exact=True).click()
    expect(p.locator('#raw')).to_have_value(original)
    strip=p.get_by_role('region',name='Start here',exact=True)
    expect(strip).to_contain_text('Launch precedes required approved content')
+   # A judge must see meaningful action cards and have a touch-sized restore control.
+   cards=p.locator('.first-action-grid > div')
+   boxes=[cards.nth(i).bounding_box() for i in range(3)]
+   grid=p.locator('.first-action-grid').bounding_box()
+   assert boxes[0]['width'] >= grid['width']-2
+   if width>=941:
+    assert abs(boxes[1]['y']-boxes[2]['y'])<2
+    assert boxes[1]['width']>=grid['width']*.45 and boxes[2]['width']>=grid['width']*.45
+   else:
+    assert boxes[1]['y']>boxes[0]['y'] and boxes[2]['y']>boxes[1]['y']
+
    ready=p.get_by_role('region',name='Implementation readiness',exact=True)
    expect(ready).to_contain_text('blocked deliverable checks')
    expect(ready).to_contain_text('Blocking scope issues detected: 1')

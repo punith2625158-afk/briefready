@@ -60,3 +60,19 @@ build remains actionable and the release remains blocked. Full candidate
 suite: 1,531/1,531 Node entries passed. Three new end-to-end cases are
 included in the existing Chromium/WebKit convergence test. The version-pinned
 PDF remains unchanged; this audit records subsequent engineering work.
+
+A separate visual review of the prior production release at 1363×936 showed
+three narrow action cards within a 585px review workspace. A 390px landing
+screenshot otherwise showed responsive stacking; the native restore-file control
+was only 21px high. The follow-up CSS candidate gives confirmed scope a full
+row and two equal next-action cards on desktop, preserves the mobile stack,
+and enlarges the restore input and button to 44px. Browser acceptance checks
+assert the actual bounding boxes and layout, not a screenshot-only claim.
+
+The semantic repair passed the completed [push suite](https://github.com/punith2625158-afk/briefready/actions/runs/52099208145)
+and [PR suite](https://github.com/punith2625158-afk/briefready/actions/runs/52099213631),
+including eight convergence cases at 360 and 1280 pixels in Chromium and WebKit.
+[PR 31](https://github.com/punith2625158-afk/briefready/pull/31) merged to
+`5a1b3b99413d95cb0a16b41454802e4c2a34ed45`; production READY at the
+original alias. Earlier failing browser assertions were corrected to test
+the actual release-only readiness semantics and exact source provenance.
