@@ -135,12 +135,15 @@ function toggleHold(key){
  if(paused)held.add(key);else held.delete(key)
  const previousFilter=filter
  filter='All'
- if(!generate()){
+ if(!generate(null,false)){
   if(paused)held.delete(key);else held.add(key)
   filter=previousFilter;draftArchive.length=archiveCount
   note('Could not update the review. Your previous review is unchanged.')
   return
  }
+ const replacement=[...$('facts').querySelectorAll('[data-hold-key]')].find(button=>button.dataset.holdKey===key)
+ if(replacement){replacement.focus({preventScroll:true});replacement.scrollIntoView({block:'nearest'})}
+ else focusPanel()
  note(paused?'Moved to Unclear. Checklist and questions updated.':'Restored to the checklist.')
 }
 function finding(f,root){
@@ -155,6 +158,7 @@ function finding(f,root){
  if(f.kind==='Required'||f.held){
   const key=Drafts.label(f)
   const hold=el('button',f.held?'Resume':'Hold',row,'minor')
+  hold.dataset.holdKey=key
   hold.setAttribute('aria-label',(f.held?'Resume ':'Hold ')+key)
   hold.title=f.held?'Return this item to the checklist':'Move this item to Unclear and update drafts'
   hold.onclick=()=>toggleHold(key)
@@ -227,7 +231,6 @@ function renderFirstAction(root){
  if(report.scopeIntelligence?.issues.length){
   const section=el('details','',strip,'dependency-graph')
   el('summary','Evidence-backed scope issues · '+report.scopeIntelligence.issues.length,section)
-  section.open=!!primaryScope
   for(const issue of report.scopeIntelligence.issues){
    const row=el('div','',section,'readiness-row')
    el('strong',issue.title+' · '+(issue.blocking?'Blocked':'Review required'),row)
@@ -342,7 +345,6 @@ function renderFirstAction(root){
   const stateText={'blocked':'Blocked','needs-clarification':'Needs clarification','ready-to-review':'Ready to review'}[item.status]||'Review'
   const passed=item.checks.filter(c=>c.state==='pass').length
   el('summary',item.label+' · '+stateText+' · '+passed+'/'+item.checks.length,group)
-  if(item.status==='blocked')group.open=true
   for(const check of item.checks){
    const row=el('div','',group,'readiness-row')
    el('strong',(labels[check.id]||check.id)+' · '+({pass:'Met',open:'Open',blocked:'Blocked'}[check.state]),row)
@@ -547,7 +549,7 @@ function render(i){
  $('reasons').hidden=i!==3
  hint()
 }
-function generate(prepared=null){
+function generate(prepared=null,moveFocus=true){
  count()
  if(raw.value.length>8000){raw.focus();return}
  if(!/[\p{L}\d]/u.test(raw.value)){
@@ -605,7 +607,7 @@ function generate(prepared=null){
  if(outdated)$('reply-error').textContent='Scope changed. Preview the reply again before accepting.'
  renderFindings()
  render(0)
- focusPanel()
+ if(moveFocus)focusPanel()
  return true
 }
 async function copy(text){

@@ -57,7 +57,7 @@ with sync_playwright() as w:
    p.on('pageerror',lambda e:errors.append(str(e)))
    p.goto(url)
    assert p.locator('#load-session').bounding_box()['height'] >= 44
-   p.get_by_role('button',name='Try release blocker demo',exact=True).click()
+   p.locator('#quick-launch-demo').click()
    expect(p.locator('#raw')).to_have_value(original)
    strip=p.get_by_role('region',name='Start here',exact=True)
    expect(strip).to_contain_text('Launch precedes required approved content')
@@ -75,7 +75,27 @@ with sync_playwright() as w:
    ready=p.get_by_role('region',name='Implementation readiness',exact=True)
    expect(ready).to_contain_text('blocked deliverable checks')
    expect(ready).to_contain_text('Blocking scope issues detected: 1')
-   expect(ready).to_contain_text('Priya will deliver approved page copy January 8, 2027')
+   scope=p.locator('details.dependency-graph').filter(has=p.get_by_text('Evidence-backed scope issues',exact=False)).first
+   blocked=ready.locator('details.workflow-deliverables').filter(has=p.locator('summary',has_text='Launch · Blocked'))
+   assert not scope.evaluate('(el)=>el.open') and not blocked.evaluate('(el)=>el.open')
+   expect(strip.get_by_role('button',name='Record a client reply',exact=True)).to_be_visible()
+   visible=lambda: (len(strip.inner_text().split()),round(strip.bounding_box()['height']))
+   collapsed=visible()
+   scope.locator('summary').focus()
+   p.keyboard.press('Enter')
+   assert scope.evaluate('(el)=>el.open')
+   blocked.locator('summary').click()
+   assert blocked.evaluate('(el)=>el.open')
+   expanded=visible()
+   assert expanded[0]>collapsed[0] and expanded[1]>collapsed[1],(collapsed,expanded)
+   quote='Priya will deliver approved page copy January 8, 2027'
+   source=scope.get_by_role('button',name=re.compile(re.escape(quote))).first
+   expect(source).to_be_visible()
+   source.click()
+   actual=p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')
+   assert actual.rstrip('.')==quote,actual
+   expect(ready).to_contain_text(quote)
+   print(f'PASS disclosure {engine.name} {width}px: visible words {collapsed[0]} vs {expanded[0]}, height {collapsed[1]} vs {expanded[1]}px')
    strip.get_by_role('button',name='Record a client reply',exact=True).click()
    p.locator('#reply-mode').select_option('pages')
    p.locator('#reply-text').fill('Make it five pages.')
