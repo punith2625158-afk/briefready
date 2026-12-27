@@ -27,3 +27,23 @@ test('redacted export leaves ordinary phrases and already masked credentials sta
  const masked='client_secret=[SECRET REDACTED]\nrefresh_token: [SECRET REDACTED]'
  assert.equal(redactExport(masked),masked)
 })
+
+test('email redaction preserves ordinary delimiters, adjacent addresses and malformed long local parts',()=>{
+ const examples=[
+  ['Contact: Alice.Example+work@EXAMPLE.com; backup@example.net.', 'Contact: [EMAIL REDACTED]; [EMAIL REDACTED].'],
+  ['Prefix: +first@example.com, .second@example.org!', 'Prefix: +[EMAIL REDACTED], .[EMAIL REDACTED]!'],
+  ['No address: a.b.c and ordinary words.', 'No address: a.b.c and ordinary words.'],
+  ['a.'.repeat(12000)+'b@example.com', '[EMAIL REDACTED]']
+ ]
+ for(const [input,expected] of examples)assert.equal(redactExport(input),expected)
+})
+
+test('redaction remains bounded for a maximal draft with punctuation-separated token characters',()=>{
+ const {spawnSync}=require('node:child_process')
+ const file=require.resolve('./dist/drafts')
+ const program=`const d=require(${JSON.stringify(file)});const input='a.'.repeat(131072);if(d.redactExport(input)!==input)process.exit(2);process.stdout.write('unchanged')`
+ const result=spawnSync(process.execPath,['-e',program],{encoding:'utf8',timeout:8000})
+ assert.ifError(result.error)
+ assert.equal(result.status,0,result.stderr)
+ assert.equal(result.stdout,'unchanged')
+})
