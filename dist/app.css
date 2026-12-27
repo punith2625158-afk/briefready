@@ -784,3 +784,13 @@ footer{color:#737b8e}
  .first-action-grid>div:last-child>b{color:#13544f}
  .first-action-grid>div:last-child>p:first-of-type{font-weight:600;line-height:1.45}
 }
+
+/* Current-scope handoff stays beside the initial decision, not the internal exports. */
+.handoff-action{margin:12px 0;display:flex;justify-content:flex-end}
+.handoff-action button{min-height:44px;max-width:100%;white-space:normal;text-align:center}
+#handoff-dialog{width:min(42rem,calc(100% - 24px));padding:clamp(16px,4vw,26px)}
+#handoff-dialog h2{margin:0 0 8px}
+#handoff-dialog p{margin:8px 0}
+#handoff-text{height:clamp(160px,40dvh,360px);margin:8px 0 12px;resize:vertical}
+#handoff-dialog .actions{gap:8px}
+#handoff-status:empty{display:none}

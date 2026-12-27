@@ -113,6 +113,67 @@ const Drafts = (() => {
   if(drafts.some(text=>text.length>MAX_DRAFT_LENGTH))throw Error('This request is too dense to produce a safely editable review. Split it into shorter requests or reduce repeated/conflicting rules. Your previous review is unchanged.')
   return drafts
  }
+ // Advisory commercial stages are derived from the same reviewed evidence as
+ // per-deliverable coverage. They do not establish prices, granted approval
+ // or the results of tests on completed work.
+ function commercialReadiness(r){
+  const assessment=r?.acceptanceReadiness,items=assessment?.items||[],totals=assessment?.summary
+  const definitions=[
+   ['quote','Before quoting','Confirm price, dates, scope boundaries and revision limits with the client. A budget is not a quoted price.'],
+   ['start','Before starting work','Obtain explicit approval and confirm the stated prerequisites and owners before starting work.'],
+   ['delivery','Before verifying delivery','Documented conditions are not test results. Verify the actual work against the client-agreed conditions.']
+  ]
+  function stage(def,reasons,withheld){
+   const uniqueReasons=[...new Map(reasons.map(x=>[x.label+'\0'+x.reason,x])).values()].sort((a,b)=>Number(b.state==='blocked')-Number(a.state==='blocked'))
+   return {id:def[0],label:def[1],status:withheld?'withheld':uniqueReasons.some(x=>x.state==='blocked')?'blocked':uniqueReasons.length?'needs-decision':'review-required',reasons:uniqueReasons,caveat:def[2]}
+  }
+  if(!totals||totals.reviewLimited||totals.invalidEvidence||!items.length||r.limited){
+   const reason=totals?.reviewLimited||r?.limited?'Analysis is limited. Split the request and review again.':totals?.invalidEvidence?'Some evidence could not be verified. Review the original request.':'No detected deliverable to assess.'
+   return definitions.map(d=>stage(d,[{label:'Assessment',state:'open',reason,evidence:[]}],true))
+  }
+  const names={scope:'scope',criteria:'acceptance wording',testability:'measurable pass conditions',owner:'delivery accountability',dependencies:'prerequisites'}
+  const collect=(ids,onlyBlocked=[])=>items.flatMap(item=>item.checks.filter(c=>ids.includes(c.id)&&c.state!=='pass'&&(!onlyBlocked.includes(c.id)||c.state==='blocked'||c.conflictEvidence?.length)).map(c=>({label:item.label+' — '+names[c.id],reason:c.reason,state:c.state==='blocked'||c.conflictEvidence?.length?'blocked':'open',evidence:c.conflictEvidence?.length?c.conflictEvidence:c.evidence||[]})))
+  const facts=r.facts||[],questions=[...(r.questions||[]),...(r.blockedQuestions||[])]
+  const isTerm=q=>/^(?:Budget|Deadline|Timing|Launch date|Launch schedule|Pages|Page counts|Revision limits)(?: ·|$)/i.test(q.id)
+  function questionReason(q){
+   const matches=facts.filter(f=>(f.id===q.id||q.id==='Deadline'&&f.id==='Timing')&&(f.kind==='Unclear'||f.conflict))
+   const evidence=q.decision?.evidence||matches
+   return {label:q.id,reason:q.q,state:q.w>=9?'blocked':'open',evidence}
+  }
+  const commercial=questions.filter(isTerm).map(questionReason)
+  const otherScope=facts.filter(f=>f.kind==='Unclear'&&f.id!=='Responsibility'&&f.id!=='Acceptance'&&!items.some(i=>i.id===f.id)&&!questions.some(q=>q.id===f.id&&isTerm(q))).map(f=>({label:f.id,state:f.conflict||f.dependency||f.held?'blocked':'open',reason:'Review unresolved wording: “'+f.quote+'”.',evidence:[f]}))
+  const input=assessment.inputResponsibilities
+  const inputs=input&&['missing','partial'].includes(input.state)?[{label:'Required input responsibility',state:'open',reason:input.state==='missing'?'Confirm who supplies required materials.':'Confirm the remaining inputs or suppliers.',evidence:input.entries||[]}]:[]
+  const quote=[...collect(['scope','criteria'],['criteria']),...commercial,...otherScope]
+  const start=[...collect(['scope','criteria','testability','owner','dependencies']),...commercial,...otherScope,...inputs,...questions.filter(q=>q.w>=9&&!isTerm(q)&&!q.decision).map(questionReason)]
+  const delivery=collect(['scope','criteria','testability','dependencies'])
+  return [stage(definitions[0],quote,false),stage(definitions[1],start,false),stage(definitions[2],delivery,false)]
+ }
+ // A current-scope handoff is intentionally separate from internal history,
+ // archived edits, pending replies and the full original request.
+ function clientHandoff(r){
+  const facts=r.facts||[],assessment=r.acceptanceReadiness
+  const questions=r.questions||[],waiting=r.blockedQuestions||[]
+  const critical=questions.filter(q=>q.w>=9)
+  const blocked=assessment?.items.filter(i=>i.status==='blocked')||[]
+  const pending=facts.filter(f=>f.kind==='Unclear')
+  return combine([
+   'Client confirmation requested — draft only, not approval or authorization to start work.',
+   assessment?.summary.reviewLimited?'Assessment limited. Review smaller, complete scopes before agreeing to a quote.':'Please review the requested work, exclusions and outstanding decisions before agreeing to a quote.',
+   block('Requested scope (subject to confirmation)',scopeItems(r).map(s=>'- '+s).concat(r.tasks.length?[]:['- No clear builder tasks identified.'])),
+   block('Excluded from scope',facts.some(f=>f.kind==='Excluded')?unique(facts.filter(f=>f.kind==='Excluded').map(bullet)):['- No explicit exclusions detected; confirm boundaries.']),
+   block('Resolve before proceeding',unique([
+    ...critical.map(q=>'- '+q.q),
+    ...blocked.map(i=>'- '+i.label+': '+i.checks.filter(c=>c.state==='blocked').map(c=>c.reason).join(' ')),
+    ...(r.scopeIntelligence?.issues||[]).filter(i=>i.blocking).map(i=>'- '+i.title+' — '+i.detail),
+    ...(r.dependencies||[]).map(d=>'- '+d.task+' depends on “'+d.prerequisite+'”.')
+   ])),
+   block('Unresolved wording and held scope',unique(pending.map(bullet))),
+   block('Recorded constraints and responsibilities',unique(facts.filter(f=>f.kind==='Constraint'||f.kind==='Owner').map(bullet))),
+   block('Open decisions',questions.filter(q=>q.w<9).map(q=>'- '+q.q).concat(waiting.map(q=>'- Waiting: '+q.q+' — first resolve '+q.blockedBy.join(', ')))),
+   'Before quoting: agree price, scope, exclusions, dates and revision limits. Before starting: confirm accountability and prerequisites. Before delivery: agree measurable acceptance conditions and verify the actual work.'
+  ])
+ }
  // Preserve line structure because a new line can introduce a task.
  const splitLines=text=>text.split(/\r\n|[\r\n\u2028\u2029\u0085\v\f]/)
  const lineKey=line=>line.trim().replace(/[ \t]+/g,' ')
@@ -167,6 +228,6 @@ const Drafts = (() => {
  .replace(/\bBearer[ \t]+[A-Za-z0-9._~+\/-]{12,}={0,2}/gi,'Bearer [TOKEN REDACTED]')
  .replace(/\b(password|passphrase|api[_ -]?key|secret|client[_ -]?secret|access[_ -]?token|refresh[_ -]?token)([ \t]*[:=][ \t]*)(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\r\n\u2028\u2029]+)/gi,'$1$2[SECRET REDACTED]');
 }
- return {titles,MAX_DRAFT_LENGTH,label,make,previewDelta,blockingIssueCount,section,full,changed,shortlist,redactExport}
+ return {titles,MAX_DRAFT_LENGTH,label,make,previewDelta,blockingIssueCount,section,full,changed,shortlist,redactExport,clientHandoff,commercialReadiness}
 })()
 if(typeof module!=='undefined')module.exports=Drafts

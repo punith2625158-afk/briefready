@@ -13,7 +13,7 @@ BriefReady is a browser-based, privacy-first requirements review tool for freela
 2. In **Start here**, inspect the conflicting page counts and their exact evidence. Notice that Website is held; Contact form remains actionable.
 3. Select **Resolve page count**. Enter `Make it five pages.`, choose **Replace previous page count**, and select **Preview changes**. Review the before/after changes, then accept.
 4. Answer the next eligible question with `Include Home, About, Services, Pricing and Contact pages.` Preview and accept. The preserved original and client reply are separately traceable. Use **Undo last accepted reply** to reverse the change.
-5. Edit the generated brief, checklist or questions. Copy a section, or save an editable JSON review and restore it after reload. Full exports may contain rejected and undone replies; inspect before sharing.
+5. Edit the generated brief, checklist or questions. Copy a section, or save an editable JSON review and restore it after reload. Use **Preview client handoff** to copy a current-findings message without private reply history; review before sharing. Full exports may contain rejected and undone replies; inspect before sharing.
 
 For a second walkthrough, select **Dashboard: conflicting limits and owners** from **Try an example**. Copy the question about 20 rows minimum and 10 maximum. Replace the maximum with 30 in a client reply, preview the change and accept it. The next question asks who owns delivery. [Run the ten scripted scenarios](qa/decision-survey.md) to compare the behavior against the earlier release.
 
@@ -87,6 +87,8 @@ Review every result with the client. Deterministic English rules do not infer ar
 
 ## Documentation
 
+- [Advanced product intelligence](docs/ADVANCED_PRODUCT_INTELLIGENCE.md) — eight capabilities, reproduced examples, scoped regression evidence and limitations.
+- [Adversarial release qualification](docs/ADVERSARIAL_RELEASE.md) — reproduced risks, recovery and current-scope sharing acceptance gates.
 - [Current release, test evidence, roadmap and submission checklist](docs/ROUND3_CURRENT.md) — authoritative, version-pinned.
 - [Final product PDF](docs/BriefReady_Round3.pdf) — judge-facing report.
 - [Round 2 report](docs/BriefReady_Round2.pdf) — archived commitments.

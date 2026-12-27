@@ -334,7 +334,7 @@ function review(source,held=new Set()) {
   const metadata=/^(.{1,70}?)\s+(input owner|acceptance(?: criteria)?|owner)\s*:\s*(.*)$/i.exec(words)
   if(metadata&&taskIds(metadata[1]).length===1){
    const acceptance=/acceptance/i.test(metadata[2])
-   const pending=!/[\p{L}\d]/u.test(metadata[3])||/\b(?:TBD|TBC|unassigned|unspecified|unknown|not decided|to be (?:confirmed|decided|assigned)|maybe|might|possibly|tentative|unconfirmed)\b/i.test(metadata[3])||(!acceptance&&/\b(?:not|nobody|no one|none|someone|anyone|who|never|optional)\b/i.test(metadata[3]))||source[at+s.length]==='?'
+   const pending=!/[\p{L}\d]/u.test(metadata[3])||/\b(?:TBD|TBC|unassigned|unspecified|unknown|not decided|to be (?:confirmed|decided|assigned)|maybe|might|possibly|tentative|unconfirmed)\b/i.test(metadata[3])||(!acceptance&&/\b(?:not|nobody|no one|none|someone|anyone|who|never|optional|either|or|pending|if|unless|until|subject to|instead|rather than)\b/i.test(metadata[3]))||source[at+s.length]==='?'
    const before=facts.length
    add(acceptance?'Acceptance':'Responsibility',pending?'Unclear':acceptance?'Constraint':'Owner',s,at)
    if(facts.length>before){
@@ -568,6 +568,19 @@ function review(source,held=new Set()) {
   const shortAfter=/^(?:please\s+)?((?:add|build|implement|create|include|support|set up|enable)\s+.{1,60}?)\s+(?:only\s+)?after\s+(?:the\s+)?(.{1,50})$/i.exec(words)
   const shortTask=shortAfter&&(bareUploadOperand.test(shortAfter[2])||taskTerms.some(([,re])=>new RegExp('^(?:'+re.source+')$','i').test(shortAfter[2])))
   const gate=gatePattern.exec(words)||(shortTask?shortAfter:null)
+  // Explicit external prerequisites are not builder tasks. Recognize narrow
+  // review/availability gates without inventing a prerequisite feature.
+  const external=gate&&/^(?:the\s+)?((?:security|legal|privacy|compliance|client|stakeholder|design|technical) review|identity provider)(?: being ready)?$/i.exec(gate[2])
+  if(external&&source[at+s.length]!=='?'&&!/\b(?:not|never|without|unless|maybe|optional|or)\b/i.test(words)){
+   const left=dependencyIds(gate[1])
+   if(left.length===1&&gate[1].length<=60){
+    entry.externalGate={task:left[0],prerequisite:external[1].toLowerCase()}
+    entry.eligible=false
+    add('Task dependency','Constraint',s,at)
+    if(/^(?:add|build|implement|create|include|support|set up|enable)\b/i.test(gate[1]))add(left[0],'Required',s,at)
+    continue
+   }
+  }
   if(gate&&!/\b(?:not|never|without|unless|maybe|optional|or)\b/i.test(words)){
    const left=dependencyIds(gate[1]),right=dependencyIds(gate[2])
    if(left.length===1&&right.length===1&&left[0]!==right[0]){
@@ -1032,6 +1045,25 @@ function review(source,held=new Set()) {
  // Evidence-backed cross-clause dependency graph. A separately requested task
  // cannot remain confirmed when another clause explicitly gates that same task.
  const dependencyFacts=[]
+ for(const c of decisions.filter(c=>c.externalGate)){
+  const {task,prerequisite}=c.externalGate
+  // Only an exact affirmative status for the same prerequisite clears it;
+  // a review that merely finished, or a different review, is insufficient.
+  const related=allClauses.filter(x=>new RegExp('^(?:the )?'+prerequisite+'\\s+','i').test(x.quote))
+  const ready=related.some(x=>source[x.at+x.quote.length]!=='?'&&new RegExp('^(?:the )?'+prerequisite+' '+(prerequisite==='identity provider'?'(?:is ready|is available)':'(?:has passed|is approved|has been approved)')+'$','i').test(x.quote))
+  const unsettled=related.some(x=>/\b(?:not|never|pending|failed|revoked|incomplete|unavailable|unknown|maybe)\b/i.test(x.quote))
+  if(ready&&!unsettled)continue
+  const affected=facts.filter(f=>f.id===task&&f.kind==='Required')
+  for(const f of affected){f.kind='Unclear';f.dependency=true}
+  if(!facts.some(f=>f.id===task&&f.kind==='Unclear')){
+   add(task,'Unclear',c.s,c.at)
+   const f=facts.find(f=>f.id===task&&f.at===c.at&&f.quote===c.s)
+   if(f)f.dependency=true
+  }
+  gatedTasks.add(task)
+  dependencyFacts.push({task,prerequisite:c.s,at:c.at})
+  ask(task,'Has the '+prerequisite+' been confirmed, and can '+task.toLowerCase()+' proceed?',10,'An explicit external prerequisite is not confirmed.')
+ }
  const dependencyPattern=/^(?:please\s+)?(.+?)\s+(?:(?:only )?after|not until|subject to|conditional on|depends on|requires?|needs?)\s+(.+)$/i
  for(const c of decisions){
   const m=dependencyPattern.exec(c.words)

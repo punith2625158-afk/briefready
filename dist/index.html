@@ -46,7 +46,7 @@
    <button class="plain" id="print-review" aria-describedby="export-history-warning"><svg aria-hidden="true" focusable="false"><use href="#print-icon"/></svg>Print</button>
    <button id="download" aria-describedby="export-history-warning"><svg aria-hidden="true" focusable="false"><use href="#doc"/></svg>Save as text</button>
    <button id="all" hidden aria-describedby="export-history-warning"><svg aria-hidden="true" focusable="false"><use href="#copy-icon"/></svg>Copy all</button>
-   <p id="export-history-warning" class="tip" hidden>Full review exports can include rejected and undone replies and archived drafts. For client sharing, review and copy only the intended section or question shortlist. Keep editable review files for continuing your work.</p>
+   <p id="export-history-warning" class="tip" hidden>Full review exports can include rejected and undone replies and archived drafts. For client sharing, preview the client handoff or copy only the intended section. Keep editable review files for continuing your work.</p>
   </div>
  </div>
  <div class="grid">
@@ -132,6 +132,15 @@
  <pre hidden id="printout"></pre>
 </main>
 <div id="status" role="status"></div>
+<dialog id="handoff-dialog" aria-labelledby="handoff-title" aria-describedby="handoff-guide">
+ <h2 id="handoff-title">Client handoff</h2>
+ <p id="handoff-guide">Current findings only. Original message history, archived drafts and unaccepted replies are omitted. Review the text for sensitive details before sharing.</p>
+ <p id="handoff-edits" class="notice" hidden>Your manual edits are not included. To share those edits, copy the intended edited section instead.</p>
+ <label for="handoff-text" class="tip">Client message preview</label>
+ <textarea id="handoff-text" readonly autocomplete="off" spellcheck="false"></textarea>
+ <div class="actions"><button id="handoff-copy" class="primary">Copy handoff</button><button id="handoff-close">Close</button></div>
+ <p id="handoff-status" role="status" class="tip"></p>
+</dialog>
 <dialog id="manual-copy" aria-labelledby="manual-label">
  <label id="manual-label" for="manual-text">Copy this text manually</label>
  <textarea id="manual-text" readonly autocomplete="off"></textarea>
@@ -141,7 +150,7 @@
  <div class="bar"><h2 id="how-title">How it works</h2><button class="plain" aria-label="Close help" id="close-help"><svg aria-hidden="true" focusable="false"><use href="#close"/></svg></button></div>
  <h3>Start with a message</h3><p>Paste one English request, or try a sample. BriefReady uses local rules to find common website, app and design requirements. It can miss context or unfamiliar wording.</p>
  <h3>Check the evidence</h3><p>Choose any quoted finding to locate the original text. Use Hold if a task needs confirmation. It moves out of the generated checklist until you restore it. Exclusions stay separate.</p>
- <h3>Prepare the handoff</h3><p>Edit the brief, checklist or questions. Copy a section, copy the first five questions, or save the whole review with its source. Edits to one draft leave other sections unchanged. Use Add client reply to preview and accept changes without rewriting the original.</p>
+ <h3>Prepare the handoff</h3><p>Preview client handoff for a current-scope message without private history. Edit the brief, checklist or questions; copy an edited section or save the whole review with its source. Edits to one draft leave other sections unchanged. Use Add client reply to preview and accept changes without rewriting the original.</p>
  <p class="notice">The app keeps work in this tab. Use Save editable review file before refreshing or closing the page. Text export and copying are for sharing, not restoring the workspace. No client message goes to a model or server.</p>
 </dialog>
 <script src="review.js"></script><script src="drafts.js"></script><script src="requirement-state.js"></script><script src="scope-intelligence.js"></script><script src="readiness.js"></script><script src="integrated-review.js"></script><script src="workflow.js"></script><script src="app.js"></script>

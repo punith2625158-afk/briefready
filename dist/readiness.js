@@ -53,7 +53,7 @@
  const conditionalApproval=/\b(?:if|unless|once|when)\s+(?:(?:the\s+)?(?:client|customer|owner|manager|team)\s+)?(?:approved|approval|approves|confirmed|confirmation|confirms|accepted|accepts)|\b(?:subject to|pending|awaiting|requires?)\s+(?:\w+\s+){0,2}(?:approval|confirmation|sign[- ]?off)\b/i;
  const inspectionOnly=/\b(?:test|review|inspect|check|evaluate|assess|verify)\s+(?:exactly\s+|at least\s+|at most\s+)?\d/i;
  const vague=/\b(?:modern|simple|nice|beautiful|professional|good|great|best|fast|quick|soon|easy|user[- ]friendly|intuitive|premium|scalable|secure|high quality|look(?:s)? good|affordable|acceptable)\b/i;
- const measurable=/\b(?:exactly|at least|at most|no more than|no fewer than|within|under|less than|more than|maximum|minimum)\s+\d|\b\d+(?:\.\d+)?\s*(?:ms|seconds?|minutes?|hours?|days?|MB|GB|KB|pages?|rows?|columns?|users?|characters?|records?|pixels?|px|items?|attempts?|requests?)\b|\b\d+(?:\.\d+)?%|\b(?:unique|distinct)\s+(?:titles?|names?|IDs?|identifiers?|addresses?|keys?|labels?)\b|\b(?:HTTP|status code|error code)\s+[1-5]\d{2}\b/i;
+ const measurable=/\b(?:exactly|at least|at most|no more than|no fewer than|within|under|less than|fewer than|more than|maximum|minimum)\s+\d|\b\d+(?:\.\d+)?\s*(?:ms|seconds?|minutes?|hours?|days?|MB|GB|KB|pages?|rows?|columns?|users?|characters?|records?|pixels?|px|items?|attempts?|requests?)\b|\b\d+(?:\.\d+)?%|\b(?:unique|distinct)\s+(?:titles?|names?|IDs?|identifiers?|addresses?|keys?|labels?)\b|\b(?:HTTP|status code|error code)\s+[1-5]\d{2}\b/i;
  const observable=/\b(?:returns?|displays?|shows?|includes?|contains?|exports?|downloads?|redirects?|rejects?|prevents?|requires?|sends?|stores?|lists?|deletes?|validates?)\s+(?:an? |the |all |no )?(?:\w+[ -]){0,4}(?:CSV|PDF|JSON|XML|XLSX|error message|confirmation message|receipt|success message|status code|unique title|title|date|timestamp|email address|file|record|row|column|user name|identifier|ID)\b/i;
  const vagueReview=/\b(?:pass(?:es)?|passes? the)\s+(?:the\s+)?(?:mobile|accessibility|visual|performance|security|manual|client)\s+(?:review|test|check|inspection)\b/i;
  const ownerMarker=/\b(?:owns?|owned by|responsible for|assigned to)\b|\bowner\s*:/i;
@@ -159,21 +159,22 @@
    // Compare only identical surrounding wording and units. Do not infer
    // equivalence across different metrics, alternatives or conditional clauses.
    if(/\b(?:if|unless|either|or|except|depending|not)\b/i.test(c.quote))continue;
-   const matches=[...c.quote.matchAll(/\b(exactly|at least|at most|no more than|no fewer than)\s+(\d[\d,]*(?:\.\d+)?)\s+(pages?|rows?|columns?|users?|records?|characters?|items?|requests?|seconds?|minutes?|hours?|days?|MB|GB|KB|pixels?|px)\b/gi)];
+   const matches=[...c.quote.matchAll(/\b(exactly|at least|at most|no more than|no fewer than|no greater than|no less than|more than|greater than|over|less than|fewer than|under)\s+(\d[\d,]*(?:\.\d+)?)\s+(pages?|rows?|columns?|users?|records?|characters?|items?|requests?|seconds?|minutes?|hours?|days?|ms|MB|GB|KB|pixels?|px)\b/gi)];
    if(matches.length!==1)continue;
    const m=matches[0],n=Number(m[2].replace(/,/g,''));
    if(!Number.isFinite(n))continue;
-   const op=m[1].toLowerCase(),unit=m[3].toLowerCase();
+   const op=m[1].toLowerCase(),unit=m[3].toLowerCase().replace(/^(page|row|column|user|record|character|item|request|second|minute|hour|day|pixel)s$/i,'$1');
    const key=(c.quote.slice(0,m.index)+'# '+unit+c.quote.slice(m.index+m[0].length)).toLowerCase().replace(/\s+/g,' ').trim();
-   const lo=/^(exactly|at least|no fewer than)$/.test(op)?n:-Infinity;
-   const hi=/^(exactly|at most|no more than)$/.test(op)?n:Infinity;
+   const strictLo=/^(more than|greater than|over)$/.test(op),strictHi=/^(less than|fewer than|under)$/.test(op);
+   const lo=strictLo||/^(exactly|at least|no fewer than|no less than)$/.test(op)?n:-Infinity;
+   const hi=strictHi||/^(exactly|at most|no more than|no greater than)$/.test(op)?n:Infinity;
    const previous=bounds.get(key)||[];
-   for(const p of previous)if(lo>p.hi||hi<p.lo){
+   for(const p of previous)if(lo>p.hi||hi<p.lo||lo===p.hi&&(strictLo||p.strictHi)||hi===p.lo&&(strictHi||p.strictLo)){
     // Preserve a real disagreeing pair first, even when earlier limits agree.
     collisions.set(p.c,{at:p.c.at,quote:p.c.quote,limit:p.limit});
     collisions.set(c,{at:c.at,quote:c.quote,limit:m[0]});
    }
-   previous.push({lo,hi,c,limit:m[0]});bounds.set(key,previous);
+   previous.push({lo,hi,strictLo,strictHi,c,limit:m[0]});bounds.set(key,previous);
   }
   return [...collisions.values()];
  }
@@ -216,24 +217,41 @@
    ].filter(Boolean));
    // Conflicting explicit owner labels require a decision, not a guessed owner.
    // Restrict to matching deliverable labels and simple named assignments.
-   const ownerGroups=new Map();
+   const ownerGroups=new Map(),pendingGroups=new Map();
+   // Use the same exact subject for a labelled owner and a direct delivery
+   // assignment. Do not conflate different artifacts in a broad category.
+   const subjectKey=s=>s.trim().toLowerCase().replace(/\s+/g,' ').replace(/^the /,'').replace(/^(?:web site|site)$/,'website');
+   const nameKey=s=>s.trim().toLowerCase().replace(/\s+/g,' ');
    for(const e of ownerEvidence){
-    const m=/^(.{1,70}?)\s+owner\s*:\s*([A-Za-z][A-Za-z0-9 ._-]{0,59})$/i.exec(e.quote.trim());
-    if(!m||!matches(id,m[1]))continue;
-    // Several artifacts can share a category (e.g. a brochure and a poster).
-    const subject=m[1].trim().toLowerCase().replace(/\s+/g,' ').replace(/^the /,'').replace(/^(?:web site|site)$/,'website');
+    const label=/^(.{1,70}?)\s+owner\s*:\s*([A-Za-z][A-Za-z0-9 ._-]{0,59})$/i.exec(e.quote.trim());
+    const direct=/^([A-Za-z][A-Za-z0-9 ._-]{0,59}?)\s+(?:is\s+responsible\s+for|owns?)\s+(.{1,80}?)\s+delivery$/i.exec(e.quote.trim());
+    const subject=subjectKey(label?.[1]||direct?.[2]||'');
+    const name=nameKey(label?.[2]||direct?.[1]||'');
+    if(!subject||!name||!matches(id,subject))continue;
     const group=ownerGroups.get(subject)||new Map();
-    const name=m[2].trim().toLowerCase().replace(/\s+/g,' ');
     if(!group.has(name))group.set(name,[]);
     group.get(name).push(e);
     ownerGroups.set(subject,group);
    }
-   const assignments=[];
-   for(const group of ownerGroups.values())if(group.size>1){
-    const lists=[...group.values()];
-    assignments.push(...lists.map(entries=>entries[0]),...lists.flatMap(entries=>entries.slice(1)));
+   // An explicitly uncertain owner for this deliverable must not disappear
+   // just because another clause names an owner. Input providers are separate.
+   for(const f of facts){
+    if(f.id!=='Responsibility'||f.kind!=='Unclear'||f.role!=='delivery'||f.forTask!==id)continue;
+    const label=/^(.{1,70}?)\s+owner\s*:/i.exec(f.quote.trim());
+    if(!label||!matches(id,label[1]))continue;
+    const subject=subjectKey(label[1]),group=pendingGroups.get(subject)||[];
+    group.push(evidence(source,f));pendingGroups.set(subject,group);
    }
-   const ownerConflict=assignments.length>0;
+   const assignments=[],pendingAssignments=[];
+   for(const [subject,group] of ownerGroups){
+    const pending=pendingGroups.get(subject)||[];
+    if(group.size>1||pending.length){
+     const lists=[...group.values()];
+     assignments.push(...lists.map(entries=>entries[0]),...pending,...lists.flatMap(entries=>entries.slice(1)));
+     pendingAssignments.push(...pending);
+    }
+   }
+   const ownerConflict=assignments.length>0,ownerPending=pendingGroups.size>0;
    const blockers=safeBlockers.filter(b=>b.tasks.includes(id));
    const inherited=array(analysis.inference).filter(t=>t.task===id).flatMap(t=>array(t.evidence)).map(e=>evidence(source,e)).filter(Boolean);
    const oldGates=array(analysis.dependencies).filter(d=>d.task===id).map(d=>evidence(source,{at:d.at,quote:d.prerequisite})).filter(Boolean);
@@ -243,11 +261,11 @@
     makeCheck('scope',sealed?'pass':open.length?'blocked':'open',sealed?'Explicit deliverable detected without a conflicting or held finding.':open.length?'Scope remains unresolved or held for clarification.':linkedGaps.length?'Unresolved scope decisions: '+linkedGaps.join(', ')+'.':'Confirm this deliverable before committing work.',scoped.map(f=>evidence(source,f))),
     makeCheck('criteria',criterionConflicts.length?'blocked':specified.length>0&&unresolved.length===0?'pass':'open',criterionConflicts.length?'Contradictory numerical acceptance bounds must be reconciled.':specified.length>0&&unresolved.length===0?'Explicit acceptance wording supplied for this deliverable.':unresolved.length?'Acceptance wording is incomplete or conditional.':'No explicit acceptance criterion mapped to this deliverable.',scopedCriteria.map(c=>evidence(source,c))),
     makeCheck('testability',!criterionConflicts.length&&specified.length>0&&unresolved.length===0&&specified.every(c=>c.testable)?'pass':'open',!criterionConflicts.length&&specified.length>0&&unresolved.length===0&&specified.every(c=>c.testable)?'Every detected criterion has an observable or measurable pass condition.':'Specify measurable pass conditions; this is not proof that tests passed.',scopedCriteria.map(c=>evidence(source,c))),
-    makeCheck('owner',ownerConflict?'open':ownerEvidence.length?'pass':'open',ownerConflict?'Different explicit owner assignments need clarification.':ownerEvidence.length?'Explicit accountability wording links an owner to this deliverable.':'Name who owns this deliverable; content ownership alone does not prove accountability.',ownerEvidence),
+    makeCheck('owner',ownerConflict||ownerPending?'open':ownerEvidence.length?'pass':'open',ownerPending?'Explicit delivery-owner wording remains unresolved.':ownerConflict?'Different explicit owner assignments need clarification.':ownerEvidence.length?'Explicit accountability wording links an owner to this deliverable.':'Name who owns this deliverable; content ownership alone does not prove accountability.',[...ownerEvidence,...[...pendingGroups.values()].flat()]),
     makeCheck('dependencies',blocked?'blocked':'pass',blocked?(blockers.map(b=>b.reason).filter(Boolean).join(' · ')||'An explicit dependency or prerequisite is unresolved.'):'No unresolved prerequisite detected in the supplied request; unknown dependencies are not ruled out.',[...blockers.flatMap(b=>b.evidence),...inherited,...oldGates])
    ];
    if(criterionConflicts.length)checks.find(c=>c.id==='criteria').conflictEvidence=criterionConflicts;
-   if(ownerConflict)checks.find(c=>c.id==='owner').conflictEvidence=assignments;
+   if(ownerConflict)Object.assign(checks.find(c=>c.id==='owner'),{conflictEvidence:dedupe(assignments),pendingOwnerEvidence:dedupe(pendingAssignments)});
    const n=checks.filter(c=>c.state==='pass').length;
    items.push({id,label:id,status:checks.some(c=>c.state==='blocked')?'blocked':n===checks.length?'ready-to-review':'needs-clarification',checks,criteria:scopedCriteria,evidence:dedupe(scoped.map(f=>evidence(source,f)).filter(Boolean))});
   }

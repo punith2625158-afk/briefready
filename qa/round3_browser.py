@@ -281,6 +281,120 @@ def decision_checks(b,engine,width):
  c.close()
  print(f'PASS decision guidance {engine.name} {width}px — conflicting evidence, copy isolation, filters, correction, undo, draft safety')
 
+def handoff_recovery_checks(b,engine,width,temp):
+ # Unauthenticated reviewer: real controls, browser download events and faults.
+ c=b.new_context(viewport={'width':width,'height':850},accept_downloads=True)
+ p=c.new_page();errors=[];traffic=[]
+ p.on('pageerror',lambda e:errors.append(str(e)))
+ p.on('request',lambda r:traffic.append((r.method,r.url,r.post_data)))
+ p.goto(url)
+ original='Build a website. Add a contact form. No payments.'
+ p.locator('#raw').fill(original);p.locator('#run').click()
+ p.get_by_role('button',name='Record a client reply',exact=True).press('Enter')
+ p.locator('#reply-text').fill('Maybe add a private blog.')
+ p.locator('#preview-reply').press('Enter')
+ p.get_by_role('button',name='Reject reply',exact=True).press('Enter')
+ p.get_by_role('radio',name='Brief',exact=True).press('Enter')
+ p.locator('#out').fill('PRIVATE EDIT FOR INTERNAL REVIEW')
+ p.get_by_role('radio',name='Findings',exact=True).press('Enter')
+ p.evaluate("""() => {window.handoffCopied='';Object.defineProperty(navigator.clipboard,'writeText',{configurable:true,value:async t=>{window.handoffCopied=t}})}""")
+ handoff=p.locator('#client-handoff')
+ # Two actions: open, copy. Neither requires assembling three internal drafts.
+ handoff.press('Enter')
+ modal=p.get_by_role('dialog',name='Client handoff')
+ expect(modal).to_be_visible()
+ expect(p.locator('#handoff-edits')).to_be_visible()
+ preview=p.locator('#handoff-text').input_value()
+ assert 'No payments' in preview and 'contact form' in preview.lower() and 'not approval' in preview
+ assert 'PRIVATE EDIT' not in preview and 'private blog' not in preview
+ assert 'Archived manual drafts' not in preview and 'Client reply evidence' not in preview
+ p.locator('#handoff-copy').press('Enter')
+ expect(p.locator('#handoff-status')).to_have_text('Copied to clipboard.')
+ assert p.evaluate('window.handoffCopied')==preview
+ p.evaluate("""Object.defineProperty(navigator.clipboard,'writeText',{configurable:true,value:async()=>{throw Error('Clipboard denied')}})""")
+ p.locator('#handoff-copy').press('Enter')
+ expect(p.locator('#handoff-status')).to_contain_text('selected for you to copy manually')
+ expect(p.locator('#handoff-text')).to_be_focused()
+ assert p.locator('#handoff-text').evaluate('(x)=>x.selectionStart===0 && x.selectionEnd===x.value.length')
+ assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ p.keyboard.press('Escape')
+ expect(modal).to_be_hidden();expect(handoff).to_be_focused()
+ expect(p.locator('#handoff-text')).to_have_value('')
+ p.get_by_role('radio',name='Brief (edited draft)',exact=True).press('Enter')
+ expect(p.locator('#out')).to_have_value('PRIVATE EDIT FOR INTERNAL REVIEW')
+ p.locator('#reply-text').fill('Client pending reply')
+ # Inject failures in both URL creation and anchor activation. A failed export
+ # must not acknowledge a backup, leave a live anchor, or change any user data.
+ guard=lambda: p.evaluate("!window.dispatchEvent(new Event('beforeunload',{cancelable:true}))")
+ p.evaluate("""() => {
+  window.exportOriginals={create:URL.createObjectURL, revoke:URL.revokeObjectURL, click:HTMLAnchorElement.prototype.click};
+  window.revoked=[];URL.revokeObjectURL=u=>{window.revoked.push(u);window.exportOriginals.revoke.call(URL,u)};
+  URL.createObjectURL=()=>{throw Error('Synthetic URL creation error')};
+ }""")
+ p.locator('#save-session').press('Enter')
+ expect(p.locator('#review-file-error')).to_contain_text('Could not download')
+ assert guard()
+ assert p.locator('a[download]').count()==0
+ p.evaluate("""() => {URL.createObjectURL=window.exportOriginals.create;
+  HTMLAnchorElement.prototype.click=function(){if(this.download)throw Error('Synthetic download error');return window.exportOriginals.click.call(this)}}""")
+ for button,expected in [('#download','Could not download the review'),('#save-session','Could not download the editable review'),('button:has-text("Redacted export + fingerprint")','Secure export failed')]:
+  p.locator(button).press('Enter')
+  expect(p.locator('#status')).to_contain_text(expected)
+  assert p.locator('a[download]').count()==0
+  assert guard()
+  expect(p.locator('#reply-text')).to_have_value('Client pending reply')
+  expect(p.locator('#out')).to_have_value('PRIVATE EDIT FOR INTERNAL REVIEW')
+ assert p.evaluate('window.revoked.length')==3
+ p.evaluate("""() => {HTMLAnchorElement.prototype.click=window.exportOriginals.click;URL.revokeObjectURL=window.exportOriginals.revoke}""")
+ with p.expect_download() as dl:p.locator('#save-session').press('Enter')
+ save=Path(temp)/f'handoff-{engine.name}-{width}.json';dl.value.save_as(save)
+ data=json.loads(save.read_text())
+ assert data['pendingText']=='Client pending reply' and data['drafts'][1]=='PRIVATE EDIT FOR INTERNAL REVIEW'
+ assert not guard()
+ with p.expect_download() as dl:p.locator('#download').press('Enter')
+ text=Path(temp)/f'handoff-{engine.name}-{width}.txt';dl.value.save_as(text)
+ assert 'PRIVATE EDIT FOR INTERNAL REVIEW' in text.read_text()
+ with p.expect_download() as dl:p.get_by_role('button',name='Redacted export + fingerprint',exact=True).press('Enter')
+ text=Path(temp)/f'handoff-redacted-{engine.name}-{width}.txt';dl.value.save_as(text)
+ assert 'SHA-256 of redacted review' in text.read_text()
+ # Control the actual File.text promise. If a new edit occurs while a restore
+ # is reading, no confirmation or replacement can silently overwrite it.
+ p.evaluate("""() => {const original=File.prototype.text;
+  window.releaseRead=null;File.prototype.text=function(){const f=this;
+   if(f.name.startsWith('slow-'))return new Promise((resolve,reject)=>{window.releaseRead=()=>original.call(f).then(resolve,reject)});
+   return original.call(f)
+  }
+ }""")
+ slow=Path(temp)/f'slow-{engine.name}-{width}.json';slow.write_text(save.read_text())
+ p.locator('#load-session').set_input_files(slow)
+ p.wait_for_function('typeof window.releaseRead==="function"')
+ p.locator('#out').fill('NEWER UNSAVED EDIT')
+ p.evaluate('window.releaseRead()')
+ expect(p.locator('#review-file-error')).to_contain_text('Your workspace changed')
+ expect(p.locator('#out')).to_have_value('NEWER UNSAVED EDIT')
+ # Newer file selection supersedes the first read, not vice versa.
+ p.evaluate('window.releaseRead=null')
+ p.locator('#load-session').set_input_files(slow)
+ p.wait_for_function('typeof window.releaseRead==="function"')
+ data['drafts'][1]='NEWEST SAVED EDIT'
+ newest=Path(temp)/f'newest-{engine.name}-{width}.json';newest.write_text(json.dumps(data))
+ dialogs=[]
+ def confirm_replace(d):
+  dialogs.append(d.message);d.accept()
+ p.on('dialog',confirm_replace)
+ p.locator('#load-session').set_input_files(newest)
+ expect(p.locator('#status')).to_contain_text('Editable review restored')
+ p.get_by_role('radio',name='Brief',exact=True).press('Enter')
+ expect(p.locator('#out')).to_have_value('NEWEST SAVED EDIT')
+ p.evaluate('window.releaseRead()')
+ p.wait_for_timeout(100)
+ expect(p.locator('#out')).to_have_value('NEWEST SAVED EDIT')
+ assert len(dialogs)==1,dialogs
+ assert not errors,errors
+ assert all(m=='GET' and u.startswith(url+'/') and body is None for m,u,body in traffic),traffic
+ print(f'PASS client handoff and fault recovery {engine.name} {width}px: two actions, private history excluded, keyboard/manual copy, 4 export faults, successful retry, superseded file reads',flush=True)
+ c.close()
+
 with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
  for engine in (w.chromium,w.webkit):
   b=engine.launch()
@@ -368,6 +482,7 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
    decision_checks(b,engine,width)
    revision_checks(b,engine,width,temp)
    channel_reply_checks(b,engine,width)
+   handoff_recovery_checks(b,engine,width,temp)
   recovery_checks(b,engine,temp)
   strict_judge_checks(b,engine,temp)
   b.close()
