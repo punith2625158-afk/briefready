@@ -151,17 +151,21 @@
   return {eligible,blocked}
  }
  function readiness(report,eff,acceptanceReadiness){
-  const explicit=clauses(eff),rows=[],taskIds=new Set([...report.tasks,...(report.graph?.blockedTasks||[]),...report.facts.filter(f=>f.kind==='Unclear'&&(f.dependency||f.held)).map(f=>f.id),...(report.conflicts||[]).flatMap(c=>c.affected)])
+  const rows=[],taskIds=new Set([...report.tasks,...(report.graph?.blockedTasks||[]),...report.facts.filter(f=>f.kind==='Unclear'&&(f.dependency||f.held)).map(f=>f.id),...(report.conflicts||[]).flatMap(c=>c.affected)])
   for(const id of taskIds){
    const scope=report.facts.filter(f=>f.id===id&&['Required','Unclear'].includes(f.kind))
    if(!scope.length||(!report.tasks.includes(id)&&!scope.some(f=>f.dependency||f.held||f.conflict)))continue
-   const name=id.toLowerCase()
-   const owners=report.facts.filter(f=>f.kind==='Owner'&&(f.quote.toLowerCase().includes(name)||(id==='Website'&&/\b(?:copy|content|images|logo)\b/i.test(f.quote))))
+   const owners=report.facts.filter(f=>{
+    if(f.kind!=='Owner'||f.held||f.conflict||f.role==='delivery')return false
+    if(f.forTask)return f.role==='input'&&f.forTask===id
+    if(!acceptanceReadiness?.inputResponsibilities?.entries.some(x=>x.at===f.at&&x.quote===f.quote))return false
+    const named=[...taskIds].filter(t=>new RegExp('\\b'+t.toLowerCase().replace(/[.*+?^${()|[\]\\]/g,'\\$&')+'\\b','i').test(f.quote))
+    return named.length?named.length===1&&named[0]===id:id==='Website'&&/\b(?:copy|content|images?|photos?|logo|text)\b/i.test(f.quote)
+   })
    const criteria=(acceptanceReadiness?.items.find(item=>item.id===id)?.criteria||[]).map(c=>c.evidence).filter(Boolean)
-   const namedOwners=explicit.filter(f=>new RegExp('\\b'+name.replace(/[.*+?^$${}()|[\]\\]/g,'\\$&')+'\\b','i').test(f.quote)&&/\b(?:input owner|owner|responsible for)\b/i.test(f.quote))
    const evidence=f=>locate(eff,f.at,f.quote)
    const unique=items=>[...new Map(items.map(e=>[e.messageId+':'+e.start,e])).values()]
-   rows.push({id,state:report.tasks.includes(id)?'in scope':'on hold',owners:unique([...owners.map(evidence).filter(Boolean),...namedOwners]),criteria:unique(criteria)})
+   rows.push({id,state:report.tasks.includes(id)?'in scope':'on hold',owners:unique(owners.map(evidence).filter(Boolean)),criteria:unique(criteria)})
   }
   return rows
  }
@@ -176,7 +180,13 @@
    const x=(a.get(id)||[]).sort(),y=(b.get(id)||[]).sort()
    if(JSON.stringify(x)!==JSON.stringify(y))changes.push({id,before:x,after:y})
   }
-  return {changes,added:after.tasks.filter(t=>!before.tasks.includes(t)),removed:before.tasks.filter(t=>!after.tasks.includes(t)),stale:after.staleAnswers}
+  const prior=new Map(before.readiness.map(t=>[t.id,t])),next=new Map(after.readiness.map(t=>[t.id,t]))
+  const readiness=[]
+  for(const id of new Set([...prior.keys(),...next.keys()])){
+   const a=prior.get(id)||null,b=next.get(id)||null
+   if(JSON.stringify(a)!==JSON.stringify(b))readiness.push({id,before:a,after:b})
+  }
+  return {changes,readiness,added:after.tasks.filter(t=>!before.tasks.includes(t)),removed:before.tasks.filter(t=>!after.tasks.includes(t)),stale:after.staleAnswers}
  }
  function preview(session,text,{mode='append',clause=null,questionId=null}={},held=new Set()){
   requireText(text,3000)

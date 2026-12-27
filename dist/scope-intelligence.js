@@ -125,7 +125,10 @@
       issues.push(item)
       if(group)groupedIssues.set(kind+'|'+group,item)
       block.forEach(t=>blocked.add(t))
-      if(question)questions.push({id:'Scope · '+id,q:question,w:block.length?11:9,reason:detail,downstreamImpact:Math.max(0,tasks.length-1)})
+      // A single budget decision must keep the classifier's stable topic across
+      // edits. Multiple currencies can still have independent conflicts.
+      const topic=kind==='budget-conflict'&&!questions.some(q=>q.id==='Budget')?'Budget':'Scope · '+id
+      if(question)questions.push({id:topic,issueId:id,q:question,w:block.length?11:9,reason:detail,downstreamImpact:Math.max(0,tasks.length-1)})
     }
     const edge=(task,requires,evidence,relation='dependency',status='stated')=>{
       if(task===requires||edges.some(e=>e.task===task&&e.requires===requires&&e.relation===relation))return

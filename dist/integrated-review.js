@@ -61,7 +61,7 @@
   const assets=/\b(?:copy|content|text|images?|photos?|photographs?|illustrations?|logos?|assets?|graphics?|videos?|documents?|designs?|mockups?|data|materials?)\b/i
   const supply=/\b(?:provide|provides|provided|supply|supplies|supplied|deliver|delivers|delivered|send|sends|sent|share|shares|shared|own|owns|owned|responsible for)\b/i
   const uncertain=/\b(?:maybe|might|could|perhaps|possibly|optional|tentative|TBD|unknown|unassigned|not|never|cannot|can not|pending|if|unless)\b|[?]/i
-  const entries=[...new Map(report.facts.filter(f=>f.kind==='Owner'&&!f.conflict&&!f.held&&!uncertain.test(f.quote)&&assets.test(f.quote)&&supply.test(f.quote)&&source.slice(f.at,f.at+f.quote.length)===f.quote).map(f=>[byEvidence(f),{at:f.at,quote:f.quote}])).values()]
+  const entries=[...new Map(report.facts.filter(f=>f.kind==='Owner'&&!f.conflict&&!f.held&&!uncertain.test(f.quote)&&(f.role==='input'||(!f.role&&assets.test(f.quote)&&supply.test(f.quote)))&&source.slice(f.at,f.at+f.quote.length)===f.quote).map(f=>[byEvidence(f),{at:f.at,quote:f.quote}])).values()]
   const inputGap=report.gaps.includes('Content owner')
   const gate=report.facts.some(f=>f.id==='Approval dependency'&&assets.test(f.quote))
   return {entries,state:entries.length?(inputGap?'partial':'stated'):(inputGap||gate?'missing':'not-assessed')}
@@ -93,7 +93,7 @@
   const promotedOffsets=new Set(facts.filter(f=>promoted.has(byEvidence(f))).map(f=>f.at))
   let questions=reconciled.questions.filter(q=>!q.id.startsWith('Review wording · ')||!promotedOffsets.has(Number(q.id.split(' · ').at(-1))))
   let gaps=[...reconciled.gaps]
-  const explicitCount=initial.items.filter(i=>i.criteria.some(c=>c.state==='specified')).length
+  const explicitCount=initial.items.filter(i=>i.criteria.length).length
   if(explicitCount){
    const needs=initial.items.filter(i=>i.checks.some(c=>['criteria','testability'].includes(c.id)&&c.state!=='pass'))
    if(!needs.length){
@@ -101,7 +101,7 @@
     gaps=gaps.filter(g=>g!=='Acceptance')
    }else{
     const labels=needs.map(i=>i.label)
-    const specific={id:'Acceptance',q:'What measurable acceptance conditions should '+labels.join(', ')+' satisfy?',w:5,reason:'Some acceptance wording is supplied, but those deliverables still need explicit measurable approval conditions.',downstreamImpact:0}
+    const specific={id:'Acceptance',q:'What measurable acceptance conditions should '+labels.join(', ')+' satisfy?',w:5,reason:'The supplied acceptance wording leaves those deliverables without measurable pass conditions.',downstreamImpact:0}
     if(questions.some(q=>q.id==='Acceptance'))questions=questions.map(q=>q.id==='Acceptance'?{...q,...specific}:q)
     else questions.push(specific)
     if(!gaps.includes('Acceptance'))gaps.push('Acceptance')

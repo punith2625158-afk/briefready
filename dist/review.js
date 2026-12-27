@@ -287,10 +287,17 @@ function review(source,held=new Set()) {
   const words=s.replace(urls,t=>' '.repeat(t.length))
   // A labeled owner/acceptance statement describes delivery metadata.
   // Its examples and acceptance actions do not commission new features.
-  const metadata=/^(.{1,70}?)\s+(input owner|acceptance(?: criteria)?|owner)\s*:\s*(\S.+)$/i.exec(words)
+  const metadata=/^(.{1,70}?)\s+(input owner|acceptance(?: criteria)?|owner)\s*:\s*(.*)$/i.exec(words)
   if(metadata&&taskIds(metadata[1]).length===1){
-   const kind=/acceptance/i.test(metadata[2])?'Constraint':'Owner'
-   add(kind==='Owner'?'Responsibility':'Acceptance',kind,s,at)
+   const acceptance=/acceptance/i.test(metadata[2])
+   const pending=!/[\p{L}\d]/u.test(metadata[3])||/\b(?:TBD|TBC|unassigned|unspecified|unknown|not decided|to be (?:confirmed|decided|assigned)|maybe|might|possibly|tentative|unconfirmed)\b/i.test(metadata[3])||(!acceptance&&/\b(?:not|nobody|no one|none|someone|anyone|who|never|optional)\b/i.test(metadata[3]))||source[at+s.length]==='?'
+   const before=facts.length
+   add(acceptance?'Acceptance':'Responsibility',pending?'Unclear':acceptance?'Constraint':'Owner',s,at)
+   if(facts.length>before){
+    const fact=facts.at(-1)
+    fact.forTask=taskIds(metadata[1])[0]
+    if(!acceptance)fact.role=/^input/i.test(metadata[2])?'input':'delivery'
+   }
    continue
   }
   // Bounded explicit storage scopes: a verb about personal data is not a shop.

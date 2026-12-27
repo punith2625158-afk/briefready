@@ -55,7 +55,14 @@
  const observable=/\b(?:returns?|displays?|shows?|includes?|contains?|exports?|downloads?|redirects?|rejects?|prevents?|requires?|sends?|stores?|lists?|deletes?|validates?)\s+(?:an? |the |all |no )?(?:\w+[ -]){0,4}(?:CSV|PDF|JSON|XML|XLSX|error message|confirmation message|receipt|success message|status code|unique title|title|date|timestamp|email address|file|record|row|column|user name|identifier|ID)\b/i;
  const vagueReview=/\b(?:pass(?:es)?|passes? the)\s+(?:the\s+)?(?:mobile|accessibility|visual|performance|security|manual|client)\s+(?:review|test|check|inspection)\b/i;
  const ownerMarker=/\b(?:owns?|owned by|responsible for|assigned to)\b|\bowner\s*:/i;
- const ownerUnresolved=/\b(?:TBD|unassigned|unknown|someone|anyone|who|to be assigned|not|never|no one|nobody|maybe|might|optional|unclear|unconfirmed)\b|[?]|(?:isn|won|doesn|don|can)['’]t\b/i;
+ const ownerUnresolved=/\b(?:TBD|TBC|to be confirmed|unassigned|unknown|someone|anyone|who|to be assigned|not|never|no one|nobody|maybe|might|optional|unclear|unconfirmed)\b|[?]|(?:isn|won|doesn|don|can)['’]t\b/i;
+ // A supplier is not the person accountable for implementing the task.
+ const inputMarker=/\b(?:inputs?|content|copy|images?|assets?|photos?|data)\s+owner\s*:|\b(?:owns?|responsible for)\s+(?:the\s+)?(?:(?:website|page|site|app)\s+)?(?:inputs?|copy|content|images?|assets?|photos?)\b/i;
+ function deliveryOwner(id,quote){
+  if(!ownerMarker.test(quote)||inputMarker.test(quote)||ownerUnresolved.test(quote)||/owner\s*:\s*$/i.test(quote))return false;
+  const label=/^(.{1,70}?)\s+owner\s*:/i.exec(quote);
+  return matches(id,label?label[1]:quote);
+ }
  const own=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
  const array=x=>Array.isArray(x)?x:[];
  const evidence=(source,e)=>e&&Number.isInteger(e.at)&&e.at>=0&&typeof e.quote==='string'&&e.quote.length>0&&source.slice(e.at,e.at+e.quote.length)===e.quote?{at:e.at,quote:e.quote}:null;
@@ -186,8 +193,8 @@
    const criterionConflicts=conflictingCriteria(specified);
    const linkedGaps=gaps.filter(g=>own(scopeGapMap,id)&&scopeGapMap[id].includes(g));
    const ownerEvidence=dedupe([
-    ...facts.filter(f=>f.kind==='Owner'&&!f.conflict&&!f.held&&!ownerUnresolved.test(f.quote)&&matches(id,f.quote)&&ownerMarker.test(f.quote)).map(f=>evidence(source,f)),
-    ...owners.filter(c=>matches(id,c.quote)).map(c=>evidence(source,c))
+    ...facts.filter(f=>f.kind==='Owner'&&!f.conflict&&!f.held&&f.role!=='input'&&deliveryOwner(id,f.quote)).map(f=>evidence(source,f)),
+    ...owners.filter(c=>deliveryOwner(id,c.quote)).map(c=>evidence(source,c))
    ].filter(Boolean));
    const blockers=safeBlockers.filter(b=>b.tasks.includes(id));
    const inherited=array(analysis.inference).filter(t=>t.task===id).flatMap(t=>array(t.evidence)).map(e=>evidence(source,e)).filter(Boolean);
