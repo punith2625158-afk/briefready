@@ -465,13 +465,16 @@ function renderFirstAction(root){
     for(const example of AcceptanceTestPlanner.boundaryCases(test))el('p','Illustrative boundary: '+example.actual+' '+test.bound.unit+' — '+(example.expected?'expected pass':'expected fail'),row,'tip')
     const key=JSON.stringify([source,test.id,test.status,test.bound,test.missing])
     const saved=acceptanceRecords.find(r=>r.key===key)
-    const result=el('p',saved?'Recorded observation: '+saved.actual+' — '+saved.evidence:'Not tested',row,'tip')
+    const describeObservation=(value)=>{const outcome=AcceptanceTestPlanner.evaluate(test,value);return 'User-recorded observation: '+value+(outcome===null?' — manual review':outcome?' — meets numerical threshold':' — outside numerical threshold')+'; not independently verified.'}
+    const result=el('p',saved?describeObservation(saved.actual):'Not tested',row,'tip');result.setAttribute('role','status')
     if(test.status!=='clarify'){
      const actualLabel=el('label','Observed result',row)
      const actual=el('input','',actualLabel);actual.type='text';actual.maxLength=120;actual.value=saved?.actual||'';actual.autocomplete='off';actual.spellcheck=false
      const evidenceLabel=el('label','Supporting evidence or observation',row)
      const evidence=el('textarea','',evidenceLabel);evidence.maxLength=1000;evidence.value=saved?.evidence||'';evidence.spellcheck=false
      const save=el('button','Record observation',row);save.type='button'
+     const clear=el('button','Remove recorded observation',row,'plain');clear.type='button';clear.disabled=!saved
+     clear.onclick=()=>{acceptanceRecords=acceptanceRecords.filter(r=>r.key!==key);actual.value='';evidence.value='';result.textContent='Not tested';clear.disabled=true;syncLeaveGuard();actual.focus()}
      save.onclick=()=>{
       const value=actual.value.trim(),proof=evidence.value.trim()
       if(!value||!proof){result.textContent='Enter a result and supporting observation.';return}
@@ -480,7 +483,7 @@ function renderFirstAction(root){
       if(!acceptanceRecords.some(r=>r.key===key)&&acceptanceRecords.length>=100){result.textContent='Observation limit reached.';return}
       acceptanceRecords=acceptanceRecords.filter(r=>r.key!==key)
       acceptanceRecords.push({key,actual:value,evidence:proof})
-      result.textContent='User-recorded observation: '+value+(outcome===null?' — manual review':outcome?' — meets numerical threshold':' — outside numerical threshold')+'; not independently verified.'
+      result.textContent=describeObservation(value);clear.disabled=false
       syncLeaveGuard()
      }
     }
