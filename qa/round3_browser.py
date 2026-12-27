@@ -137,6 +137,7 @@ def recovery_checks(b,engine,temp):
  saved=Path(temp)/f'archive-{engine.name}.json';dl.value.save_as(saved)
  data=json.loads(saved.read_text())
  assert len(data['draftArchive'])>=1 and 'q\nq\n' in ''.join(data['draftArchive'])
+ expect(p.locator('#export-history-warning')).to_be_visible()
  assert not guard()
  # Import a valid long archived draft, past the former per-entry cap.
  data['draftArchive'].append('Archived manual draft: '+('x'*810000))
@@ -237,6 +238,7 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
    expect(p.locator('#msg')).to_contain_text('Enter a project request')
    p.locator('#raw').fill(source);p.locator('#run').focus();p.keyboard.press('Enter')
    expect(p.locator('#facts')).to_contain_text('Page counts')
+   expect(p.locator('#export-history-warning')).to_be_hidden()
    p.get_by_text('Requirement states',exact=True).click()
    expect(p.locator('.first-action')).to_contain_text('Preview and accept a client reply')
    p.get_by_text('Requirement states',exact=True).click()
@@ -278,6 +280,7 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
    expect(disclosure).to_be_visible()
    expect(disclosure).to_contain_text('rejected and undone replies')
    expect(disclosure).to_contain_text('archived drafts')
+   expect(p.get_by_role('button',name='Redacted export + fingerprint',exact=True)).to_have_attribute('aria-describedby','export-history-warning')
    for control in ('all','download','print-review'):
     expect(p.locator('#'+control)).to_have_attribute('aria-describedby','export-history-warning')
    with p.expect_download() as event:p.locator('#save-session').click()
