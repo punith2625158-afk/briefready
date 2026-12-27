@@ -157,6 +157,55 @@
     if(limited||base.limited)return {limited:true,issues,edges,scope,revisions,blockedTasks:[],blockers:[],refinements,questions,impact:[],inference,cycleNodes:[]}
     const facts=Array.isArray(base.facts)?base.facts.filter(valid):[]
     const known=new Set(facts.map(f=>f.id))
+    // Work-start approval is distinct from release. Gate references do not authorize work.
+    const workGates=[],approvalEvents=[];
+    const approver='((?:[a-z][a-z-]{0,24}\\s+){0,3}(?:client|customer|lead|owner|manager|director|coordinator|supervisor|reviewer|approver|committee|team|administrator|admin|board|principal|editor))';
+    const workGate=new RegExp('^(?:(?:the|our|your)\\s+)?'+approver+'\\s+(?:must|shall|needs? to|is required to)\\s+approve\\s+(.+?)\\s+before\\s+(?:work|implementation|development)\\s+(?:begins|starts|can begin|can start)$','i');
+    const approvalEvent=new RegExp('^(?:(?:the|our|your)\\s+)?'+approver+'\\s+(has already approved|has approved|already approved|has not approved|has not yet approved|has revoked approval of)\\s+(.+)$','i');
+    const validActor=s=>!/\b(?:maybe|possibly|someone|anyone|not|never|no|if|unless|or|either|and|any|some|other)\b/i.test(s);
+    for(const e of values){
+      if(/^[ \t]*\?/.test(source.slice(e.at+e.quote.length)))continue;
+      const m=workGate.exec(e.quote),a=approvalEvent.exec(e.quote);
+      if(m&&validActor(m[1])){
+        const task=taskId(m[2]);
+        if(task)workGates.push({task,actor:clean(m[1]),e});
+      }else if(a&&validActor(a[1])){
+        const task=taskId(a[3]);
+        if(task)approvalEvents.push({task,actor:clean(a[1]),positive:!/\b(?:not|revoked)\b/i.test(a[2]),e});
+      }
+    }
+    const approvalClauses=[...workGates,...approvalEvents].map(x=>x.e);
+    const withinApproval=f=>approvalClauses.some(e=>f.at>=e.at&&f.at+f.quote.length<=e.at+e.quote.length);
+    function requestedTarget(task){
+      const direct=facts.filter(f=>f.id===task&&(f.kind==='Required'||f.held));
+      if(direct.some(f=>!withinApproval(f)))return true;
+      // Legacy de-duplication can preserve an incidental first mention and
+      // discard the later explicit request. Recover only a strict task list.
+      const e=values.find(e=>{
+        if(/^[ \t]*\?/.test(source.slice(e.at+e.quote.length)))return false;
+        const request=/^(?:please\s+)?(?:build|add|create|implement|enable|develop|design|deliver|we need|we require)\s+(.+)$/i.exec(e.quote);
+        if(!request)return false;
+        const ids=request[1].split(/\s*,\s*|\s+and\s+/i).map(x=>taskId(x));
+        return ids.every(Boolean)&&ids.includes(task);
+      });
+      if(!e)return false;
+      if(facts.some(f=>f.id===task&&(f.conflict||f.kind==='Excluded')))return true;
+      if(!direct.length)return false;
+      refinements.push({type:'work-approval-request',task,evidence:e,held:direct.some(f=>f.held)});
+      return true;
+    }
+    for(const gate of workGates){
+      const relevant=approvalEvents.filter(a=>a.actor===gate.actor&&a.task===gate.task);
+      const stated=relevant.length>0&&relevant.every(a=>a.positive);
+      refinements.push({type:'work-approval',task:gate.task,evidence:gate.e});
+      for(const a of relevant)refinements.push({type:'work-approval',task:a.task,evidence:a.e});
+      if(!requestedTarget(gate.task))continue;
+      const prerequisite='Approval: '+gate.actor+' for '+gate.task;
+      edge(gate.task,prerequisite,[gate.e,...(stated?relevant.map(a=>a.e):[])],'approval',stated?'stated':'pending');
+      if(!stated)issue('approval-pending',[gate.task],'Approval required before work begins',
+        'Work on '+gate.task+' explicitly requires approval from '+gate.actor+' before starting. The supplied request does not establish unambiguous approval.',
+        [gate.e,...relevant.map(a=>a.e)],'Has '+gate.actor+' approved '+gate.task+', and where is that approval recorded?','blocker',[gate.task]);
+    }
     const launchDates=[],gates=[],deliveries=[],pending=[]
     const initialPages=[],revisedPages=[],budgetRules=[]
     for(const e of values){
@@ -530,6 +579,10 @@
       }else if(r.type==='task-exclusion'){
         removeEvidence(e,[r.task]);add(r.task,'Excluded',e)
         if(!facts.some(f=>f.id===r.task&&f.kind==='Unclear'))removeQuestions.add(r.task)
+      }else if(r.type==='work-approval-request'){
+        add(r.task,r.held?'Unclear':'Required',e,r.held?{held:true}:{});
+      }else if(r.type==='work-approval'){
+        removeEvidence(e,['Review wording','Approval','Approval dependency',r.task]);add('Approval dependency','Constraint',e);
       }else if(r.type==='pending-approval'){
         removeEvidence(e,['Review wording']);add('Approval dependency','Constraint',e)
       }
