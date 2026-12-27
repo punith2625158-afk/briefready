@@ -59,9 +59,9 @@ const terms = [
  ['Blog',/\bblogs?\b/i],
  ['Payments',/\b(?:payment processing|payment gateway|payments?|check[ -]?out|stripe|paypal|upi|online pay|razorpay)\b/i],
  ['Login',/\b(?:log[ -]?in|sign[ -]?(?:in|up)|authentication|accounts?|registration)\b(?! (?:forms?|page fields?)\b)/i],
- ['Booking',/\b(?:(?:booking|appointment|reservation) (?:calendar|page|form)|bookings?|appointments?|scheduling|reservations?|book (?:a |an )?(?:slot|session|table|room)s?)\b/i],
+ ['Booking',/\b(?:(?:booking|appointment|reservation) (?:calendar|page|form|feature|system)|bookings?|appointments?|scheduling|reservations?|book (?:a |an )?(?:slot|session|table|room)s?)\b/i],
  ['Store',/\b(?:online shop|online store|shop|store|e-?commerce|shopping cart|cart|product (?:catalog(?:ue)?|listings?))\b/i],
- ['Search',/\bsearch(?: bar)?\b/i], ['Filters',/\b(?:(?:date|price|category) )?filters?\b/i],
+ ['Search',/\bsearch(?: bar| feature)?\b/i], ['Filters',/\b(?:(?:date|price|category) )?filters?(?: feature)?\b/i],
  ['Chat',/\b(?:live chat(?: feature)?|chat feature|chat|messaging)\b/i], ['Export',/\b(?:(?:CSV|PDF|Excel|XLSX) )?(?:export|download)s?\b/i],
  ['Map',/\b(?:google )?maps?\b/i], ['Gallery',/\b(?:photo |image )?(?:galleries|gallery)\b/i],
  ['Menu',/\b(?:(?:food|dinner|restaurant|lunch|navigation) )?menus?\b/i],
@@ -148,6 +148,23 @@ function *clauses(source) {
    yield {quote,at:line.index+part.index+part[0].indexOf(quote)}
   }
  }
+}
+
+// Only a standalone list of independently named features may share the
+// final optional predicate. Do not generalize a child modifier to a parent.
+function optionalFeatureList(words){
+ const m=/^(.{1,120})\s+(?:are|will be)\s+optional$/i.exec(words)
+ if(!m)return new Map()
+ const names=m[1].split(/\s*,\s*(?:and\s+)?|\s+and\s+/i).map(x=>x.trim().replace(/^(?:the|a|an)\s+/i,''))
+ if(names.length<2||names.length>6)return new Map()
+ const allowed=new Set(['Search','Filters','Blog','Chat','Booking','Login','Notifications','Wishlist','Gallery','File upload','Password reset'])
+ const values=new Map()
+ for(const name of names){
+  const hits=terms.filter(([id,re])=>allowed.has(id)&&new RegExp('^(?:'+re.source+')$','i').test(name))
+  if(hits.length!==1||values.has(hits[0][0]))return new Map()
+  values.set(hits[0][0],name)
+ }
+ return values
 }
 
 // Polarity applies to the local item or a shared list, never to a parent
@@ -597,6 +614,7 @@ function review(source,held=new Set()) {
   if(/^(?:no|without)\s+outbound\s+e-?mail$/i.test(words)||emailSend.test(words)||reminderAction&&emailReminderChannel.test(words)||negative.test(words)&&/\b(?:use|via|by|over|using)\s+e-?mail\b/i.test(words))add('Outbound email',role,s,at)
   if(smsProhibition.test(words))add('Outbound SMS','Excluded',s,at)
   if(reminderAction)add('Reminders',role,s,at)
+  const sharedOptional=optionalFeatureList(words)
   for(const [id,re] of terms) {
    if(owner&&['Report','Design'].includes(id))continue
    if(retention&&['Timing','Store'].includes(id))continue
@@ -606,9 +624,9 @@ function review(source,held=new Set()) {
    for(const hit of words.matchAll(new RegExp(re.source,'gi'))){
     if(facts.length>=140){limited=true;break}
     if(custom&&hit.index>=pageStart&&hit.index+hit[0].length<=pageEnd&&!constraintIds.has(id))continue
-    // A booking noun modifying a channel-specific reminder does not commission
-    // or prohibit the separate capability to make a booking.
-    if(id==='Booking'&&reminderAction&&/^\s+reminders?\s+(?:via|by|over|using)\s+(?:e-?mail|SMS|text messages?|WhatsApp|push notifications?)\b/i.test(words.slice(hit.index+hit[0].length)))continue
+    // A booking noun modifying a reminder does not commission or
+    // prohibit the separate capability to make a booking.
+    if(id==='Booking'&&reminderAction&&/^\s+reminders?\b/i.test(words.slice(hit.index+hit[0].length)))continue
     // Explicit order-history storage is a data policy, not a storefront.
     if(id==='Store'&&/^store$/i.test(hit[0])&&/^(?:please\s+)?(?:(?:do not|don't|don’t|never|must not)\s+)?store\s+(?:(?:the|any|all)\s+)?order histor(?:y|ies)$/i.test(words))continue
     if(id==='Payments'&&paymentEmail&&hit.index===paymentEmail.index)continue
@@ -632,7 +650,7 @@ function review(source,held=new Set()) {
     if(id==='App'&&/^(?:portal|app|platform|system)$/i.test(hit[0])&&
       /\b(?:on|in|through|via)\s+(?:the|this|our|your)\s*$/i.test(words.slice(0,hit.index))&&
       /^(?:please\s+)?(?:do not|don't|don’t|never)\s+(?:take|accept|process|enable|offer|support|allow)\s+[^.;]{0,70}\b(?:payments?|checkout)\b/i.test(words))continue
-    let kind=kindFor(id,hit,words,owner)
+    let kind=sharedOptional.has(id)?'Unclear':kindFor(id,hit,words,owner)
     if(restricted.test(words.slice(hit.index+hit[0].length))&&restricted.test(words.slice(hit.index+hit[0].length).split(/\b(?:and|with|including|without)\b/i)[0]))kind='Unclear'
     if(kind==='Context'){add('Existing work','Constraint',s,at);continue}
     if(owner&&!constraintIds.has(id)&&kind==='Constraint')continue
@@ -1019,8 +1037,8 @@ function review(source,held=new Set()) {
  if(approvalClauses.length&&approvalClauses.every(f=>linkedApprovalOffsets.has(f.at)))questions.delete('Approval dependency')
  // Explicit uncertainty about the exact same standalone feature can
  // invalidate a previously requested task, in either clause order.
- for(const f of facts.filter(f=>f.kind==='Unclear'&&!f.conflict&&!f.field&&(/^(?:maybe|possibly|perhaps)\s+(?:add|include|enable|implement|build)\s+/i.test(f.quote)||/^(?:the )?[^,.!?]{1,70}\s+(?:is|are|will be)\s+optional$/i.test(f.quote)))){
-  const target=f.quote.replace(/^(?:maybe|possibly|perhaps)\s+(?:add|include|enable|implement|build)\s+(?:an? |the )?/i,'').replace(/^(?:the )?([^,.!?]{1,70})\s+(?:is|are|will be)\s+optional$/i,'$1')
+ for(const f of facts.filter(f=>f.kind==='Unclear'&&!f.conflict&&!f.field&&(/^(?:maybe|possibly|perhaps)\s+(?:add|include|enable|implement|build)\s+/i.test(f.quote)||/^(?:the )?[^,.!?]{1,70}\s+(?:is|are|will be)\s+optional$/i.test(f.quote)||optionalFeatureList(f.quote).has(f.id)))){
+  const target=optionalFeatureList(f.quote).get(f.id)||f.quote.replace(/^(?:maybe|possibly|perhaps)\s+(?:add|include|enable|implement|build)\s+(?:an? |the )?/i,'').replace(/^(?:the )?([^,.!?]{1,70})\s+(?:is|are|will be)\s+optional$/i,'$1')
   const earlier=facts.filter(g=>g.kind==='Required'&&g.id===f.id&&!g.field&&g.quote.toLowerCase()===target.toLowerCase())
   if(!earlier.length)continue
   recordConflict('Optional or required',[...earlier,f],[f.id],'The same feature is both requested and marked optional.')
