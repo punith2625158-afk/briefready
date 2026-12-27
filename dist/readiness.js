@@ -154,8 +154,23 @@
   'Report':['Report recipient','Report data source']
  };
  function conflictingCriteria(rows){
-  const bounds=new Map(),collisions=new Map();
+  const bounds=new Map(),polarity=new Map(),collisions=new Map();
   for(const c of rows){
+   // A narrowly scoped Boolean criterion can also contradict its own negation.
+   // Match exact named subject, verb and object; never merge conditions or synonyms.
+   const b=/^(.{1,100}?)\s+acceptance(?: criteria)?\s*:\s*(?:(must not|shall not|do not|never|must|shall)\s+)?(display|show|send|return|include|contain|export|download|redirect|reject|prevent|store|list|delete|validate)\s+(.{1,120})$/i.exec(c.quote);
+   if(b&&c.testable&&!/\b(?:if|unless|when|while|until|after|before|except|only|either|or|and|but|depending|not|never|without)\b/i.test(b[4])){
+    const norm=s=>s.toLowerCase().trim().replace(/\s+/g,' ');
+    const key=[norm(b[1]),norm(b[3]),norm(b[4])].join('\0');
+    const negative=/^(?:must not|shall not|do not|never)$/i.test(b[2]||'');
+    const limit=[b[2],b[3],b[4]].filter(Boolean).join(' ');
+    const previous=polarity.get(key)||[];
+    for(const p of previous)if(p.negative!==negative){
+     collisions.set(p.c,{at:p.c.at,quote:p.c.quote,limit:p.limit,type:'polarity'});
+     collisions.set(c,{at:c.at,quote:c.quote,limit,type:'polarity'});
+    }
+    previous.push({negative,c,limit});polarity.set(key,previous);
+   }
    // Compare only identical surrounding wording and units. Do not infer
    // equivalence across different metrics, alternatives or conditional clauses.
    if(/\b(?:if|unless|either|or|except|depending|not)\b/i.test(c.quote))continue;
@@ -259,7 +274,7 @@
    const sealed=accepted.length>0&&open.length===0&&linkedGaps.length===0;
    const checks=[
     makeCheck('scope',sealed?'pass':open.length?'blocked':'open',sealed?'Explicit deliverable detected without a conflicting or held finding.':open.length?'Scope remains unresolved or held for clarification.':linkedGaps.length?'Unresolved scope decisions: '+linkedGaps.join(', ')+'.':'Confirm this deliverable before committing work.',scoped.map(f=>evidence(source,f))),
-    makeCheck('criteria',criterionConflicts.length?'blocked':specified.length>0&&unresolved.length===0?'pass':'open',criterionConflicts.length?'Contradictory numerical acceptance bounds must be reconciled.':specified.length>0&&unresolved.length===0?'Explicit acceptance wording supplied for this deliverable.':unresolved.length?'Acceptance wording is incomplete or conditional.':'No explicit acceptance criterion mapped to this deliverable.',scopedCriteria.map(c=>evidence(source,c))),
+    makeCheck('criteria',criterionConflicts.length?'blocked':specified.length>0&&unresolved.length===0?'pass':'open',criterionConflicts.length?(criterionConflicts.some(e=>e.type==='polarity')?'Contradictory acceptance conditions must be reconciled.':'Contradictory numerical acceptance bounds must be reconciled.'):specified.length>0&&unresolved.length===0?'Explicit acceptance wording supplied for this deliverable.':unresolved.length?'Acceptance wording is incomplete or conditional.':'No explicit acceptance criterion mapped to this deliverable.',scopedCriteria.map(c=>evidence(source,c))),
     makeCheck('testability',!criterionConflicts.length&&specified.length>0&&unresolved.length===0&&specified.every(c=>c.testable)?'pass':'open',!criterionConflicts.length&&specified.length>0&&unresolved.length===0&&specified.every(c=>c.testable)?'Every detected criterion has an observable or measurable pass condition.':'Specify measurable pass conditions; this is not proof that tests passed.',scopedCriteria.map(c=>evidence(source,c))),
     makeCheck('owner',ownerConflict||ownerPending?'open':ownerEvidence.length?'pass':'open',ownerPending?'Explicit delivery-owner wording remains unresolved.':ownerConflict?'Different explicit owner assignments need clarification.':ownerEvidence.length?'Explicit accountability wording links an owner to this deliverable.':'Name who owns this deliverable; content ownership alone does not prove accountability.',[...ownerEvidence,...[...pendingGroups.values()].flat()]),
     makeCheck('dependencies',blocked?'blocked':'pass',blocked?(blockers.map(b=>b.reason).filter(Boolean).join(' · ')||'An explicit dependency or prerequisite is unresolved.'):'No unresolved prerequisite detected in the supplied request; unknown dependencies are not ruled out.',[...blockers.flatMap(b=>b.evidence),...inherited,...oldGates])
