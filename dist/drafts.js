@@ -147,7 +147,14 @@ const Drafts = (() => {
  function redactExport(text){
   // Match only from the start of a local-part character run; an interior
   // word boundary would repeatedly rescan malformed punctuation-heavy text.
- return text.replace(/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----|$)/g,'[PRIVATE KEY REDACTED]').replace(/(?<![A-Z0-9._%+-])([.%+-]*)[A-Z0-9_][A-Z0-9._%+-]*@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,'$1[EMAIL REDACTED]')
+ return text
+ // Conventional environment variable names are matched as complete keys;
+ // redact only the assigned value, keeping adjacent configuration fields.
+ .replace(/(?<![\w-])(["']?)(AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN|OPENAI_API_KEY|ANTHROPIC_API_KEY|GOOGLE_API_KEY|GITHUB_TOKEN|GH_TOKEN|VERCEL_TOKEN|STRIPE_SECRET_KEY)\1([ \t]*[:=][ \t]*)("(?:\\[^\r\n]|[^"\\\r\n])*"|'(?:\\[^\r\n]|[^'\\\r\n])*'|[^\s,;'"{}\[\]]+)/g,(_,q,key,sep,value)=>q+key+q+sep+(/["']/.test(value[0])?value[0]+'[SECRET REDACTED]'+value[0]:'[SECRET REDACTED]'))
+ // Userinfo is confined to the authority, before the final @. Apply
+ // before e-mail recognition so that the destination host is retained.
+ .replace(/\b(https?:\/\/)[^/\s?#<>"']+@/gi,'$1[USERINFO REDACTED]@')
+ .replace(/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----|$)/g,'[PRIVATE KEY REDACTED]').replace(/(?<![A-Z0-9._%+-])([.%+-]*)[A-Z0-9_][A-Z0-9._%+-]*@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,'$1[EMAIL REDACTED]')
  .replace(/\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[A-Z0-9]{16})\b/g,'[TOKEN REDACTED]')
  .replace(/\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\b/g,'[JWT REDACTED]')
  .replace(/\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^\s<>"']+/gi,'[CONNECTION STRING REDACTED]')
