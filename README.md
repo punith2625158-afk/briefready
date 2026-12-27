@@ -38,7 +38,7 @@ Also implemented: editable brief/checklist/questions; exact source navigation; r
 
 These are illustrative review scenarios, not measured financial savings. The tool does not guarantee that every ambiguity is detected. Confirm scope, price, authorization and delivered work with the client.
 
-**Try delivery verification:** paste `Build a dashboard. Dashboard owner: Alice. Dashboard acceptance: display at least 20 rows.` Open Dashboard in the readiness panel and expand **Acceptance test planner**. Record 19 with a supporting observation; the threshold is not met. Change it to 20 and record again; it meets the threshold. Save an editable review, reload and restore it. A reviewed change of the criterion to 30 removes the old observation from the current review. This is a proposed check and user-recorded result, not independent test execution or approval. [Verified planner workflow](docs/ROUND3_CURRENT.md#acceptance-test-planner).
+**Try delivery verification:** paste `Build a dashboard. Dashboard owner: Alice. Dashboard acceptance: display at least 20 rows.` Open Dashboard in the readiness panel and expand **Acceptance test planner**. Record 19 with a supporting observation; the threshold is not met. Change it to 20 and record again; it meets the threshold. Save an editable review, reload and restore it. A reviewed change of the criterion to 30 removes the old observation from the current review. Malformed measurement values, blank supporting observations and duplicate records are refused on import without losing the existing workspace. This is a proposed check and user-recorded result, not independent test execution or approval. [Verified planner workflow](docs/ROUND3_CURRENT.md#acceptance-test-planner).
 
 ## Run locally
 
