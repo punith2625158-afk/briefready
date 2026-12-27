@@ -15,7 +15,7 @@ BriefReady is a browser-based, privacy-first requirements review tool for freela
 4. Answer the next eligible question with `Include Home, About, Services, Pricing and Contact pages.` Preview and accept. The preserved original and client reply are separately traceable. Use **Undo last accepted reply** to reverse the change.
 5. Edit the generated brief, checklist or questions. Copy a section, or save an editable JSON review and restore it after reload. Full exports may contain rejected and undone replies; inspect before sharing.
 
-To test a different conflict, choose **Try a scope conflict example**, or paste a request in which launch precedes required content approval. The product reports blockers rather than inventing a solution.
+For a second walkthrough, select **Dashboard: conflicting limits and owners** from **Try an example**. Copy the question about 20 rows minimum and 10 maximum. Replace the maximum with 30 in a client reply, preview the change and accept it. The next question asks who owns delivery. [Run the ten scripted scenarios](qa/decision-survey.md) to compare the behavior against the earlier release.
 
 ## What Round 3 delivered
 
@@ -49,6 +49,7 @@ node --test *regressions.cjs tests.cjs benchmark.cjs generated-audit.cjs
 node expanded-audit.cjs
 STRICT_SEMANTIC_GATE=1 MIN_SEMANTIC_RECALL=.98 node qa/semantic-review.cjs
 node qa/domain-challenge.cjs
+node qa/decision-survey.cjs
 node qa/round3-disclosed-replay.cjs
 python -m pip install -r requirements-test.txt
 python -m playwright install --with-deps chromium webkit

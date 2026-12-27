@@ -112,6 +112,16 @@
    }
    const text=span.removed.length?span.working.trim().replace(/[ \t]{2,}/g,' '):e.text
    if(!q&&!base.gaps.includes(id)){
+    if(e.question.decision){
+     const {task,check}=e.question.decision
+     const item=base.readiness.items.find(i=>i.id===task)
+     const result=item?.checks.find(c=>c.id===check)
+     const backed=result?.state==='pass'&&result.evidence.some(ev=>locate(eff,ev.at,ev.quote)?.messageId===e.id)
+     if(!backed||e.question.unresolved||check==='criteria'&&!item.checks.some(c=>c.id==='testability'&&c.state==='pass')){
+      stale.push({id,text,messageId:e.id,reason:'The reply does not supply a clear replacement for this decision.'})
+      continue
+     }
+    }
     if(!e.question.unresolved)answered.push({id,text,messageId:e.id,recognized:true})
     continue
    }
@@ -120,10 +130,11 @@
   }
   const recordedIds=new Set(answered.filter(a=>a.recognized).map(a=>a.id))
   const open=base.questions.filter(q=>!recordedIds.has(q.id))
-  const ranked=rankQuestions(open,base)
   const facts=base.facts.map(f=>({...f,evidence:locate(eff,f.at,f.quote)}))
   if(facts.some(f=>!f.evidence))throw Error('Unable to map a finding to a source message.')
   const mapEvidence=e=>({...e,evidence:locate(eff,e.at,e.quote)})
+  const ranked=rankQuestions(open.map(q=>q.decision?
+   {...q,decision:{...q.decision,evidence:q.decision.evidence.map(mapEvidence)}}:q),base)
   const acceptance=base.readiness
   const acceptanceReadiness=acceptance&&{
    ...acceptance,items:acceptance.items.map(item=>({...item,evidence:item.evidence.map(mapEvidence),criteria:item.criteria.map(mapEvidence),checks:item.checks.map(check=>({...check,evidence:check.evidence.map(mapEvidence)}))})),
@@ -160,7 +171,12 @@
   const eligible=[]
   while(pool.length){
    const value=q=>q.covers.filter(x=>uncovered.has(x)).length/q.effort
-   const safety=q=>q.w>=10?3:q.id==='Approval dependency'?2:q.w>=9?1:0
+   const safety=q=>{
+    if(q.w>=10)return 5
+    if(q.id==='Approval dependency')return 4
+    if(q.decision)return q.decision.check==='criteria'?2:1
+    return q.w>=9?3:0
+   }
    // Resolve critical safety decisions first; optimize coverage/effort among
    // questions with the same safety class. Always explain the estimated score.
    pool.sort((a,b)=>safety(b)-safety(a)||value(b)-value(a)||(b.w||0)-(a.w||0)||(b.downstreamImpact||0)-(a.downstreamImpact||0)||a.id.localeCompare(b.id))
@@ -225,6 +241,7 @@
   const q=questionId?before.report.questions.find(q=>q.id===questionId):null
   if(questionId&&!q)throw Error('This question changed. Select a current question.')
   const event={id,text,mode,replace,status:'accepted',createdVersion:session.version+1,holds:[...held],question:q?{id:q.id,signature:before.context(q,before.base)}:null}
+  if(q?.decision)event.question.decision={task:q.decision.task,check:q.decision.check}
   const next={...session,version:session.version+1,events:[...session.events,event]}
   const after=audit(next,held)
   if(q&&after.report.staleAnswers.some(a=>a.messageId===id))event.question.unresolved=true

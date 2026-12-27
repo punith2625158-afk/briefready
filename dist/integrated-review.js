@@ -6,11 +6,11 @@
  else root.reviewProject=factory((source,held)=>review(source,held),BriefReadyScopeIntelligence,assessReadiness)
 })(typeof globalThis==='undefined'?this:globalThis,function(baseReview,scopeIntelligence,assess){
  const byEvidence=e=>e.at+'\0'+e.quote
- function graphWithAcceptance(graph,promoted,promotedOwners){
-  if(!graph||!Array.isArray(graph.nodes)||!Array.isArray(graph.edges)||(!promoted.size&&!promotedOwners.size))return graph
+ function graphWithAcceptance(graph,promoted,promotedOwners,disputed){
+  if(!graph||!Array.isArray(graph.nodes)||!Array.isArray(graph.edges)||(!promoted.size&&!promotedOwners.size&&!disputed.size))return graph
   const nodes=graph.nodes.map(n=>({...n}))
   let category=nodes.find(n=>n.type==='category'&&n.label==='Acceptance')
-  if(!category){
+  if(!category&&promoted.size){
    const ids=new Set(nodes.map(n=>n.id))
    let i=nodes.length;while(ids.has('n'+i))i++
    category={id:'n'+i,type:'category',label:'Acceptance'};nodes.push(category)
@@ -23,6 +23,7 @@
   const reviewCategory=nodes.find(n=>n.type==='category'&&n.label==='Review wording')
   const edges=graph.edges.map(e=>{
    const key=byEvidence(e)
+   if(disputed.has(key)&&['classifies','applies to'].includes(e.relation))return {...e,status:'Unclear'}
    if(promotedOwners.has(key)){
     if(e.relation==='classifies'&&e.to===reviewCategory?.id)return {...e,to:responsibility.id,status:'Owner'}
     if(e.relation==='applies to')return {...e,status:'Owner'}
@@ -120,9 +121,23 @@
   const covered=f=>overlaps.some(i=>i.evidence.some(e=>e.at===f.at&&e.quote===f.quote))
   if(overlaps.length&&unresolved.length&&unresolved.every(covered))questions=questions.filter(q=>q.id!=='Export'||q.q!=='A format is restricted to one role but another role is also allowed. Is that role included in the restricted role, an exception, or excluded?')
   let gaps=[...reconciled.gaps]
+  // A conflict already detected by readiness needs a specific client decision.
+  // Only use the recognized measurement phrases, never names or entire clauses.
+  const disputed=new Set()
+  for(const item of initial.items)for(const check of item.checks){
+   const evidence=check.conflictEvidence
+   if(!evidence)continue
+   const owner=check.id==='owner'
+   const title=item.label+(owner?' · Delivery owner':' · Acceptance limits')
+   const q=owner?'Who is accountable for delivering the '+item.label.toLowerCase()+'?':
+    item.label+' — should the acceptance limit be “'+evidence[0].limit+'”, “'+evidence[1].limit+'” or a different target?'
+   const reason=owner?'The request names different owners for the same deliverable.':'Both limits cannot be met at the same time.'
+   questions.push({id:title,q,reason,w:9,decision:{task:item.id,check:check.id,evidence}})
+   for(const e of evidence)disputed.add(byEvidence(e))
+  }
   const explicitCount=initial.items.filter(i=>i.criteria.length).length
   if(explicitCount){
-   const needs=initial.items.filter(i=>i.checks.some(c=>['criteria','testability'].includes(c.id)&&c.state!=='pass'))
+   const needs=initial.items.filter(i=>!i.checks.some(c=>c.id==='criteria'&&c.conflictEvidence)&&i.checks.some(c=>['criteria','testability'].includes(c.id)&&c.state!=='pass'))
    if(!needs.length){
     questions=questions.filter(q=>q.id!=='Acceptance')
     gaps=gaps.filter(g=>g!=='Acceptance')
@@ -137,8 +152,13 @@
   const copyOwner=facts.find(f=>f.id==='Responsibility'&&f.kind==='Owner'&&/\bapproved\s+(?:(?:website|site|page|product|brand|marketing|catalogue?)\s+)?(?:copy|content|text|photos?|photographs?|images?|graphics?|illustrations?|logos?|assets?|documents?|videos?|designs?|mockups?)\b/i.test(f.quote))
   if(copyOwner)questions=questions.map(q=>q.id==='Content owner'?{...q,q:'Who will provide any remaining images or other content, if needed?',reason:'An approved input delivery responsibility is already stated: “'+copyOwner.quote+'”. Confirm only the remaining assets.'}:q)
   questions.sort((a,b)=>b.w-a.w||(b.downstreamImpact||0)-(a.downstreamImpact||0))
-  const result={...reconciled,facts,questions,gaps,semanticGraph:graphWithAcceptance(reconciled.semanticGraph,promoted,promotedOwners)}
+  const result={...reconciled,facts,questions,gaps,semanticGraph:graphWithAcceptance(reconciled.semanticGraph,promoted,promotedOwners,disputed)}
   result.readiness={...assess(source,result,{dependencies:result.scopeIntelligence}),inputResponsibilities:inputResponsibilities(source,result)}
+  // Calculate coverage on the original evidence before quarantining disputed
+  // assertions. Otherwise the second pass would lose the numerical conflict.
+  if(disputed.size)result.facts=facts.map(f=>disputed.has(byEvidence(f))&&
+    ((f.kind==='Owner'&&f.id==='Responsibility')||(f.kind==='Constraint'&&f.id==='Acceptance'))
+    ?{...f,kind:'Unclear',conflict:true}:f)
   return result
  }
  return reviewProject
