@@ -637,6 +637,8 @@ footer{color:#737b8e}
  .filters button[aria-pressed=true] {border-color:currentColor;background:var(--bg,var(--tone))}
  .first-action-link {color:#175b70;background:#f5fafb;border-color:#c2d4db}
  .first-action-link:hover:not(:disabled) {background:#e5f1f4;border-color:#7895a0}
+ /* Preserve the already-contrasting resting boundary; strengthen the hover boundary. */
+ button.first-action-link:hover:not(:disabled) {border-color:#748792}
  .fact:hover {background:#f1f7f8;box-shadow:inset 3px 0 0 #7895a0}
  .fact.chosen,.fact.chosen:hover {background:#edf5f7;box-shadow:inset 3px 0 0 #175b70}
  .paper blockquote {overflow-wrap:anywhere}
