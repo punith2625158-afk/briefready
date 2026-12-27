@@ -373,6 +373,7 @@ function renderFirstAction(root){
  const critical=[...report.questions,...(report.blockedQuestions||[])].filter(q=>q.w>=9)
  if(critical.length)el('p',critical.length+' critical clarification '+(critical.length===1?'decision remains':'decisions remain')+'. Confirm before affected work proceeds.',readiness,'notice')
  el('p',assessment.rubric.interpretation,readiness,'tip')
+ el('p','Before quoting: agree scope, price assumptions and exclusions. Before starting: resolve blockers and confirm owners and prerequisites. Before delivery: agree acceptance criteria and verify the actual work. This review does not approve a quote, authorize work or certify delivery.',readiness,'tip')
  if(totals.invalidEvidence)el('p','Some evidence could not be verified. Review the source before relying on this assessment.',readiness,'notice')
  const inputs=assessment.inputResponsibilities
  if(inputs&&inputs.state!=='not-assessed'){
