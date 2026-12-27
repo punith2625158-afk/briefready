@@ -62,15 +62,35 @@ function transition(req,to,{evidence,reason,confirmedByHuman=false,resolvedBlock
 // Pure comparison of two projected requirement snapshots and explicit graphs.
 function compareSnapshots(before,after,oldReport,newReport){
  const a=new Map(before.map(r=>[r.label,r.state])),b=new Map(after.map(r=>[r.label,r.state]))
- const values=report=>{const map=new Map();for(const f of report.facts||[]){const label=f.id+(f.field?' · '+f.field:'')+(f.scope?' · '+f.scope:'');if(!map.has(label))map.set(label,[]);map.get(label).push(f.kind+': '+clean(f.quote)+(f.quantity?' ['+f.quantity.operator+' '+f.quantity.value+']':''))}for(const arr of map.values())arr.sort();return map}
+ // Facts can be scoped to a deliverable without sharing its lifecycle label
+ // (for example Pages · Website or Acceptance · Dashboard). Retain the
+ // explicit association instead of inferring tasks from words in a quote.
+ const values=report=>{
+  const map=new Map()
+  for(const f of report.facts||[]){
+   const parts=[...new Set([f.id,f.field,f.scope,f.forTask].filter(x=>typeof x==='string'&&x))]
+   const label=parts.join(' · ')
+   if(!map.has(label))map.set(label,{values:[],targets:new Set()})
+   const row=map.get(label)
+   row.values.push(f.kind+': '+clean(f.quote)+(f.quantity?' ['+f.quantity.operator+' '+f.quantity.value+']':''))
+   for(const target of [f.id,f.scope,f.forTask])if(typeof target==='string'&&target)row.targets.add(target)
+  }
+  for(const row of map.values())row.values.sort()
+  return map
+ }
  const av=values(oldReport),bv=values(newReport),changes=[],affected=new Map()
  for(const label of new Set([...a.keys(),...b.keys(),...av.keys(),...bv.keys()])){
-  const beforeValues=av.get(label)||[],afterValues=bv.get(label)||[],valueChanged=JSON.stringify(beforeValues)!==JSON.stringify(afterValues)
+  const old=av.get(label),next=bv.get(label)
+  const beforeValues=old?.values||[],afterValues=next?.values||[]
+  const valueChanged=JSON.stringify(beforeValues)!==JSON.stringify(afterValues)
   if(a.get(label)===b.get(label)&&!valueChanged)continue
-  changes.push({label,before:a.get(label)||'NOT DETECTED',after:b.get(label)||'NOT DETECTED',valueChanged,beforeValues,afterValues})
+  // A constraint or responsibility with source evidence is present, even
+  // though it is not a requirement-state machine node or approved work.
+  changes.push({label,before:a.get(label)||(beforeValues.length?'EVIDENCE PRESENT':'NOT DETECTED'),after:b.get(label)||(afterValues.length?'EVIDENCE PRESENT':'NOT DETECTED'),valueChanged,beforeValues,afterValues})
+  const prerequisites=new Set([label,...(old?.targets||[]),...(next?.targets||[])])
   for(const graph of [oldReport.graph,newReport.graph]){
    for(const entry of graph?.impact||[]){
-    if(entry.prerequisite!==label)continue
+    if(!prerequisites.has(entry.prerequisite))continue
     for(const item of entry.affected)if(!affected.has(item.task))affected.set(item.task,{task:item.task,path:[...item.path]})
    }
   }
