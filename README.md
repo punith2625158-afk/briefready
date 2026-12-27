@@ -38,7 +38,7 @@ Also implemented: editable brief/checklist/questions; exact source navigation; r
 
 These are illustrative review scenarios, not measured financial savings. The tool does not guarantee that every ambiguity is detected. Confirm scope, price, authorization and delivered work with the client.
 
-Development status: [acceptance test planner candidate](docs/ROUND3_CURRENT.md#development-candidate--acceptance-test-planner-not-shipped) is tracked separately from qualified release evidence.
+**Try delivery verification:** paste `Build a dashboard. Dashboard owner: Alice. Dashboard acceptance: display at least 20 rows.` Open Dashboard in the readiness panel and expand **Acceptance test planner**. Record 19 with a supporting observation; the threshold is not met. Change it to 20 and record again; it meets the threshold. Save an editable review, reload and restore it. A reviewed change of the criterion to 30 removes the old observation from the current review. This is a proposed check and user-recorded result, not independent test execution or approval. [Verified planner workflow](docs/ROUND3_CURRENT.md#acceptance-test-planner).
 
 ## Run locally
 
@@ -69,9 +69,10 @@ python -m playwright install --with-deps chromium webkit
 python audit-browser.py
 python qa/round3_browser.py
 python qa/convergence-browser.py
+python qa/acceptance-planner-browser.py
 ```
 
-Browser tests start a local server. To target the public alias for the Round 3 journey, use `BRIEFREADY_TEST_URL=https://briefready-team-lion.vercel.app python qa/round3_browser.py`. See [the current release snapshot](docs/ROUND3_CURRENT.md) for exact tested commits, run logs, benchmark limitations, and live verification. Historical test totals are not additive.
+Browser tests start a local server. To target the public alias for the Round 3 or planner journey, set `BRIEFREADY_TEST_URL=https://briefready-team-lion.vercel.app` before running `python qa/round3_browser.py` or `python qa/acceptance-planner-browser.py`. See [the current release snapshot](docs/ROUND3_CURRENT.md) for exact tested commits, run logs, benchmark limitations, and live verification. Historical test totals are not additive.
 
 ## Architecture
 
@@ -80,6 +81,8 @@ flowchart TD
   A[Original request] --> B[Deterministic extraction and source spans]
   B --> C[Cross-clause constraints and dependency graph]
   C --> D[Readiness, questions and editable drafts]
+  D --> H[Acceptance planner and user-recorded observations]
+  H --> G
   D --> E[Reviewer records a client reply]
   E --> F[Preview and validate revision]
   F -->|Accept| B
@@ -91,12 +94,13 @@ flowchart TD
 | `dist/review.js` | Bounded English rules, exact source spans and scoped facts |
 | `dist/scope-intelligence.js` | Cross-clause conflicts, explicit dependencies and propagation |
 | `dist/integrated-review.js`, `dist/readiness.js`, `dist/requirement-state.js` | Reconciled report, five readiness checks, lifecycle and scope comparison |
+| `dist/acceptance-planner.js` | Evidence-linked proposed checks, bounded exact decimal comparisons and boundary examples |
 | `dist/workflow.js`, `dist/drafts.js` | Immutable original, reviewed reply ledger, preview/replay, editable handoff and exports |
 | `dist/index.html`, `dist/app.js`, `dist/app.css`, `vercel.json` | Interface, local file controls, static deployment and security headers |
 
 ## Boundaries and privacy
 
-Review every result with the client. Deterministic English rules do not infer arbitrary intent. Readiness coverage is neither correctness nor completion, and no approval is authenticated. The app accepts 8,000 UTF-16 units of combined request text and 24 history events; an oversized or limited analysis is refused or shown as incomplete, rather than a reassuring percentage. User edits are drafts, not source evidence. Explicit editable files are unencrypted; inspect before sharing. Redaction is best-effort.
+Review every result with the client. Deterministic English rules do not infer arbitrary intent. Readiness coverage is neither correctness nor completion, and no approval is authenticated. The app accepts 8,000 UTF-16 units of combined request text and 24 history events; an oversized or limited analysis is refused or shown as incomplete, rather than a reassuring percentage. User edits are drafts, not source evidence. User-recorded acceptance observations are not independently verified; any effective-request change invalidates them conservatively. Explicit editable files are unencrypted and may contain observations; inspect before sharing. Redaction is best-effort.
 
 ## Documentation
 
