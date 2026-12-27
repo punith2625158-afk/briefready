@@ -69,7 +69,7 @@
     </div>
    </div>
    <div id="msg" role="alert"></div>
-   <button class="primary" id="run"><svg aria-hidden="true" focusable="false"><use href="#scan"/></svg><span>Review request</span><kbd aria-hidden="true">Ctrl ↵</kbd></button>
+   <button class="primary" id="run" aria-keyshortcuts="Control+Enter"><svg aria-hidden="true" focusable="false"><use href="#scan"/></svg><span>Review request</span><kbd aria-hidden="true">Ctrl ↵</kbd></button>
    <div class="review-import"><label for="load-session">Restore an editable review file</label><input id="load-session" type="file" accept=".json,application/json"><p class="tip">Files contain client text. Nothing is automatically saved in this browser.</p><p id="review-file-error" role="alert"></p></div>
    <p class="privacy" id="reminder"><svg aria-hidden="true" focusable="false"><use href="#shield"/></svg><span>Processed locally using rules, not a language model. Remove sensitive details before pasting.</span></p>
    <div id="source-info" hidden>
@@ -117,10 +117,10 @@
     <div id="editor" hidden>
      <div class="bar"><h2 id="section-title"></h2><button id="reset" class="plain">Restore original</button></div>
      <small id="hint"></small>
-     <textarea id="out" maxlength="262144" aria-label="Edit selected output" aria-describedby="hint" autocomplete="off" spellcheck="false"></textarea>
+     <textarea id="out" maxlength="262144" aria-label="Edit selected output" aria-describedby="hint" autocomplete="off" spellcheck="true"></textarea>
      <div class="bar editor-buttons">
       <button id="copy" class="primary"><svg aria-hidden="true" focusable="false"><use href="#copy-icon"/></svg>Copy section</button>
-      <button id="save-session-editor" type="button">Save editable review</button>
+      <button id="save-session-editor" type="button">Save editable review file</button>
       <button id="shortlist" hidden>Copy top 5</button>
      </div>
      <details id="reasons" hidden><summary>Why these questions?</summary><ol></ol></details>
