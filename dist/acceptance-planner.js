@@ -1,0 +1,28 @@
+'use strict';
+(function(root){
+ const ops={'within':'<=','at most':'<=','no more than':'<=','under':'<','less than':'<','at least':'>=','more than':'>','exactly':'='};
+ const numeric=/\b(within|at most|no more than|under|less than|at least|more than|exactly)\s+(\d{1,12}(?:\.\d{1,9})?)\s*(milliseconds?|ms|seconds?|minutes?|hours?|days?|users?|records?|items?|pages?|requests?|%)(?![\w])/gi;
+ const normalize=s=>s.toLowerCase().replace(/\s+/g,' ').trim();
+ function decimal(s){if(!/^\d{1,12}(?:\.\d{1,9})?$/.test(s))return null;const [a,b='']=s.split('.');return BigInt(a)*1000000000n+BigInt(b.padEnd(9,'0'));}
+ function evaluate(check,actual){if(!check||check.status!=='ready'||!check.bound||typeof actual!=='string')return null;const a=decimal(actual.trim()),b=decimal(check.bound.value);if(a===null||b===null)return null;return ({'<=':a<=b,'<':a<b,'>=':a>=b,'>':a>b,'=':a===b})[check.bound.operator]??null;}
+ function plan(source,assessment){
+  if(typeof source!=='string'||!Array.isArray(assessment?.items))return [];
+  return assessment.items.map(item=>{
+   const blocked=item.checks?.some(c=>c.state==='blocked');
+   const checks=[],seen=new Set();
+   for(const c of item.criteria||[]){
+    if(!Number.isInteger(c.at)||c.at<0||typeof c.quote!=='string'||!c.quote||source.slice(c.at,c.at+c.quote.length)!==c.quote)continue;
+    const id=JSON.stringify([item.id,normalize(c.quote)]);if(seen.has(id))continue;seen.add(id);
+    const matches=[...c.quote.matchAll(numeric)],m=matches.length===1?matches[0]:null;
+    const compound=/\b(?:and|or|unless|except|if|not|never|between)\b/i.test(c.quote);
+    const bound=m&&!compound?{operator:ops[m[1].toLowerCase()],value:m[2],unit:m[3].toLowerCase()}:null;
+    const missing=bound&&/\b(?:load|respond|latency|response time)\w*\b/i.test(c.quote)?['Measurement start and end','Device and network','Representative data volume','Cache conditions']: [];
+    const status=blocked||c.state!=='specified'||!c.testable||missing.length?'clarify':bound?'ready':'manual';
+    checks.push({id,source:{at:c.at,quote:c.quote},expected:c.quote,bound,missing,status,verification:'not-tested'});
+   }
+   return {deliverable:item.id,checks,coverage:checks.length?'criteria-present':'no-mapped-criteria'};
+  });
+ }
+ const api=Object.freeze({plan,evaluate});
+ if(typeof module==='object'&&module.exports)module.exports=api;else root.AcceptanceTestPlanner=api;
+})(globalThis);
