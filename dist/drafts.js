@@ -154,7 +154,7 @@ const Drafts = (() => {
  .replace(/(["'])(password|passphrase|api[_ -]?key|secret|client[_ -]?secret|access[_ -]?token|refresh[_ -]?token|authorization)\1([ \t]*:[ \t]*)("(?:\\[^\r\n]|[^"\\\r\n])*"|'(?:\\[^\r\n]|[^'\\\r\n])*')/gi,(_,q,key,sep,value)=>q+key+q+sep+value[0]+'[SECRET REDACTED]'+value[0])
  .replace(/\bauthorization([ \t]*:[ \t]*)(basic|bearer)[ \t]+[^\s]+/gi,'Authorization$1$2 [TOKEN REDACTED]')
  .replace(/\bBearer[ \t]+[A-Za-z0-9._~+\/-]{12,}={0,2}/gi,'Bearer [TOKEN REDACTED]')
- .replace(/\b(password|passphrase|api[_ -]?key|secret|access[_ -]?token)([ \t]*[:=][ \t]*)(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\r\n\u2028\u2029]+)/gi,'$1$2[SECRET REDACTED]');
+ .replace(/\b(password|passphrase|api[_ -]?key|secret|client[_ -]?secret|access[_ -]?token|refresh[_ -]?token)([ \t]*[:=][ \t]*)(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\r\n\u2028\u2029]+)/gi,'$1$2[SECRET REDACTED]');
 }
  return {titles,MAX_DRAFT_LENGTH,label,make,previewDelta,blockingIssueCount,section,full,changed,shortlist,redactExport}
 })()
