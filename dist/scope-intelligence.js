@@ -161,11 +161,13 @@
     const workGates=[],approvalEvents=[];
     const approver='((?:[a-z][a-z-]{0,24}\\s+){0,3}(?:client|customer|lead|owner|manager|director|coordinator|supervisor|reviewer|approver|committee|team|administrator|admin|board|principal|editor))';
     const workGate=new RegExp('^(?:(?:the|our|your)\\s+)?'+approver+'\\s+(?:must|shall|needs? to|is required to)\\s+approve\\s+(.+?)\\s+before\\s+(?:work|implementation|development)\\s+(?:begins|starts|can begin|can start)$','i');
+    const passiveGate=new RegExp('^(?:the\\s+)?(.+?)\\s+(?:must|shall)\\s+be approved by\\s+(?:(?:the|our|your)\\s+)?'+approver+'\\s+before\\s+(?:work|implementation|development)\\s+(?:begins|starts|can begin|can start)$','i');
     const approvalEvent=new RegExp('^(?:(?:the|our|your)\\s+)?'+approver+'\\s+(has already approved|has approved|already approved|has not approved|has not yet approved|has revoked approval of)\\s+(.+)$','i');
     const validActor=s=>!/\b(?:maybe|possibly|someone|anyone|not|never|no|if|unless|or|either|and|any|some|other)\b/i.test(s);
     for(const e of values){
       if(/^[ \t]*\?/.test(source.slice(e.at+e.quote.length)))continue;
-      const m=workGate.exec(e.quote),a=approvalEvent.exec(e.quote);
+      const passive=passiveGate.exec(e.quote);
+      const m=workGate.exec(e.quote)||(passive?[passive[0],passive[2],passive[1]]:null),a=approvalEvent.exec(e.quote);
       if(m&&validActor(m[1])){
         const task=taskId(m[2]);
         if(task)workGates.push({task,actor:clean(m[1]),e});

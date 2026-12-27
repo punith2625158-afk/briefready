@@ -72,3 +72,25 @@ test('an already-approved gate in reverse order still retains the explicit task'
  assert.ok(r.tasks.includes('Dashboard'))
  assert.ok(r.tasks.includes('Contact form'))
 })
+
+test('passive work approval gates preserve task scope and exact evidence',()=>{
+ const s='Add a dashboard and contact form. The dashboard must be approved by the project manager before work begins.'
+ const r=review(s)
+ assert.ok(blocked(r).includes('Dashboard'))
+ assert.ok(!blocked(r).includes('Contact form'))
+ assert.ok(!r.tasks.includes('Dashboard'))
+ assert.ok(r.tasks.includes('Contact form'))
+ const issue=r.scopeIntelligence.issues.find(i=>i.kind==='approval-pending'&&i.tasks.includes('Dashboard'))
+ assert.ok(issue)
+ for(const e of issue.evidence)assert.equal(s.slice(e.at,e.at+e.quote.length),e.quote)
+})
+test('passive work approval gate clears only on matching stated approval',()=>{
+ const s='Add a dashboard and contact form. The dashboard must be approved by the project manager before work begins. '
+ assert.ok(!blocked(review(s+'The project manager has approved the dashboard.')).includes('Dashboard'))
+ assert.ok(blocked(review(s+'The client has approved the dashboard.')).includes('Dashboard'))
+})
+test('passive optional, release-only and question clauses do not block development',()=>{
+ for(const gate of ['The dashboard may be approved by the manager before work begins.','The dashboard must be approved by the manager before launch.','The dashboard must be approved by the manager before work begins?']){
+  assert.ok(!blocked(review('Add a dashboard and contact form. '+gate)).includes('Dashboard'),gate)
+ }
+})
