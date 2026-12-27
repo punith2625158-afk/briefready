@@ -5,6 +5,13 @@
  const normalize=s=>s.toLowerCase().replace(/\s+/g,' ').trim();
  function decimal(s){if(!/^\d{1,12}(?:\.\d{1,9})?$/.test(s))return null;const [a,b='']=s.split('.');return BigInt(a)*1000000000n+BigInt(b.padEnd(9,'0'));}
  function evaluate(check,actual){if(!check||check.status!=='ready'||!check.bound||typeof actual!=='string')return null;const a=decimal(actual.trim()),b=decimal(check.bound.value);if(a===null||b===null)return null;return ({'<=':a<=b,'<':a<b,'>=':a>=b,'>':a>b,'=':a===b})[check.bound.operator]??null;}
+ function boundaryCases(check){
+  if(!check?.bound)return [];
+  const b=decimal(check.bound.value);if(b===null)return [];
+  const step=/^(users?|records?|items?|pages?|requests?)$/.test(check.bound.unit)?1000000000n:10000000n;
+  const format=n=>String(n/1000000000n)+'.'+String(n%1000000000n).padStart(9,'0').replace(/0+$/,'').padEnd(1,'0');
+  return [b-step,b,b+step].filter(n=>n>=0n).map(n=>{const actual=format(n);return {actual,expected:evaluate({...check,status:'ready'},actual)};});
+ }
  function plan(source,assessment){
   if(typeof source!=='string'||!Array.isArray(assessment?.items))return [];
   return assessment.items.map(item=>{
@@ -23,6 +30,6 @@
    return {deliverable:item.id,checks,coverage:checks.length?'criteria-present':'no-mapped-criteria'};
   });
  }
- const api=Object.freeze({plan,evaluate});
+ const api=Object.freeze({plan,evaluate,boundaryCases});
  if(typeof module==='object'&&module.exports)module.exports=api;else root.AcceptanceTestPlanner=api;
 })(globalThis);
