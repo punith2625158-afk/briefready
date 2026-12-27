@@ -79,7 +79,7 @@ def revision_checks(b,engine,width,temp):
  tab('Brief')
  assert 'five pages' in p.locator('#out').input_value()
  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
- p.reload();key('Try release blocker demo');key('Revise launch date')
+ p.reload();p.locator('#quick-launch-demo').focus();p.keyboard.press('Enter');key('Revise launch date')
  expect(p.locator('#reply-mode')).to_have_value('clause')
  clause=json.loads(p.locator('#replace-clause').input_value())
  assert clause['quote']=='Launch date must be January 4, 2027.',clause
@@ -94,7 +94,7 @@ def revision_checks(b,engine,width,temp):
 def channel_reply_checks(b,engine,width):
  c=b.new_context(viewport={'width':width,'height':850})
  p=c.new_page();p.goto(url)
- p.get_by_role('button',name='Try an interactive example',exact=True).click()
+ p.locator('#quick-demo').click()
  p.get_by_role('button',name='Record a client reply',exact=True).click()
  expect(p.locator('#reply-question')).to_have_value('Reminder channel')
  p.locator('#reply-text').fill('Send SMS reminders.')
