@@ -43,9 +43,10 @@
   <p>Paste a client message. Review what is confirmed, resolve missing decisions, and share an editable project brief.</p></div>
   <div class="actions" id="exports" hidden>
    <button id="save-session" class="primary">Save editable review file</button>
-   <button class="plain" id="print-review"><svg aria-hidden="true" focusable="false"><use href="#print-icon"/></svg>Print</button>
-   <button id="download"><svg aria-hidden="true" focusable="false"><use href="#doc"/></svg>Save as text</button>
-   <button id="all" hidden><svg aria-hidden="true" focusable="false"><use href="#copy-icon"/></svg>Copy all</button>
+   <button class="plain" id="print-review" aria-describedby="export-history-warning"><svg aria-hidden="true" focusable="false"><use href="#print-icon"/></svg>Print</button>
+   <button id="download" aria-describedby="export-history-warning"><svg aria-hidden="true" focusable="false"><use href="#doc"/></svg>Save as text</button>
+   <button id="all" hidden aria-describedby="export-history-warning"><svg aria-hidden="true" focusable="false"><use href="#copy-icon"/></svg>Copy all</button>
+   <p id="export-history-warning" class="tip" hidden>Full review exports can include rejected and undone replies and archived drafts. Check before sharing.</p>
   </div>
  </div>
  <div class="grid">
@@ -93,7 +94,7 @@
     <button id="quick-demo"><svg aria-hidden="true" focusable="false"><use href="#book"/></svg>Try a simple example</button>
    </div>
    <div id="result" hidden>
-    <p class="tip" id="review-guide">2. Resolve blockers first, then check the original wording and edit your brief. To continue later, save an editable review file. To share with a client, copy or export the brief.</p>
+    <p class="tip" id="review-guide">2. Resolve blockers first, check evidence and edit your brief. Save an editable review file to continue later. Copy a section for client sharing.</p>
     <details id="client-workflow" class="workflow-card">
      <summary><strong>Add client reply</strong><span id="history-count" class="tip"></span></summary>
      <p class="tip">Paste the client's answer to resolve a question or update a requirement. Preview what changes before accepting; the original request stays intact.</p>
