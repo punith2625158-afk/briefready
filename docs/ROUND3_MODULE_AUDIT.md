@@ -1,5 +1,8 @@
 # Round 3 module and large generated audit — 27 December 2026
 
+> **Historical evidence, not the current release status.** This document preserves earlier measurements, candidate observations and pending gates at the original stated commits. For the current tested runtime, live verification, PDF and submission checklist, see [ROUND3_CURRENT.md](ROUND3_CURRENT.md).
+
+
 This audit was performed after the official final-round opening. The original Round 2 baseline remains unchanged.
 
 ## Reproducible evidence
