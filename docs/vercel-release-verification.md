@@ -1,5 +1,8 @@
 # Release verification — 2026-12-23 (latest)
 
+> **Historical snapshot.** This file records earlier Round 2 or intermediate Round 3 material. Product URLs, feature status, scores and test counts below describe the stated historical context. For the current judge walkthrough, release evidence and submission checklist, use the [README](../README.md) and [ROUND3_CURRENT.md](ROUND3_CURRENT.md).
+
+
 - Runtime source: `5930168f76f9146fc17c4de774f37e1187d19237`.
 - Production deployment: `dpl_BZNtXMba9h8f6vvYKtutZb9afnjT`, READY, original alias preserved.
 - Core CI: [51310792336](https://github.com/punith2625158-afk/briefready/actions/runs/51310792336), success; 1,228 logic tests and 10,000 expanded scenarios passed (9,400 distinct inputs).

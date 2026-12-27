@@ -1,5 +1,8 @@
 # Round 3 adversarial qualification — 27 December 2026
 
+> **Historical evidence, not the current release status.** This document preserves earlier measurements, candidate observations and pending gates at the original stated commits. For the current tested runtime, live verification, PDF and submission checklist, see [ROUND3_CURRENT.md](ROUND3_CURRENT.md).
+
+
 Base: [ef131494](https://github.com/punith2625158-afk/briefready/commit/ef131494ac4c6d5ddb47c0016da5d4c11ee0bfc8). Round 2 baseline remains a7a5635b97667241a7d7b61729dac663275d42bd. All changes in this batch were made inside the stated Round 3 window, with genuine Git timestamps. AI-assisted engineering and automated reviewer perspectives, not independent human testers.
 
 | ID / severity | Reproduction and actual behavior on base | Expected / root cause correction | Evidence / status |

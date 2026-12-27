@@ -1,120 +1,204 @@
 from reportlab.pdfgen import canvas
-from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import A4
-from reportlab.platypus import Paragraph
+from reportlab.lib import colors
 from reportlab.lib.styles import ParagraphStyle
-from reportlab.lib.enums import TA_LEFT
+from reportlab.platypus import Paragraph
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.lib.utils import ImageReader
+from PIL import Image
 from pathlib import Path
-P=Path(__file__).with_name('BriefReady_Round3.pdf')
-W,H=A4
-c=canvas.Canvas(str(P),pagesize=A4)
-c.setTitle('BriefReady - Final Product Report');c.setAuthor('Purushothaman R / Team Lion')
-ink='#153044';muted='#536777';teal='#006D70';light='#EAF5F3';border='#D9E3E7';paper='#F7F9FA'
-def color(x): return HexColor(x)
-def rect(x,y,w,h,fill,stroke=None):
- c.setFillColor(color(fill));c.setStrokeColor(color(stroke or fill));c.roundRect(x,y,w,h,8,stroke=bool(stroke),fill=1)
-def text(x,y,s,size=10,fill=ink,font='Helvetica'):
- c.setFont(font,size);c.setFillColor(color(fill));c.drawString(x,y,s)
-def para(s,x,y,w=487,size=10.7,leading=15,fill=ink,bold=False):
- style=ParagraphStyle('p',fontName='Helvetica-Bold' if bold else 'Helvetica',fontSize=size,leading=leading,textColor=color(fill),alignment=TA_LEFT,spaceAfter=0)
- p=Paragraph(s,style);_,h=p.wrap(w,1000);p.drawOn(c,x,y-h);return y-h
-def heading(k,title,page):
- c.setFillColor(color('#FFFFFF'));c.rect(0,0,W,H,fill=1,stroke=0)
- c.setFillColor(color(teal));c.rect(0,H-8,W,8,fill=1,stroke=0)
- text(48,H-41,'BRIEFREADY  /  TEAM LION',10,teal,'Helvetica-Bold')
- text(48,H-73,k.upper(),10,muted,'Helvetica-Bold')
- text(48,H-106,title,25,ink,'Helvetica-Bold')
- c.setStrokeColor(color(border));c.line(48,42,W-48,42)
- text(48,25,'Purushothaman R  |  CodeUnited India 2026  |  Round 3',8.5,muted)
- c.setFont('Helvetica',8.5);c.setFillColor(color(muted));c.drawRightString(W-48,25,f'{page} / 6')
- return H-130
-def h2(y,s):
- text(48,y,s,13,teal,'Helvetica-Bold');return y-8
-def section(y,title,body):
- y=h2(y,title);y=para(body,48,y);return y-24
-def card(y,title,body,h=72):
- rect(48,y-h,W-96,h,light)
- text(61,y-19,title,12,teal,'Helvetica-Bold')
- para(body,61,y-28,W-122,10,13)
- return y-h-10
-def link(y,label,url):
- text(48,y,label,10,teal,'Helvetica-Bold');c.linkURL(url,(48,y-3,W-48,y+12),relative=0)
- y-=17;return para(url,48,y,W-96,9,12,muted)-14
-def finish(): c.showPage()
-
-y=heading('Final product','A safer client handoff',1)
-y=para('BriefReady converts an English client request into an editable brief, checklist and adaptive client questions. It keeps the original evidence intact and prevents detected contradictions from silently becoming commitments.',48,y,499,13,19)-26
-y=link(y,'Working product (Vercel primary)','https://briefready-team-lion.vercel.app/')
-y=link(y,'Public source and reproducible tests','https://github.com/punith2625158-afk/briefready')
-y=card(y,'01  Cross-clause conflict review','Exact quotations and affected tasks are visible. Permissions, dates, quantities and dependencies are reconciled without holding unrelated work.',74)
-y=card(y,'02  Separate client reply history','Preview facts and checklist before applying a reply. The original remains immutable. Accept, reject, undo, save and restore.',74)
-y=card(y,'03  Adaptive questions and deliverable readiness','Resolve critical risks first, then rank marginal decision coverage per effort. Show input providers separately from delivery accountability; flag missing or untestable acceptance and prerequisites.',74)
-y=section(y-6,'What changed since Round 2','No product-direction change. The browser-only deterministic NLP stack remains. The three improvements map to the saved 20 Dec Round 2 report, page 3, and the repository report, page 4. Both independent final-window engineering lineages were consolidated; the experimental pre-opening branch was excluded.')
+from xml.sax.saxutils import escape
+import os,sys,argparse,io
+parser=argparse.ArgumentParser(description='Regenerate the version-pinned Round 3 product report. Requires reportlab, Pillow and Inter fonts.')
+parser.add_argument('--screenshots-dir',type=Path,default=Path(__file__).resolve().parent/'evidence'/'ca1cbf5')
+parser.add_argument('--output',type=Path,required=True,help='Explicit output path; use a temporary file for reproduction checks')
+parser.add_argument('--font-dir',type=Path,default=Path(os.environ.get('BRIEFREADY_FONT_DIR','/usr/share/fonts/truetype/artifacts/inter')))
+parser.add_argument('--draft',action='store_true',help=argparse.SUPPRESS)
+args=parser.parse_args()
+root=args.screenshots_dir
+out=args.output
+font=str(args.font_dir)+'/'
+pdfmetrics.registerFont(TTFont('Inter',font+'Inter_400Regular.ttf'))
+pdfmetrics.registerFont(TTFont('InterB',font+'Inter_700Bold.ttf'))
+pdfmetrics.registerFontFamily('Inter',normal='Inter',bold='InterB',italic='Inter',boldItalic='InterB')
+W,H=A4; M=42; CW=W-2*M
+ink=colors.HexColor('#181D2D'); muted=colors.HexColor('#50566A'); violet=colors.HexColor('#155A6D'); light=colors.HexColor('#EAF4F5'); line=colors.HexColor('#DADDEA'); pale=colors.HexColor('#F5F6F9'); green=colors.HexColor('#176B54')
+repo='https://github.com/punith2625158-afk/briefready'; web='https://briefready-team-lion.vercel.app/'; sha='ca1cbf582ec0b1abfb41ca222e251192f9267a63'
+replay=repo+'/blob/70f2e36b60d3e6123c722cf84b1e0a2e805f383f/qa/cross-industry-05c436c/replay-28d4c16/README.md'
+c=canvas.Canvas(str(out),pagesize=A4,pageCompression=1)
+c.setTitle('BriefReady | CodeUnited India 2026 Round 3 product report')
+c.setAuthor('Team Lion — Purushothaman R')
+c.setSubject('Product guide, verified release evidence, architecture and roadmap')
+c.setCreator('Team Lion — AI-assisted technical documentation')
+# Title, author and subject metadata are embedded.
+def txt(x,y,s,size=11,bold=False,col=ink):
+ c.setFillColor(col);c.setFont('InterB' if bold else 'Inter',size);c.drawString(x,H-y-size,s)
+def rect(x,y,w,h,fill=pale,stroke=None,r=9):
+ c.setFillColor(fill)
+ if stroke: c.setStrokeColor(stroke)
+ c.roundRect(x,H-y-h,w,h,r,fill=1,stroke=bool(stroke))
+def rule(x,y,w,color=line):
+ c.setStrokeColor(color);c.setLineWidth(.8);c.line(x,H-y,x+w,H-y)
+def para(x,y,s,w=CW,size=11.2,leading=16,col=ink,bold=False,limit=785):
+ style=ParagraphStyle('p',fontName='InterB' if bold else 'Inter',fontSize=size,leading=leading,textColor=col,spaceAfter=0,allowWidows=0,allowOrphans=0)
+ p=Paragraph(s,style); _,height=p.wrap(w,H)
+ if y+height>limit: raise RuntimeError(f'Page {c.getPageNumber()} overflow {y+height:.1f}: {s[:80]}')
+ p.drawOn(c,x,H-y-height);return y+height
+def link(label,url): return f'<link href="{escape(url)}" color="#155A6D"><u>{escape(label)}</u></link>'
+def line_link(x,y,label,url,size=10.1):
+ return para(x,y,link(label,url),size=size,leading=14,col=violet)
+def title(y,s,subtitle=None):
+ y=para(M,y,s,size=25,leading=31,bold=True)
+ return para(M,y+8,subtitle,size=11.5,leading=16,col=muted)+16 if subtitle else y+16
+def start(section,heading):
+ n=c.getPageNumber()
+ c.bookmarkPage(f'p{n}');c.addOutlineEntry(heading,f'p{n}',level=0,closed=False)
+ txt(M,26,'BRIEFREADY',12,True,violet);txt(M+99,28,'TEAM LION  /  CODEUNITED INDIA 2026',9.2,True,muted)
+ rule(M,54,CW)
+ txt(M,68,section.upper(),9.4,True,violet)
+ return 90
+def finish():
+ rule(M,801,CW)
+ txt(M,810,'Round 3  |  Runtime ca1cbf5  |  27 Dec 2026',8.5,False,muted)
+ c.setFont('InterB',8.5);c.setFillColor(muted);c.drawRightString(W-M,H-822,f'{c.getPageNumber()} / 7')
+ c.showPage()
+def bullet(y,label,body,w=CW):
+ txt(M,y+2,'•',11,True,violet)
+ return para(M+19,y,f'<b>{label}</b> {body}',w-19,size=11.2,leading=15.5)+11
+def card(x,y,w,h,kicker,head,body):
+ rect(x,y,w,h,light)
+ txt(x+15,y+12,kicker,9.5,True,violet)
+ ty=para(x+15,y+30,head,w-30,size=16,leading=20,bold=True)
+ end=para(x+15,ty+7,body,w-30,size=10.7,leading=14.5,col=muted,limit=y+h-10)
+ return end
+def shot(name,x,y,w,max_h,allow_missing=False):
+ paths=[root/name]
+ path=next((p for p in paths if p.exists()),None)
+ if path is None:
+  if not allow_missing: raise FileNotFoundError(name)
+  rect(x,y,w,max_h,pale,line)
+  para(x+8,y+8,'DRAFT — screenshot insertion pending',w-16,size=11,leading=14,col=muted)
+  return max_h
+ im=Image.open(path).convert('RGB');iw,ih=im.size
+ scale=min(w/iw,max_h/ih);dw,dh=iw*scale,ih*scale
+ # Preserve actual aspect ratio; JPEG encoding only, no edits.
+ jpg=io.BytesIO();im.save(jpg,format='JPEG',quality=88,optimize=True);jpg.seek(0)
+ rect(x,y,dw,dh,colors.white,line,4)
+ c.drawImage(ImageReader(jpg),x,H-y-dh,width=dw,height=dh,mask='auto')
+ return dh
+draft=args.draft
+# Page 1
+y=start('Product summary','01 Product summary')
+y=para(M,105,'Resolve client scope<br/>before work begins.',size=33,leading=39,bold=True)+17
+y=para(M,y,'BriefReady turns a vague English client request into a reviewed, editable project brief — with exact evidence, unresolved questions, dependencies and readiness checks.',size=13,leading=19,col=muted)+21
+txt(M,y,'Purushothaman R  •  Solo finalist  •  Round 3: The Finish',10.5,True);y+=31
+rect(M,y,CW,76,light)
+txt(M+14,y+12,'OPEN AND TRY',9.5,True,violet)
+para(M+14,y+29,link('briefready-team-lion.vercel.app',web),CW-28,size=16,leading=20,bold=True)
+txt(M+14,y+53,'No account, model key or setup needed.',10.2,False,muted);y+=92
+para(M,y,link('Public source repository',repo)+'   ·   '+link('Original Round 2 report',repo+'/blob/main/docs/BriefReady_Round2.pdf')+'   ·   '+link('Current release evidence',repo+'/blob/main/docs/ROUND3_CURRENT.md'),size=11,leading=15);y+=34
+boxw=(CW-18)/3
+for i,(n,v,lbl) in enumerate([('01','1,719/1,719','Node regression entries'),('02','4/4','Exact main release gates'),('03','Local','Browser-side analysis')]):
+ x=M+i*(boxw+9);rect(x,y,boxw,81,pale);txt(x+11,y+10,n,9,True,violet);txt(x+11,y+28,v,17,True);para(x+11,y+51,lbl,boxw-22,size=9.4,leading=12,col=muted,limit=y+78)
+y+=104
+y=para(M,y,'The outcome',size=18,leading=22,bold=True)+8
+y=para(M,y,'A freelancer can distinguish confirmed commitments from uncertain scope before quoting or beginning implementation. Client replies are reviewed, not silently accepted; unresolved dependencies remain visible.',size=11.5,leading=16.5)+16
+para(M,y,'<b>Evidence snapshot:</b> '+link('ca1cbf5 source',repo+'/commit/'+sha)+' passed automated CI and public browser checks on 27 Dec 2026. This report pins that runtime; the document packaging revision is verified separately. Competition window: 26 Dec 23:59 to 29 Dec 23:59 IST.',size=10.5,leading=14.5,col=muted)
 finish()
-
-y=heading('Product journey','One workflow, no walkthrough needed',2)
-y=para('Paste this request into the working product:',48,y,499,11,15)-12
-rect(48,y-63,W-96,63,paper,border)
-para('“Build a three-page website. Build a five-page website. Add a contact form.”',62,y-15,W-124,13,18,bold=True)
-y-=78
-steps=[
-('Review','See both page-count clauses. The website is held; contact form remains active. Click either quote to locate its source.'),
-('Preview a client reply','Choose Resolve page count and enter “Make it five pages.” Preview the changes without altering the checklist.'),
-('Accept and clarify','Accept the reply. Website becomes active at five pages. The original stays unchanged. The next eligible question changes. Select Answer next question. Enter “Include Home, About, Services, Pricing and Contact pages.” Preview and accept.'),
-('Undo and hand off','Undo the answer to reopen that decision. Undo the accepted revision to restore the conflict. Edit, copy, print or export with reply history and source provenance.'),
-('Restore on demand','Save the editable review JSON and reload. No automatic client text survives refresh. Restore the saved file when needed. Invalid imports leave the existing review intact.')]
-for i,(a,b) in enumerate(steps,1):
- rect(48,y-27,27,27,teal);text(57,y-18,str(i),12,'#FFFFFF','Helvetica-Bold')
- text(88,y-7,a,12,ink,'Helvetica-Bold');end=para(b,88,y-17,W-136,10.4,14,muted)
- y=min(end-18,y-42)
-y=section(y-4,'Readiness by deliverable','Inspect five evidence-linked checks: scope, acceptance wording, testability, delivery accountability and prerequisites. A named input provider is separate from delivery accountability.')
+# Page 2
+y=start('Judge guide','02 Judge guide — review')
+y=title(y,'Try the core workflow','Use this request or paste unfamiliar wording. Test a genuine contradiction, not a scripted result.')
+rect(M,y,CW,54,light);para(M+14,y+10,'Build a three-page website. Build a five-page website. Add a contact form.',CW-28,size=13,leading=17,bold=True,limit=y+51);y+=68
+h=shot('desktop.png',M,y,CW,360,draft);y+=h+6
+y=para(M,y,'<b>Figure 1.</b> Actual desktop review of the fictional request, captured in Chromium at 1280 × 900 from pinned local runtime ca1cbf5. The conflicting page counts hold Website; Contact form stays independent. '+link('Capture log',repo+'/actions/runs/52132744474')+'.',size=9.7,leading=13.1,col=muted)+14
+y=bullet(y,'1. Review request.', 'Inspect the confirmed scope, held work and exact supporting quotations.')
+y=bullet(y,'2. Resolve page count.', 'Enter “Make it five pages.” Choose Replace previous page count and Preview changes.')
+y=bullet(y,'3. Review before accepting.', 'The original stays intact; the proposed result is displayed separately.')
 finish()
-
-y=heading('Release safety challenge','Plan without false approval',3)
-y=para('Fictional request: Build a three-page website. Launch date must be January 4, 2027. Launch requires approved page copy from Priya. Priya will deliver approved page copy January 8, 2027.',48,y,499,11,15)-20
-y=section(y,'1. Review the contradiction','Locate both date clauses and inspect the affected release blocker. Priya is a required input provider, not automatically the delivery owner.')
-y=section(y,'2. Record a reviewed change','Replace the page count with five. Preview the old and proposed checklist before accepting. Next choose Revise launch date, check the January 4 clause and replace it with January 10 through a separately recorded client reply.')
-y=section(y,'3. Keep the approval gate','The timing conflict disappears while the required approved copy remains outstanding. A changed launch date is not proof that the copy arrived. Original text and reviewed replies stay traceable.')
-y=section(y,'4. Readiness and handoff','Record that each page must have a unique title. The system identifies testable acceptance wording and remaining open checks; coverage is not proof of execution. Copy the handoff or save editable JSON; undo restores prior active scope.')
-y=card(y,'Before reviewed changes','Three pages, January 4 launch, approved copy due January 8. The release is blocked by the date conflict and the approval prerequisite.',68)
-y=card(y,'After reviewed changes','Five pages, January 10 launch and unique-title acceptance wording. Date conflict cleared; approved copy remains outstanding.',68)
-y=section(y-6,'Reproducible verification','Three journeys passed Chromium and WebKit at 360 and 1280 px. Changing five pages to seven asks for two more names. Undo restores the previous decision.')
+# Page 3
+y=start('Judge guide','03 Judge guide — resolve and share')
+y=title(y,'Resolve, then export','The reviewer controls when a new client decision becomes part of the brief.')
+mobilew=190; rx=M+mobilew+18
+h=shot('mobile.png',M,y,mobilew,398,draft)
+para(M,y+h+6,'<b>Figure 2.</b> Actual mobile review, 390 × 844 Chromium viewport; same source and fictional request.',mobilew,size=9.4,leading=12.5,col=muted)
+rh=shot('preview.png',rx,y,CW-mobilew-18,221,draft)
+ry=para(rx,y+rh+6,'<b>Figure 3.</b> Actual desktop preview of the proposed count change; source ca1cbf5.',CW-mobilew-18,size=9.4,leading=12.7,col=muted)+14
+ry=para(rx,ry,'<b>Accept only after inspecting the changes.</b> Then answer the next eligible question with the real five page names. Undo the last accepted reply to reopen that decision.',CW-mobilew-18,size=11,leading=15)+10
+ry=para(rx,ry,'<b>Share carefully.</b> Edit a section, copy the selected content, or save the full review. The editable JSON can be restored later; copied text cannot restore a workspace.',CW-mobilew-18,size=11,leading=15)
+y=max(y+h+47,ry)+17
+rect(M,y,CW,78,light)
+para(M+13,y+12,'<b>Privacy note:</b> Full review exports may include rejected and undone replies and archived drafts. Check the content before sharing. JSON exports are not encrypted and redaction is best-effort.',CW-26,size=11.2,leading=15.6,limit=y+73)
 finish()
-
-y=heading('Engineering','Local, source-bound architecture',4)
-y=para('HTML / CSS / JavaScript · static Vercel hosting · Node test runner · Python / Playwright · GitHub Actions. No model calls, training dataset, database, API key or external client-text processing.',48,y,499,11,15)-24
-nodes=[('Immutable source + reply ledger','Original and separate reply message IDs; validated revision operations and exact UTF-16 offsets.'),('Effective source + bounded NLP','Local rules classify scoped requirements, constraints, exclusions, quantities, dates and permissions.'),('Conflict / dependency engine','Compatible explicit bounds, paired evidence and directed edges. Propagate holds, detect cycles, and respect reviewer Hold/Resume for scoped grants.'),('One report per revision','Lifecycle, separate project-level blockers, five per-deliverable checks, adaptive question ordering and consistent drafts.'),('Browser-controlled outputs','Editable drafts, text, copy, print, best-effort redaction/fingerprint and explicit editable JSON save.')]
-for i,(title,body) in enumerate(nodes):
- rect(48,y-62,W-96,62,light if i%2==0 else paper,border)
- text(62,y-18,title,11,teal,'Helvetica-Bold');para(body,62,y-27,W-124,10.2,13)
- y-=72
- if i<len(nodes)-1:
-  c.setStrokeColor(color(teal));c.line(W/2,y+10,W/2,y+1);c.line(W/2,y+1,W/2-4,y+5);c.line(W/2,y+1,W/2+4,y+5)
-y=section(y-6,'Technical safeguards','A prerequisite mention alone does not authorize implementation. Preview validates version, exact evidence and draft bounds before acceptance; replay validates replacement ranges. Oversized generated drafts are rejected before altering the review. Untrusted text is rendered as text. CSP disallows connections. Client confirmation and review remain necessary.')
+# Page 4
+y=start('Delivered features','04 Round 2 commitments')
+y=title(y,'The three promised improvements','Exact short titles below come from page 4 of the repository’s Round 2 report.')
+for num,name,long,body in [
+ ('01','Client replies and approval','Interactive Client Clarification & Requirement Resolution Engine','A client reply is retained independently with exact evidence. Preview additions or explicit replacements, accept/reject, inspect history and undo. Stale previews and duplicates are refused.'),
+ ('02','Cross-requirement conflict review','Requirement Dependency & Scope Conflict Intelligence','Detect explicit scoped quantity, budget, date and permission contradictions, approval prerequisites, dependency cycles and excluded prerequisites. Keep unrelated work actionable; compare changes without silently replacing scope.'),
+ ('03','Readiness by deliverable','Explainable Brief Readiness & Acceptance Validation System','Check explicit scope, mapped acceptance wording, testability, delivery accountability and prerequisites. Detect contradictory acceptance bounds. Limited analyses cannot display a misleading coverage score.')]:
+ rect(M,y,CW,142,pale)
+ txt(M+14,y+12,num,11,True,violet);txt(M+46,y+12,name,16,True)
+ yy=para(M+14,y+37,long,CW-28,size=10.1,leading=13.5,col=violet,bold=True)+7
+ para(M+14,yy,body,CW-28,size=11.2,leading=15.5,limit=y+132)
+ y+=155
+y=para(M,y,'<b>Additional completed functionality:</b> editable brief/checklist/questions, risk-first clarification ranking, manual holds, exact source navigation, user-entered estimate comparison, save/restore, text/print/copy, opt-in best-effort redaction and fingerprint, responsive keyboard-accessible review.',size=10.9,leading=15.1)
 finish()
-
-y=heading('Evidence','Tested behavior, measured trade-offs',5)
-y=para('Runtime evidence is pinned to GitHub commit 23153452afb5714fffb52cab2dc0382a95da3faa. Packaging and public deployment qualification are recorded separately in the repository. These counts distinguish test kinds.',48,y,499,10.5,14)-16
-for title,data in [('1,506 / 1,506','Node checks include the 1,342 baseline entries. All 30 private audit cases also passed on replay, including 11 former errors and four partial results.'),('10,000 / 10,000','Separate generated expansion executions (9,400 distinct inputs); not an accuracy estimate.'),('28 / 28 fixed predicates','Disclosed cases preserved all 266 exact references. The budget conflict now retains its decision ID across wording changes.')]:
- y=card(y,title,data,58)
-y=h2(y-6,'Frozen synthetic ordering experiment')
-y=para('12 authored scenario oracles in a fixture commit timestamped before ranking implementation. Equal budgets: 5 turns / 6 effort units per case. Same eligible pool, fixed vs adaptive order. First-five lists and full traces are in qa/round3-convergence-ordering-results.json.',48,y,499,10,13)-14
-rows=[('Measure','Fixed','Adaptive'),('Decisions covered','47 / 53','48 / 53'),('Effort units','63','68'),('Turns','46','47'),('Unresolved','6','5')]
-for i,row in enumerate(rows):
- c.setFillColor(color(teal if i==0 else (paper if i%2 else '#FFFFFF')));c.rect(48,y-24,W-96,24,fill=1,stroke=0)
- for x,v in zip([60,330,440],row):text(x,y-16,v,10,'#FFFFFF' if i==0 else ink,'Helvetica-Bold' if i==0 else 'Helvetica')
- y-=24
-y-=11
-y=para('Coverage wins/ties/losses: 1/11/0. Adaptive covered one more decision but incurred five extra estimated effort units and one additional turn. No human-feedback or efficiency claim. Each method encountered one unmapped answer.',48,y,499,10,13)-10
-text(48,y,'CI: 52053491410 + 52053491419 | Reproduce from the README.',9,muted)
+# Page 5
+y=start('Technical architecture','05 Technical architecture')
+y=title(y,'Local processing, traceable decisions','Plain HTML / CSS / JavaScript • Vercel static hosting • Node and Playwright test suites')
+# flow diagram, 2 cols x3
+cols=[M,M+CW/2+8]; bw=CW/2-8; bh=65; gap=16
+boxes=[
+ (cols[0],y,'01 Input','Immutable original and client reply'),
+ (cols[1],y,'02 Extract','Rules, scoped facts and exact spans'),
+ (cols[1],y+bh+gap,'03 Reconcile','Contradictions, explicit dependency graph'),
+ (cols[0],y+bh+gap,'04 Assess','Five checks, blockers and questions'),
+ (cols[0],y+2*(bh+gap),'05 Review','Preview, validated ledger, undo'),
+ (cols[1],y+2*(bh+gap),'06 Handoff','Editable brief and explicit exports')
+]
+for x,yy,hdr,desc in boxes:
+ rect(x,yy,bw,bh,light);txt(x+11,yy+9,hdr,12.5,True,violet);para(x+11,yy+27,desc,bw-22,size=10.4,leading=13,col=muted,limit=yy+bh-3)
+def arrow(x1,y1,x2,y2):
+ c.setStrokeColor(violet);c.setLineWidth(1.4);c.line(x1,H-y1,x2,H-y2)
+ import math
+ angle=math.atan2(y2-y1,x2-x1);d=5
+ p=c.beginPath();p.moveTo(x2,H-y2);p.lineTo(x2-d*math.cos(angle-.45),H-(y2-d*math.sin(angle-.45)));p.lineTo(x2-d*math.cos(angle+.45),H-(y2-d*math.sin(angle+.45)));p.close()
+ c.setFillColor(violet);c.drawPath(p,fill=1,stroke=0)
+arrow(cols[0]+bw,y+bh/2,cols[1],y+bh/2);arrow(cols[1]+bw/2,y+bh,cols[1]+bw/2,y+bh+gap);arrow(cols[1],y+bh+gap+bh/2,cols[0]+bw,y+bh+gap+bh/2);arrow(cols[0]+bw/2,y+2*bh+gap,cols[0]+bw/2,y+2*(bh+gap));arrow(cols[0]+bw,y+2*(bh+gap)+bh/2,cols[1],y+2*(bh+gap)+bh/2)
+y+=3*bh+2*gap+15
+y=para(M,y,'Accepted replies re-enter extraction and reconciliation using the updated effective source; the original request remains unchanged.',size=10.4,leading=14,col=muted)+12
+for lab,body in [('review.js','Deterministic extraction; scoped facts and source spans.'),('scope-intelligence.js / integrated-review.js','Conflict and graph reasoning; reconcile evidence.'),('readiness.js / requirement-state.js','Evidence-backed checks, lifecycle and change comparison.'),('workflow.js / drafts.js','Revision ledger, validated preview/replay and editable exports.'),('index.html / app.js / app.css / vercel.json','Responsive interface, explicit recovery and static security headers.')]:
+ yy=para(M,y,f'<b>{lab}</b> — {body}',size=10.8,leading=14.6);y=yy+7
+y+=5
+rect(M,y,CW,79,pale)
+para(M+13,y+12,'<b>Security boundaries:</b> no client text leaves the app for analysis. CSP disallows outbound app connections. Untrusted text is rendered as text. Imports, reply history and generated drafts have size/replay guards. Explicit files remain unencrypted.',CW-26,size=10.8,leading=15,limit=y+75)
 finish()
-
-y=heading('Handoff','Limits, roadmap and ownership',6)
-y=section(y,'Known product limits','English deterministic rules can miss implied intent, unfamiliar phrases, complex exceptions and ambiguous dates. Explicit clause replacement is required for revisions outside supported page counts. Unrecognized linked answers remain unresolved. Readiness is not legal authorization. Input: combined 8,000 UTF-16 units; 24 reply events. Dense reviews beyond safe generated-draft limits are rejected; redaction is best-effort. No independent user study, WCAG certification or penetration test is claimed.')
-y=section(y,'30 days: validate with target users','Recruit freelancers for independent usability and blinded scope annotation. Measure false commitments, false holds, agreement and actual clarification effort. Improve the development set separately from frozen evaluation.')
-y=section(y,'60 days: deepen language support','Handle richer multi-object scopes and temporal conditions. Add native-language-reviewed multilingual cases. Perform manual accessibility and security review.')
-y=section(y,'90 days: accountable collaboration','Explore explicit opt-in encrypted persistence, multi-reviewer evidence and stronger audit trails. Keep browser-local use available without paid APIs.')
-y=section(y,'Eligibility and baseline','Round 3: 26 Dec 2026 23:59 IST to 29 Dec 2026 23:59 IST. Work began after opening from baseline a7a5635b97667241a7d7b61729dac663275d42bd. The pre-opening experimental branch was preserved separately and is not part of this release.')
-y=section(y,'Participant and contribution (for leader review)','Purushothaman R, Team Lion, VIT Vellore, Integrated M.Tech CSE (Data Science). Solo product owner and engineering lead: defined the product, clarified acceptance criteria and directed implementation and release review. ChatGPT/Codex provided substantial code, testing, deployment and documentation assistance. Leader must verify and express the certificate lines in his own words.')
-finish();c.save()
-print(P)
+# Page 6
+y=start('Verification','06 Testing and measured evidence')
+y=title(y,'Verified release qualification','Exact source runtime ca1cbf5; historical numbers are separate and not additive.')
+rect(M,y,CW,79,light)
+txt(M+14,y+10,'1,719 / 1,719',24,True,violet);para(M+14,y+43,'Node regression entries<br/>0 failures • 0 skipped',220,size=10.5,leading=14,limit=y+76)
+para(M+262,y+16,'<b>4/4 main gates passed</b><br/>'+link('Logic / browsers',repo+'/actions/runs/52131984305')+' · '+link('Security',repo+'/actions/runs/52131984322')+'<br/>'+link('Byte parity',repo+'/actions/runs/52131984392')+' · '+link('Public journey',repo+'/actions/runs/52131984331'),CW-276,size=10.2,leading=14,col=muted,limit=y+74)
+y+=96
+y=para(M,y,'Development replay, earlier qualified bba8e4d',size=15.5,leading=20,bold=True)+9
+metrics=[('Targeted states','1,790 / 2,000','1,872 / 2,000'),('Expected blocker hits','260 / 400','322 / 400')]
+for label,old,new in metrics:
+ rect(M,y,CW,49,pale);txt(M+12,y+9,label,10.5,True);txt(M+12,y+27,old,10.6,False,muted);txt(M+182,y+24,'→',16,True,violet);txt(M+206,y+23,new,15,True,green);y+=58
+y=para(M,y,'Generated 1,000 variants: 13,196/13,196 exact references, zero execution errors. Authored 30-case bank: 92/98 targeted labels, 442/442 exact references. '+link('Version-pinned replay and raw results',replay)+'. These are disclosed development replays, not independent human ground truth or general accuracy; no newly regressed passing targeted checks were observed.',size=10.8,leading=14.7)+16
+y=para(M,y,'Other historical evidence',size=15.5,leading=20,bold=True)+8
+y=bullet(y,'10 million generated property checks.', 'Historical fbd319e, 20 shards, no failures. Not 10 million unique briefs or real user journeys. '+link('Audit record',repo+'/blob/30d34b154797c29bad41d46c18ae8510b361f77c/qa/GENERATED_10M_RESULTS.md'))
+y=bullet(y,'Automated accessibility and timing.', 'Historical 6052725: 12 axe states, zero detected violations; nine node instances still need manual contrast review. Local timing pilot ≈51 ms median click-to-second-frame. '+link('Pilot evidence',repo+'/blob/audit/pinned-browser-quality/qa/PINNED_BROWSER_QUALITY_RESULTS.md'))
+para(M,y,'Scope: Chromium/WebKit journeys, local replay and production parity are automated evidence. They do not establish human task success, penetration-test results, WCAG conformance or guaranteed judging marks.',size=10.2,leading=14,col=muted)
+finish()
+# Page 7
+y=start('Limitations and submission','07 Limitations, roadmap and submission')
+y=title(y,'What remains and what comes next','Product decisions and evidence must stay distinct from future targets.')
+y=para(M,y,'<b>Known limits.</b> English rule grammar may miss indirect intent, ambiguous roles, dependencies and complex exceptions. Earlier replay still contains missed/extra blockers and 18/50 missed named approval cases. Readiness is not performed acceptance testing or authenticated sign-off. Combined input: 8,000 UTF-16 units; 24 reply-history events; over-limit coverage is withheld. No independent customer study or security/accessibility certification.',size=11,leading=15.2)+14
+for days,head,body in [('30 days','Real customer usability','Approx. 20 target users; aim ≥95% task completion, SUS ≥90; compare clarification time and errors with manual work.'),('60 days','Generalization and accessibility','Freeze 1,000 independently annotated briefs; target 99% on that bank and exact evidence; manually review WCAG 2.2 AA criteria.'),('90 days','Privacy-first collaboration','Threat-model and test opt-in encrypted persistence and multi-reviewer audit trails. Preserve local/offline mode.')]:
+ rect(M,y,CW,71,pale);txt(M+12,y+12,days,10.5,True,violet);txt(M+90,y+10,head,13,True);para(M+90,y+30,body,CW-104,size=10.4,leading=13.6,limit=y+68);y+=79
+y=para(M,y,'Submission handoff',size=16,leading=20,bold=True)+8
+y=para(M,y,link('Working product',web)+' • '+link('Public repository',repo)+' • '+link('Product PDF',repo+'/blob/main/docs/BriefReady_Round3.pdf')+' • '+link('Current release checklist',repo+'/blob/main/docs/ROUND3_CURRENT.md')+'<br/>Feature list and commitments: pp. 2–4. Technical implementation: p. 5. Testing: p. 6. Roadmap: this page.',size=10.8,leading=14.6)+12
+y=para(M,y,'<b>Window audit:</b> ca1cbf5 has 150/150 new reachable Git commit author and committer timestamps inside the Round 3 window (27 Dec 00:04:40–21:12:15 IST); 16 pre-opening experimental commits excluded. This is source chronology evidence, not an organizer eligibility ruling.',size=10.4,leading=14.2)+10
+para(M,y,'<b>Team and contribution:</b> Purushothaman R is the solo registered product owner. ChatGPT/Codex substantially assisted design, implementation, tests, deployment and documentation. Participant must provide both certificate contribution lines in their own words. Team leader files once; this report is not a submission receipt.',size=10.4,leading=14.2,col=muted)
+finish();c.save();print(out)
