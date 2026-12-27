@@ -57,7 +57,7 @@ const terms = [
  ['Dashboard',/\b(?:(?:sales|revenue|admin|analytics|inventory) )?dashboards?\b/i],
  ['Contact form',/\b(?:newsletter )?(?:contact |feedback |enquiry |inquiry |lead |signup |registration |sign-up )forms?\b|\bforms?\b/i],
  ['Blog',/\bblogs?\b/i],
- ['Payments',/\b(?:payment processing|payments?|check[ -]?out|stripe|paypal|upi|payment gateway|online pay|razorpay)\b/i],
+ ['Payments',/\b(?:payment processing|payment gateway|payments?|check[ -]?out|stripe|paypal|upi|online pay|razorpay)\b/i],
  ['Login',/\b(?:log[ -]?in|sign[ -]?(?:in|up)|authentication|accounts?|registration)\b(?! (?:forms?|page fields?)\b)/i],
  ['Booking',/\b(?:(?:booking|appointment|reservation) (?:calendar|page|form)|bookings?|appointments?|scheduling|reservations?|book (?:a |an )?(?:slot|session|table|room)s?)\b/i],
  ['Store',/\b(?:online shop|online store|shop|store|e-?commerce|shopping cart|cart|product (?:catalog(?:ue)?|listings?))\b/i],
