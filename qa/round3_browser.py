@@ -91,6 +91,23 @@ def revision_checks(b,engine,width,temp):
  c.close()
  print(f'PASS revision integrity {engine.name} {width}px: keyboard, pending restore, stale answer, redaction, scoped date')
 
+def channel_reply_checks(b,engine,width):
+ c=b.new_context(viewport={'width':width,'height':850})
+ p=c.new_page();p.goto(url)
+ p.get_by_role('button',name='Try an interactive example',exact=True).click()
+ p.get_by_role('button',name='Record a client reply',exact=True).click()
+ expect(p.locator('#reply-question')).to_have_value('Reminder channel')
+ p.locator('#reply-text').fill('Send SMS reminders.')
+ p.locator('#preview-reply').click()
+ expect(p.locator('#reply-preview')).not_to_contain_text('Next question if accepted · Which channel is allowed for reminders?')
+ p.get_by_role('button',name='Accept reply',exact=True).click()
+ assert 'Reminder channel' not in p.locator('#reply-question option').evaluate_all('(xs)=>xs.map(x=>x.value)')
+ expect(p.locator('#facts')).to_contain_text('never send email')
+ p.locator('#undo-reply').click()
+ assert 'Reminder channel' in p.locator('#reply-question option').evaluate_all('(xs)=>xs.map(x=>x.value)')
+ c.close()
+ print(f'PASS reminder channel answer and undo {engine.name} {width}px')
+
 with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
  for engine in (w.chromium,w.webkit):
   b=engine.launch()
@@ -161,6 +178,7 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
    c.close()
    print(f'PASS {engine.name} {width}px: conflict, preview, accept, source, answer, duplicate, reject, undo, save/restore, invalid import, export, blocked storage, local traffic')
    revision_checks(b,engine,width,temp)
+   channel_reply_checks(b,engine,width)
   b.close()
  # Verify public submission destinations from a fresh, unauthenticated session.
  if os.environ.get('BRIEFREADY_TEST_URL'):
