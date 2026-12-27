@@ -148,6 +148,9 @@ const Drafts = (() => {
  .replace(/\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[A-Z0-9]{16})\b/g,'[TOKEN REDACTED]')
  .replace(/\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\b/g,'[JWT REDACTED]')
  .replace(/\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^\s<>"']+/gi,'[CONNECTION STRING REDACTED]')
+ // Quoted keys appear in pasted JSON/configuration. Mask the entire quoted
+ // value, including escaped quotes, without consuming sibling fields.
+ .replace(/(["'])(password|passphrase|api[_ -]?key|secret|client[_ -]?secret|access[_ -]?token|refresh[_ -]?token|authorization)\1([ \t]*:[ \t]*)("(?:\\[^\r\n]|[^"\\\r\n])*"|'(?:\\[^\r\n]|[^'\\\r\n])*')/gi,(_,q,key,sep,value)=>q+key+q+sep+value[0]+'[SECRET REDACTED]'+value[0])
  .replace(/\bauthorization([ \t]*:[ \t]*)(basic|bearer)[ \t]+[^\s]+/gi,'Authorization$1$2 [TOKEN REDACTED]')
  .replace(/\bBearer[ \t]+[A-Za-z0-9._~+\/-]{12,}={0,2}/gi,'Bearer [TOKEN REDACTED]')
  .replace(/\b(password|passphrase|api[_ -]?key|secret|access[_ -]?token)([ \t]*[:=][ \t]*)(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\r\n\u2028\u2029]+)/gi,'$1$2[SECRET REDACTED]');

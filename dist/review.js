@@ -88,7 +88,7 @@ const restricted = /\b(?:except|unless|only (?:for|if|when|after)|after (?:the )
 const releaseCount = /\b(?:launch|release|ship|deliver|publish)\s+(?:only\s+)?(?:the first\s+)?(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s*(?:pages?\s+)?(?:first|initially|at launch|at first|for now)\b/i
 const negative = /\b(?:no|without|exclude[sd]?|excluding|avoid|never|not|don’t|don't|cannot|won't|won’t|isn't|isn’t|mustn't|skip|remove|omit|except)\b/i
 // A global outbound SMS prohibition is distinct from collecting a phone field.
-const smsProhibition = /^(?:please\s+)?(?:never|do not|don['’]t|must not)\s+send\s+(?:SMS|text messages?)$/i
+const smsProhibition = /^(?:please\s+)?(?:never|do not|don['’]t|must not)\s+(?:send|enable|use)\s+(?:SMS|text messages?)$/i
 const reminderChannels=q=>/\breminders?\b/i.test(q)?[...new Set((q.match(/\b(?:e-?mail|SMS|text messages?|WhatsApp|push notifications?)\b/gi)||[]).map(x=>/^(?:sms|text)/i.test(x)?'sms':/^e-?mail/i.test(x)?'email':x.toLowerCase().replace(/s$/,'')))]:[]
 const smsReminderChannel={test:q=>reminderChannels(q).includes('sms')}
 const emailReminderChannel={test:q=>reminderChannels(q).includes('email')}
@@ -157,7 +157,7 @@ function kindFor(id,hit,words,owner){
  const left=before.split(/\b(?:then|also|plus|and (?:add|build|include|create|enable))\b/i).pop()
  // Prohibiting removal preserves a feature; it does not request its exclusion.
  const preserve=/\b(?:do not|don't|don’t|never|must not)\s+(?:disable|remove|delete|turn off|deactivate|drop)\s+(?:(?:the|a|an|existing)\s+)*$/i.test(left)
- const neg=(!preserve&&negative.test(left))||postNegative.test(after)
+ const neg=(!preserve&&negative.test(left))||postNegative.test(after)||/^\s*(?:must|shall|should|may|will)\s+not\s+be\s+(?:added|built|created|implemented|enabled|included|developed|introduced|supported|offered|provided)\b/i.test(after)
  if(restricted.test(after)&&(!/^(?:\s+with|\s+and|\s*,)/i.test(after)||negative.test(left)))return 'Unclear'
  const possibly=uncertainWords.test(left)||/\b(?:pending|subject to|awaiting)\s+(?:(?:client|budget|management|legal|security|stakeholder|final|written)\s+){0,3}(?:approval|sign[ -]?off|confirmation)\b/i.test(words)||/^\s*(?:(?:are|is|will be)\s+)?(?:if|unless|optional|later|depending|would be nice|might|may|nice to have|only if|in phase (?:2|two))\b/i.test(after)
  const removal=/\b(?:should|must|will|needs? to)\s+be\s+(?:removed|retired|decommissioned)\b/i.exec(words)
@@ -202,12 +202,21 @@ function explicitExportAllow(words){
  if(!m)return null
  return {only:!!m[1],role:m[2].toLowerCase().replace(/s$/,'').replace(/^administrator$/,'admin'),format:m[3].toLowerCase().replace(/^xlsx$/,'excel')}
 }
+// Requiring authentication for a named audience differs from building an
+// authentication capability. Recognize only exact, single-audience phrases.
+function loginAudience(words){
+ const role='(guests?|admins?|administrators?)'
+ const m=new RegExp('^login is (?:not )?required for '+role+'$','i').exec(words)
+  ||new RegExp('^(?:do not require|require) login for '+role+'$','i').exec(words)
+  ||new RegExp('^'+role+' must (?:not )?log[ -]?in$','i').exec(words)
+ return m?m[1].toLowerCase().replace(/s$/,'').replace(/^administrator$/,'admin'):''
+}
 function explicitScope(id,words){
  let m
  if(id==='Technology')m=/\bfor (?:the )?(front[ -]?end|back[ -]?end)$/i.exec(words)
  if(id==='Export')m=/^(?:do not allow|allow) (admins?|guests?|managers?|viewers?) to export(?: (?:PDF|CSV|Excel|XLSX))?$/i.exec(words)
  if(id==='Outbound email')m=/^(?:do not )?send email to (admins?|customers?|guests?|staff)$/i.exec(words)
- if(id==='Login')m=/^(?:no )?login is required for (public|admin) pages$/i.exec(words)
+ if(id==='Login'){const role=loginAudience(words);if(role)return role;m=/^(?:no )?login is required for (public|admin) pages$/i.exec(words)}
  // Only compare explicit, narrowly recognized audience classes. Broad groups
  // such as staff may overlap teachers, so they remain unresolved.
  if(id==='Notifications')m=/^(?:do not |don't |don’t |never )?send notifications to (teachers?|students?)$/i.exec(words)
@@ -523,7 +532,11 @@ function review(source,held=new Set()) {
   const start=facts.length
   const entry={s,at,words,eligible,routeHere}
   decisions.push(entry)
-  const gate=gatePattern.exec(words)
+  // A direct build command followed by a single named prerequisite is a
+  // sequencing gate, not authorization to implement the prerequisite.
+  const shortAfter=/^(?:please\s+)?((?:add|build|implement|create|include|support|set up|enable)\s+.{1,60}?)\s+(?:only\s+)?after\s+(?:the\s+)?(.{1,50})$/i.exec(words)
+  const shortTask=shortAfter&&taskTerms.some(([,re])=>new RegExp('^(?:'+re.source+')$','i').test(shortAfter[2]))
+  const gate=gatePattern.exec(words)||(shortTask?shortAfter:null)
   if(gate&&!/\b(?:not|never|without|unless|maybe|optional|or)\b/i.test(words)){
    const left=taskIds(gate[1]),right=taskIds(gate[2])
    if(left.length===1&&right.length===1&&left[0]!==right[0]){
@@ -531,7 +544,7 @@ function review(source,held=new Set()) {
     add('Task dependency','Constraint',s,at)
     // The gate does not commission its prerequisite. An explicit command on
     // the left may commission that task; ordinary mentions never do.
-    if(/^(?:add|build|implement|create|include|support|set up)\b/i.test(gate[1]))add(left[0],'Required',s,at)
+    if(/^(?:add|build|implement|create|include|support|set up|enable)\b/i.test(gate[1]))add(left[0],'Required',s,at)
     continue
    }
   }
@@ -619,7 +632,7 @@ function review(source,held=new Set()) {
     if(kind==='Context'){add('Existing work','Constraint',s,at);continue}
     if(owner&&!constraintIds.has(id)&&kind==='Constraint')continue
     if(!owner && kind==='Required' && /^(?:contact|reach|send (?:it|the files)|email) (?:us|me|at)\b/i.test(words))continue
-    if(id==='Login'&&kind==='Required'&&/^(?:only |the )?(?:staff|admins?|members?|employees?|clients?|customers?|managers?|teachers?|students?)\b/i.test(words))continue
+    if(id==='Login'&&kind==='Required'&&!loginAudience(words)&&/^(?:only |the )?(?:staff|admins?|members?|employees?|clients?|customers?|managers?|teachers?|students?)\b/i.test(words))continue
     // Keep exact role-qualified Export clauses intact for later comparison.
     const exportRole = (id==='Export' ? scopedExportRole(words,kind)||(kind==='Required'&&explicitExportAllow(words)?.role) : '')||explicitScope(id,words)
     const exact=kind==='Required'||(kind==='Constraint'&&['Technology','Layout','Pages'].includes(id))
@@ -683,6 +696,9 @@ function review(source,held=new Set()) {
   const affected=facts.filter(f=>f.id==='Reminders'&&f.kind==='Required'&&smsReminderChannel.test(f.quote))
   if(affected.length){
    affected.forEach(f=>{f.kind='Unclear';f.conflict=true;for(const g of facts)if(g.id==='Outbound email'&&g.kind==='Required'&&g.at===f.at&&g.quote===f.quote)g.kind='Unclear'})
+   // Keep both clauses in the conflict record. Only block the whole task group
+   // when there is no separately confirmed reminder channel.
+   recordConflict('SMS reminder channel',[...affected,...facts.filter(f=>f.id==='Outbound SMS'&&f.kind==='Excluded')],facts.some(f=>f.id==='Reminders'&&f.kind==='Required')?[]:['Reminders'],'SMS is both requested and explicitly prohibited.')
    ask('Reminders','The request specifies and prohibits SMS reminders. Which channel is permitted?',11,'One channel is both requested and excluded.')
   }
  }
@@ -938,6 +954,16 @@ function review(source,held=new Set()) {
    const allows=group.filter(f=>f.kind==='Required'),denies=group.filter(f=>f.kind==='Excluded')
    if(allows.length&&denies.length){
     for(const f of denies)if(allows.every(g=>!pairOverlaps(g,f)))f.kind='Constraint'
+   }
+  }
+  if(id==='Login'){
+   const allows=group.filter(f=>f.kind==='Required')
+   for(const f of group.filter(f=>f.kind==='Excluded'&&loginAudience(f.quote))){
+    const denied=loginAudience(f.quote)
+    if(allows.every(g=>{
+     const clause=clauseOf(g).quote,actor=loginAudience(clause)
+     return actor?actor!==denied:/^(?:please\s+)?(?:add|build|create|implement|include|enable)\s+(?:an?\s+|the\s+)?login$/i.test(clause)
+    }))f.kind='Constraint'
    }
   }
   if(['Outbound email','Login','Notifications'].includes(id)){
