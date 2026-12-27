@@ -38,37 +38,32 @@ The 12 synthetic examples and their response oracles were committed in-window in
 
 Coverage wins/ties/losses: 1/11/0. Adaptive coverage improved by one decision but spent five additional estimated effort units and one additional turn. This does **not** establish greater efficiency or human satisfaction. The original order traces are in `qa/round3-ordering-results.json`; the convergence rerun reproduced the same measured outcomes in `qa/round3-convergence-ordering-results.json`. No tuning against the held-out results was performed; correction of approval priority was driven by the existing browser regression and rerun on the frozen scenarios.
 
-### Performance
+### Final runtime qualification
 
-`qa/round3-performance.cjs` compares the same 90 development requests against a separate baseline checkout, with warmup and 900 observations per version. Run `node qa/round3-performance.cjs /path/to/round2-checkout`. The measured local engine p50/p95 was 0.178 / 0.889 ms for Round 2 and 0.223 / 0.843 ms for Round 3 (Node 24, AMD EPYC). Round 3 performs additional readiness, ledger and ranking calculations; this is not UI or network latency. `qa/round3-browser-performance.py` runs the same set through Chromium, measuring synchronous generation plus DOM update. UI reuses the lifecycle projection per generation rather than repeating extraction on filter changes. Candidate commit 0a27431a5b61c22c3b2d76a2a12987cf94be3bd9 passed GitHub Actions runs [51992540798](https://github.com/punith2625158-afk/briefready/actions/runs/51992540798) and [51992540768](https://github.com/punith2625158-afk/briefready/actions/runs/51992540768). Browser p50/p95: Round 2 **2.4 / 3.4 ms**, Round 3 **2.7 / 3.6 ms**, 270 observations each, excluding network and paint. Both browser suites passed (Chrome and WebKit at 360/1280px, original mobile touch and desktop suite). These are candidate-run results; the final PDF and save guard were packaged after that run and the final release is qualified separately.
+[Runtime 2315345](https://github.com/punith2625158-afk/briefready/commit/23153452afb5714fffb52cab2dc0382a95da3faa) passed [logic and browser checks](https://github.com/punith2625158-afk/briefready/actions/runs/52053491410) and [security regressions](https://github.com/punith2625158-afk/briefready/actions/runs/52053491419) on push. The report and release notes are packaged separately.
 
-## Convergence evidence and release verification
-
-Tested runtime [76db941a2067cd9024db34df65541d5af3a704d5](https://github.com/punith2625158-afk/briefready/commit/76db941a2067cd9024db34df65541d5af3a704d5). Packaging and deployment checks are separate. **Runtime qualification passed.** [Logic and browser CI](https://github.com/punith2625158-afk/briefready/actions/runs/51997730409) and [security CI](https://github.com/punith2625158-afk/briefready/actions/runs/51997730434) succeeded on the tested runtime. Packaging, alias and deployed-file checks are tracked separately.
-
-| Gate | Measured convergence result |
+| Evidence | Observation |
 |---|---|
-| Full local regression suite | 1,463/1,463 passing; original tests preserved and new cases added |
-| Generated expansion | 10,000/10,000, 9,400 distinct inputs; not independent client projects |
-| Disclosed semantic replay | 27/28 fixed predicates, 266/266 exact source references; all 28 intended behaviors independently inspected. H12 fixed predicate expects literal Budget identifier; actual contradictory ₹40k/₹35k constraint remains a priority-11 blocker with both exact quotations. |
-| Adaptive ordering | 47/53 fixed vs 48/53 adaptive decision coverage, 63 vs 68 estimated effort, 46 vs 47 turns; one win, 11 ties, 0 losses |
-| Workflow acceptance | 5/5 independent canonical checks, including reviewed/rejected/undone ledger, malformed/duplicate or stale data, adaptive critical-first ordering, unrecognized response stays unresolved, 3→5 & Jan4→Jan10 source preservation and testable acceptance |
-| Existing editable schema | Prior v1 fixture with accepted/rejected/undone history restored and round-tripped |
-| Browser qualification | Original 360px/desktop, mobile touch/rotation, denied clipboard; four Chromium/WebKit 360/1280 contexts each for the reviewed-reply and release-blocker journeys (8 context executions across two scripts) |
-| Final packaged product PDF | Six-page A4 report, visually checked; SHA-256 `1cbdb3ca5c1d545bb539cf1f6478d3a26f47a40c7161dcdee9330f5f0798befd` |
-| Deployment integrity | Verify final packaged commit, Vercel alias, all runtime assets and both PDFs separately |
+| Node | 1,506 passing including the 1,342 baseline entries and 43 revision-integrity checks |
+| Expansion | 10,000 passes over 9,400 distinct generated inputs |
+| Disclosed regressions | 28/28 predicates and 266/266 exact references. The previously mismatched Budget topic now stays stable. |
+| Private workbook | All 30 known outcomes passed including 11 former errors and 4 partials. Verified 119 references. |
+| Additional diagnostics | 16 semantic briefs, 8 domain cases and 48 scenario, 30 scope and 12 novel cases passed |
+| Browser | Three workflows each on Chromium and WebKit at 360 and 1280px. Additional keyboard, rotation and clipboard checks. |
+| Final report SHA-256 | `5a7f1a2609948a590d7b0c00720a85a83a2445fac5083cf53631ed3d1c54770b` |
+
+Run `node qa/round3-performance.cjs /path/to/round2` and `python qa/round3-browser-performance.py /path/to/round2` with a separate checkout of a7a5635. Both replay the same 90 development inputs. Median and p95 in milliseconds follow.
+
+| Layer | Round 2 | Round 3 | Samples per version |
+|---|---:|---:|---:|
+| Local Node 24 engine | 0.174 / 0.524 | 0.350 / 1.114 | 900 |
+| CI Chromium generation and DOM update | 1.8 / 2.3 | 2.3 / 2.8 | 270 |
+
+The extra checks cost time. Measurements exclude network and paint. The filter test verifies zero additional extraction calls. See `revision-integrity-regressions.cjs` and `qa/round3_browser.py` for scoped suppliers, task holds, two further page names after a revision, stale answers, save/restore intent and manual edit invalidation.
 
 The disclosed semantic replay (`node qa/round3-disclosed-replay.cjs`) evaluates two banks (12 and 16 cases). Earlier they were independently evaluated at 3/12 and 8/16 respectively on frozen Round 2; after diagnostic disclosure they became development regressions, **not a fresh holdout**. A prior independent candidate scored 11/16 on the second bank before further fixes. Exact spans establish evidence traceability, not general language accuracy.
 
 The original nine mandatory interactions remain release gates: paste, generate, separate confirmed/unclear, missing decisions, exact evidence, checklist, questions, edit, copy. The launch demo shows exact source quotes, affected task hold, reviewed change, updated readiness, preserved original, and unresolved approval when required. Readiness is five transparent checks per deliverable; project-wide blockers are a separate count, not an additive score.
-
-Earlier main public release ad41b586 passed four independent workflow checks: [logic/browser](https://github.com/punith2625158-afk/briefready/actions/runs/51993383007), [security](https://github.com/punith2625158-afk/briefready/actions/runs/51993383011), [integrity](https://github.com/punith2625158-afk/briefready/actions/runs/51993382988), [production browser](https://github.com/punith2625158-afk/briefready/actions/runs/51993383050). These are historical, not proof of the converged deployment.
-
-### Final runtime performance and defensive review
-
-The exact qualified runtime CI measured Chromium synchronous UI generation plus DOM update on 90 identical development requests, three repetitions each: Round 2 p50/p95 1.7/2.2 ms; convergence 2.2/2.8 ms (270 observations per version, excluding network, paint and user input). Additional analysis costs some time; no speed-up claim is made.
-
-A separate defensive reviewer reproduced two defects before release: a scoped export could ignore manual Hold, and a 4,024-character dense permission request could save oversized generated drafts that the importer rejected. The final runtime corrects both; the later public-browser review also identified a legacy acceptance label incorrectly attaching a website-only criterion to Launch. It was aligned with the scoped readiness assessment and regression-tested on the export and browser UI. Targeted regressions cover Hold/Resume, normal sparse cases, over-limit generation/preview and preserving the existing review. The reviewer ran 32 existing security regressions and seven focused synthetic security checks; this is not a third-party penetration test or an exhaustive vulnerability guarantee.
 
 ## Privacy and threat model
 

@@ -9,9 +9,9 @@ BriefReady turns a pasted English client request into an editable, evidence-link
 ## Try the complete journey
 
 1. Paste `Build a three-page website. Build a five-page website. Add a contact form.` and select **Review request**. Both page-count clauses appear under **Start here**. The website is held; the independently requested contact form stays in the checklist.
-2. Open **Add client reply**. Enter `Make it five pages.`, select **Replace previous page count**, and select **Preview changes**. Inspect the before/after facts, changed checklist and original evidence.
+2. Choose **Resolve page count**. Enter `Make it five pages.`, select **Replace previous page count**, and select **Preview changes**. Inspect the before/after facts, changed checklist and original evidence.
 3. Accept. The website enters the checklist with five pages. The original request remains unchanged. Select the new Pages finding to inspect its separate reply source.
-4. Choose an open decision such as **Who will provide the text, images and other content?** Enter `We will supply the copy and images.` and preview/accept. Open questions recalculate.
+4. Select **Answer next question**. Enter `Include Home, About, Services, Pricing and Contact pages.` Preview and accept. A later increase to seven pages asks for the two missing names.
 5. Choose **Undo last accepted reply** to reopen that decision; undo again to restore the original page conflict. The history distinguishes accepted, rejected and undone messages.
 6. Edit, copy, print, export redacted text with a fingerprint, or save an editable review file. Reload clears tab memory by design. Restore an editable JSON file only when you choose to do so.
 
@@ -44,6 +44,7 @@ Requires Python 3 (static server) and a current browser. No runtime dependencies
 ```sh
 git clone https://github.com/punith2625158-afk/briefready.git
 cd briefready
+cp docs/BriefReady_Round*.pdf dist/
 python -m http.server 8080 --directory dist
 ```
 
@@ -102,7 +103,7 @@ flowchart LR
 
 The rule engine supports English requests, not arbitrary natural-language inference. It may miss implicit intent, unfamiliar terminology, mixed exceptions, cross-project context and ambiguous dates. Review every result with your client. Critical questions precede lower-risk questions; effort scores are transparent heuristics and not predicted human time. A linked but unrecognized answer can be recorded in history without silently closing the unresolved decision. The reviewer must explicitly verify client replies; the app cannot authenticate approvals. No task-level cryptographic signatures or server persistence are claimed. The application limits combined input to 8,000 UTF-16 code units and reply history to 24 events. A review that would exceed safe generated-draft bounds is refused before publication or acceptance; shorten a dense request. Use an explicit editable file for longer-lived work. Manual edits are drafts, not new confirmed evidence. Redaction is best-effort; inspect before sharing.
 
-Tested convergence runtime: [`76db941`](https://github.com/punith2625158-afk/briefready/commit/76db941a2067cd9024db34df65541d5af3a704d5). See the release evidence for qualification and packaging status.
+Tested runtime [`2315345`](https://github.com/punith2625158-afk/briefready/commit/23153452afb5714fffb52cab2dc0382a95da3faa). See the release evidence for qualification and packaging status.
 
 See [Round 3 evidence, known limits and roadmap](docs/ROUND3_RELEASE.md). Round 2 records remain available in `docs/` and in Git history. The primary deployment is Vercel; the old Sites demo is not the final product.
 

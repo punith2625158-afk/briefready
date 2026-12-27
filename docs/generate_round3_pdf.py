@@ -59,8 +59,8 @@ para('“Build a three-page website. Build a five-page website. Add a contact fo
 y-=78
 steps=[
 ('Review','See both page-count clauses. The website is held; contact form remains active. Click either quote to locate its source.'),
-('Preview a client reply','Open Add client reply, enter “Make it five pages.” and select Replace previous page count. Preview the changes without altering the checklist.'),
-('Accept and clarify','Accept the reply. Website becomes active at five pages. The original stays unchanged. The next eligible question changes. Choose the content-owner question and enter “We will supply the copy and images.”'),
+('Preview a client reply','Choose Resolve page count and enter “Make it five pages.” Preview the changes without altering the checklist.'),
+('Accept and clarify','Accept the reply. Website becomes active at five pages. The original stays unchanged. The next eligible question changes. Select Answer next question. Enter “Include Home, About, Services, Pricing and Contact pages.” Preview and accept.'),
 ('Undo and hand off','Undo the answer to reopen that decision. Undo the accepted revision to restore the conflict. Edit, copy, print or export with reply history and source provenance.'),
 ('Restore on demand','Save the editable review JSON and reload. No automatic client text survives refresh. Restore the saved file when needed. Invalid imports leave the existing review intact.')]
 for i,(a,b) in enumerate(steps,1):
@@ -73,12 +73,12 @@ finish()
 y=heading('Release safety challenge','Plan without false approval',3)
 y=para('Fictional request: Build a three-page website. Launch date must be January 4, 2027. Launch requires approved page copy from Priya. Priya will deliver approved page copy January 8, 2027.',48,y,499,11,15)-20
 y=section(y,'1. Review the contradiction','Locate both date clauses and inspect the affected release blocker. Priya is a required input provider, not automatically the delivery owner.')
-y=section(y,'2. Record a reviewed change','Replace the page count with five. Preview the old and proposed checklist before accepting. Next select the January 4 launch clause and replace it with January 10 through a separately recorded client reply.')
+y=section(y,'2. Record a reviewed change','Replace the page count with five. Preview the old and proposed checklist before accepting. Next choose Revise launch date, check the January 4 clause and replace it with January 10 through a separately recorded client reply.')
 y=section(y,'3. Keep the approval gate','The timing conflict disappears while the required approved copy remains outstanding. A changed launch date is not proof that the copy arrived. Original text and reviewed replies stay traceable.')
 y=section(y,'4. Readiness and handoff','Record that each page must have a unique title. The system identifies testable acceptance wording and remaining open checks; coverage is not proof of execution. Copy the handoff or save editable JSON; undo restores prior active scope.')
 y=card(y,'Before reviewed changes','Three pages, January 4 launch, approved copy due January 8. The release is blocked by the date conflict and the approval prerequisite.',68)
 y=card(y,'After reviewed changes','Five pages, January 10 launch and unique-title acceptance wording. Date conflict cleared; approved copy remains outstanding.',68)
-y=section(y-6,'Reproducible verification','Original and convergence journeys passed Chromium and WebKit at 360 and 1280 px. Exact runtime CI and the reproducible scripts are linked in the repository.')
+y=section(y-6,'Reproducible verification','Three journeys passed Chromium and WebKit at 360 and 1280 px. Changing five pages to seven asks for two more names. Undo restores the previous decision.')
 finish()
 
 y=heading('Engineering','Local, source-bound architecture',4)
@@ -94,19 +94,19 @@ y=section(y-6,'Technical safeguards','A prerequisite mention alone does not auth
 finish()
 
 y=heading('Evidence','Tested behavior, measured trade-offs',5)
-y=para('Runtime evidence is pinned to GitHub commit 76db941a2067cd9024db34df65541d5af3a704d5. Packaging and public deployment qualification are recorded separately in the repository. These counts distinguish test kinds.',48,y,499,10.5,14)-16
-for title,data in [('1,463 / 1,463','Local regression entries: prior main suite, convergence, security bounds and independent workflow checks.'),('10,000 / 10,000','Separate generated expansion executions (9,400 distinct inputs); not an accuracy estimate.'),('27 / 28 fixed predicates','Disclosed regression replay: 266/266 exact source references. All 28 intended behaviors inspected; one question ID differs from the fixed predicate.')]:
+y=para('Runtime evidence is pinned to GitHub commit 23153452afb5714fffb52cab2dc0382a95da3faa. Packaging and public deployment qualification are recorded separately in the repository. These counts distinguish test kinds.',48,y,499,10.5,14)-16
+for title,data in [('1,506 / 1,506','Node checks include the 1,342 baseline entries. All 30 private audit cases also passed on replay, including 11 former errors and four partial results.'),('10,000 / 10,000','Separate generated expansion executions (9,400 distinct inputs); not an accuracy estimate.'),('28 / 28 fixed predicates','Disclosed cases preserved all 266 exact references. The budget conflict now retains its decision ID across wording changes.')]:
  y=card(y,title,data,58)
 y=h2(y-6,'Frozen synthetic ordering experiment')
-y=para('12 authored scenario oracles in a fixture commit timestamped before ranking implementation. Equal budgets: 5 turns / 6 effort units per case. Same eligible pool, fixed vs adaptive order. First-five lists and full traces are in qa/round3-ordering-results.json.',48,y,499,10,13)-14
+y=para('12 authored scenario oracles in a fixture commit timestamped before ranking implementation. Equal budgets: 5 turns / 6 effort units per case. Same eligible pool, fixed vs adaptive order. First-five lists and full traces are in qa/round3-convergence-ordering-results.json.',48,y,499,10,13)-14
 rows=[('Measure','Fixed','Adaptive'),('Decisions covered','47 / 53','48 / 53'),('Effort units','63','68'),('Turns','46','47'),('Unresolved','6','5')]
 for i,row in enumerate(rows):
  c.setFillColor(color(teal if i==0 else (paper if i%2 else '#FFFFFF')));c.rect(48,y-24,W-96,24,fill=1,stroke=0)
  for x,v in zip([60,330,440],row):text(x,y-16,v,10,'#FFFFFF' if i==0 else ink,'Helvetica-Bold' if i==0 else 'Helvetica')
  y-=24
 y-=11
-y=para('Coverage wins/ties/losses: 1/11/0. Adaptive covered one more decision but incurred five extra estimated effort units and one additional turn. No human-feedback or efficiency claim. Convergence rerun reproduces the same totals.',48,y,499,10,13)-10
-text(48,y,'CI: 51997730409 + 51997730434 | Reproduce from the README.',9,muted)
+y=para('Coverage wins/ties/losses: 1/11/0. Adaptive covered one more decision but incurred five extra estimated effort units and one additional turn. No human-feedback or efficiency claim. Each method encountered one unmapped answer.',48,y,499,10,13)-10
+text(48,y,'CI: 52053491410 + 52053491419 | Reproduce from the README.',9,muted)
 finish()
 
 y=heading('Handoff','Limits, roadmap and ownership',6)

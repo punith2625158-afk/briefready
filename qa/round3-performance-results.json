@@ -5,15 +5,15 @@
   "developmentInputs": 90,
   "round2": {
     "samples": 900,
-    "p50_ms": 0.178,
-    "p95_ms": 0.889,
-    "max_ms": 67.16
+    "p50_ms": 0.174,
+    "p95_ms": 0.524,
+    "max_ms": 8.261
   },
   "round3": {
     "samples": 900,
-    "p50_ms": 0.223,
-    "p95_ms": 0.843,
-    "max_ms": 9.774
+    "p50_ms": 0.35,
+    "p95_ms": 1.114,
+    "max_ms": 7.7
   },
   "note": "One local process, warmed; current engine includes reply evidence, readiness and ranking; not browser or network latency."
 }
