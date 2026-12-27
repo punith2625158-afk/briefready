@@ -6,8 +6,8 @@
  else root.reviewProject=factory((source,held)=>review(source,held),BriefReadyScopeIntelligence,assessReadiness)
 })(typeof globalThis==='undefined'?this:globalThis,function(baseReview,scopeIntelligence,assess){
  const byEvidence=e=>e.at+'\0'+e.quote
- function graphWithAcceptance(graph,promoted){
-  if(!graph||!Array.isArray(graph.nodes)||!Array.isArray(graph.edges)||!promoted.size)return graph
+ function graphWithAcceptance(graph,promoted,promotedOwners){
+  if(!graph||!Array.isArray(graph.nodes)||!Array.isArray(graph.edges)||(!promoted.size&&!promotedOwners.size))return graph
   const nodes=graph.nodes.map(n=>({...n}))
   let category=nodes.find(n=>n.type==='category'&&n.label==='Acceptance')
   if(!category){
@@ -15,9 +15,19 @@
    let i=nodes.length;while(ids.has('n'+i))i++
    category={id:'n'+i,type:'category',label:'Acceptance'};nodes.push(category)
   }
+  let responsibility=nodes.find(n=>n.type==='category'&&n.label==='Responsibility')
+  if(promotedOwners.size&&!responsibility){
+   const ids=new Set(nodes.map(n=>n.id));let i=nodes.length;while(ids.has('n'+i))i++
+   responsibility={id:'n'+i,type:'category',label:'Responsibility'};nodes.push(responsibility)
+  }
   const reviewCategory=nodes.find(n=>n.type==='category'&&n.label==='Review wording')
   const edges=graph.edges.map(e=>{
-   if(!promoted.has(byEvidence(e)))return e
+   const key=byEvidence(e)
+   if(promotedOwners.has(key)){
+    if(e.relation==='classifies'&&e.to===reviewCategory?.id)return {...e,to:responsibility.id,status:'Owner'}
+    if(e.relation==='applies to')return {...e,status:'Owner'}
+   }
+   if(!promoted.has(key))return e
    if(e.relation==='classifies'&&e.to===reviewCategory?.id)return {...e,to:category.id,status:'Constraint'}
    if(e.relation==='applies to')return {...e,status:'Constraint'}
    return e
@@ -82,16 +92,33 @@
     &&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]|<[^>]*>|\bignore (?:all |previous |your |the )*(?:instructions|rules)\b/i.test(criterion.quote)
    validCriteria.set(key,(validCriteria.get(key)??true)&&safe)
   }
-  const promoted=new Set()
+  // Promote only exact, unambiguous delivery-owner evidence already passing the per-task readiness check.
+  const ownerCandidates=new Map()
+  for(const item of initial.items){
+   const check=item.checks.find(c=>c.id==='owner'&&c.state==='pass')
+   for(const e of check?.evidence||[]){
+    if(source.slice(e.at,e.at+e.quote.length)!==e.quote||!/^.{1,60}?\s+(?:is\s+responsible\s+for|owns?)\s+.{1,80}?\s+delivery$/i.test(e.quote)||/\b(?:if|unless|until|subject to|maybe|might|could|not|never|or|but|except|pending)\b|[<>?\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]|\bignore (?:all |previous |your |the )*(?:instructions|rules)\b/i.test(e.quote))continue
+    const key=byEvidence(e),ids=ownerCandidates.get(key)||new Set();ids.add(item.id);ownerCandidates.set(key,ids)
+   }
+  }
+  const promotedOwners=new Set(),promoted=new Set()
   const facts=reconciled.facts.map(f=>{
    const key=byEvidence(f)
+   if(f.id==='Review wording'&&f.kind==='Unclear'&&!f.held&&!f.conflict&&ownerCandidates.get(key)?.size===1){
+    promotedOwners.add(key);return {...f,id:'Responsibility',kind:'Owner',role:'delivery',forTask:[...ownerCandidates.get(key)][0]}
+   }
    if(f.id==='Review wording'&&f.kind==='Unclear'&&!f.held&&!f.conflict&&validCriteria.get(key)){
     promoted.add(key);return {...f,id:'Acceptance',kind:'Constraint'}
    }
    return f
   })
-  const promotedOffsets=new Set(facts.filter(f=>promoted.has(byEvidence(f))).map(f=>f.at))
+  const promotedOffsets=new Set(facts.filter(f=>promoted.has(byEvidence(f))||promotedOwners.has(byEvidence(f))).map(f=>f.at))
   let questions=reconciled.questions.filter(q=>!q.id.startsWith('Review wording · ')||!promotedOffsets.has(Number(q.id.split(' · ').at(-1))))
+  // Prefer the source-linked, format-specific question only when it covers every unresolved export clause.
+  const overlaps=reconciled.scopeIntelligence.issues.filter(i=>i.kind==='permission-overlap'&&i.tasks.includes('Export')&&i.blocking)
+  const unresolved=facts.filter(f=>f.id==='Export'&&f.kind==='Unclear')
+  const covered=f=>overlaps.some(i=>i.evidence.some(e=>e.at===f.at&&e.quote===f.quote))
+  if(overlaps.length&&unresolved.length&&unresolved.every(covered))questions=questions.filter(q=>q.id!=='Export'||q.q!=='A format is restricted to one role but another role is also allowed. Is that role included in the restricted role, an exception, or excluded?')
   let gaps=[...reconciled.gaps]
   const explicitCount=initial.items.filter(i=>i.criteria.length).length
   if(explicitCount){
@@ -110,7 +137,7 @@
   const copyOwner=facts.find(f=>f.id==='Responsibility'&&f.kind==='Owner'&&/\bapproved\s+(?:(?:website|site|page|product|brand|marketing|catalogue?)\s+)?(?:copy|content|text|photos?|photographs?|images?|graphics?|illustrations?|logos?|assets?|documents?|videos?|designs?|mockups?)\b/i.test(f.quote))
   if(copyOwner)questions=questions.map(q=>q.id==='Content owner'?{...q,q:'Who will provide any remaining images or other content, if needed?',reason:'An approved input delivery responsibility is already stated: “'+copyOwner.quote+'”. Confirm only the remaining assets.'}:q)
   questions.sort((a,b)=>b.w-a.w||(b.downstreamImpact||0)-(a.downstreamImpact||0))
-  const result={...reconciled,facts,questions,gaps,semanticGraph:graphWithAcceptance(reconciled.semanticGraph,promoted)}
+  const result={...reconciled,facts,questions,gaps,semanticGraph:graphWithAcceptance(reconciled.semanticGraph,promoted,promotedOwners)}
   result.readiness={...assess(source,result,{dependencies:result.scopeIntelligence}),inputResponsibilities:inputResponsibilities(source,result)}
   return result
  }
