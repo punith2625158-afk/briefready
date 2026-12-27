@@ -3,7 +3,8 @@ from playwright.sync_api import sync_playwright, expect
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
 from functools import partial
-import re, os
+import re, os, json
+from pathlib import Path
 server=None
 url=os.environ.get('BRIEFREADY_TEST_URL')
 if not url:
@@ -50,6 +51,21 @@ try:
     expect(actual).to_have_value('20')
     expect(evidence).to_have_value('Example observation entered by tester')
     expect(row.get_by_role('status')).to_contain_text('meets numerical threshold')
+    # Corrupted imports must not replace a valid current workspace.
+    valid=json.loads(Path(saved).read_text(encoding='utf-8'))
+    page.on('dialog',lambda dialog:dialog.accept())
+    for label,mutate in (
+     ('invalid measurement',lambda records:records[0].update(actual='not a number')),
+     ('blank proof',lambda records:records[0].update(evidence='   ')),
+     ('duplicate',lambda records:records.append(dict(records[0],actual='19'))),
+    ):
+     broken=json.loads(json.dumps(valid))
+     mutate(broken['acceptanceRecords'])
+     page.locator('#load-session').set_input_files({'name':'corrupt-review.json','mimeType':'application/json','buffer':json.dumps(broken).encode()})
+     expect(page.locator('#review-file-error')).to_contain_text('Invalid acceptance observations')
+     expect(actual).to_have_value('20')
+     expect(evidence).to_have_value('Example observation entered by tester')
+     expect(row.get_by_role('status')).to_contain_text('meets numerical threshold')
     row.get_by_role('button',name='Remove recorded observation',exact=True).click()
     expect(row.get_by_role('status')).to_have_text('Not tested')
     expect(actual).to_have_value('')
