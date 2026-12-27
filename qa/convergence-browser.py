@@ -16,6 +16,8 @@ else:
  url=f'http://127.0.0.1:{s.server_port}'
 def module_audit_cases(browser, width):
  cases=[
+  ('Build a three-page website and a mobile app with five pages.',
+   ['Build the website (three pages)','Build the mobile app (five pages)','three-page website','mobile app with five pages'], ['unassigned page counts']),
   ('Build a website. Budget must be at least ₹50,000. Budget cannot exceed ₹40,000. Add a contact form.',
    ['Total budget limits disagree','Budget cannot exceed ₹40,000','Blocked by critical decisions'], []),
   ('Build a customer portal. Do not store card numbers. Store transaction history.',
@@ -37,7 +39,7 @@ def module_audit_cases(browser, width):
   assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
   assert not errors,errors
   context.close()
- print(f'PASS module audit handoff: four cases at {width}px')
+ print(f'PASS module audit handoff: five cases at {width}px')
 
 original='Build a three-page website. Launch date must be January 4, 2027. Launch requires approved page copy from Priya. Priya will deliver approved page copy January 8, 2027.'
 with sync_playwright() as w:
