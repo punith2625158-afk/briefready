@@ -2,15 +2,15 @@
 (function(root){
  const ops={'within':'<=','at most':'<=','no more than':'<=','under':'<','less than':'<','at least':'>=','more than':'>','exactly':'='};
  const numeric=/\b(within|at most|no more than|under|less than|at least|more than|exactly)\s+(\d{1,12}(?:\.\d{1,9})?)\s*(milliseconds?|ms|seconds?|minutes?|hours?|days?|users?|records?|items?|pages?|requests?|%)(?![\w])/gi;
- const normalize=s=>s.toLowerCase().replace(/\s+/g,' ').trim();
+ const normalize=s=>s.trim();
  function decimal(s){if(!/^\d{1,12}(?:\.\d{1,9})?$/.test(s))return null;const [a,b='']=s.split('.');return BigInt(a)*1000000000n+BigInt(b.padEnd(9,'0'));}
- function evaluate(check,actual){if(!check||check.status!=='ready'||!check.bound||typeof actual!=='string')return null;const a=decimal(actual.trim()),b=decimal(check.bound.value);if(a===null||b===null)return null;return ({'<=':a<=b,'<':a<b,'>=':a>=b,'>':a>b,'=':a===b})[check.bound.operator]??null;}
+ function evaluate(check,actual){if(!check||check.status!=='ready'||!check.bound||typeof actual!=='string')return null;const a=decimal(actual.trim()),b=decimal(check.bound.value);if(a===null||b===null)return null;if(/^(users?|records?|items?|pages?|requests?)$/.test(check.bound.unit)&&a%1000000000n!==0n)return null;return ({'<=':a<=b,'<':a<b,'>=':a>=b,'>':a>b,'=':a===b})[check.bound.operator]??null;}
  function boundaryCases(check){
   if(!check?.bound||check.status==='clarify')return [];
   const b=decimal(check.bound.value);if(b===null)return [];
   const step=/^(users?|records?|items?|pages?|requests?)$/.test(check.bound.unit)?1000000000n:1000000000n/(10n**BigInt(Math.max(2,(check.bound.value.split('.')[1]||'').length)));
   const format=n=>String(n/1000000000n)+'.'+String(n%1000000000n).padStart(9,'0').replace(/0+$/,'').padEnd(1,'0');
-  return [b-step,b,b+step].filter(n=>n>=0n).map(n=>{const actual=format(n);return {actual,expected:evaluate({...check,status:'ready'},actual)};});
+  return [b-step,b,b+step].filter(n=>n>=0n).map(n=>{const actual=format(n);return {actual,expected:evaluate({...check,status:'ready'},actual)};}).filter(x=>x.expected!==null);
  }
  function plan(source,assessment){
   if(typeof source!=='string'||!Array.isArray(assessment?.items))return [];
@@ -24,7 +24,7 @@
     const compound=/\b(?:and|or|unless|except|if|not|never|between)\b/i.test(c.quote);
     const bound=m&&!compound&&c.state==='specified'&&c.testable?{operator:ops[m[1].toLowerCase()],value:m[2],unit:m[3].toLowerCase()}:null;
     const missing=bound&&/\b(?:load|respond|latency|response time)\w*\b/i.test(c.quote)?['Measurement start and end','Device and network','Representative data volume','Cache conditions']: [];
-    const status=blocked||c.state!=='specified'||!c.testable||missing.length?'clarify':bound?'ready':'manual';
+    const status=blocked||compound||matches.length>1||c.state!=='specified'||!c.testable||missing.length?'clarify':bound?'ready':'manual';
     checks.push({id,source:{at:c.at,quote:c.quote},expected:c.quote,bound,missing,status,verification:'not-tested'});
    }
    return {deliverable:item.id,checks,coverage:checks.length?'criteria-present':'no-mapped-criteria'};
