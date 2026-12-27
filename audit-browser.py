@@ -85,13 +85,15 @@ def assert_commercial_stages(browser):
   expect(start).to_contain_text('Obtain explicit approval')
   assert p.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
   p.reload()
-  p.locator('#raw').fill('Build a website. Add login. Login depends on security review. Add notifications. Notifications depend on login.')
+  source='Build a website. Add login. Login depends on security review. Add notifications. Notifications depend on login.'
+  p.locator('#raw').fill(source)
   p.locator('#run').click()
   region=p.get_by_role('region',name='Commercial decisions',exact=True)
   start=region.locator('[data-stage="start"]')
   expect(start.locator('summary')).to_have_text('Before starting work · Blocked')
   start.locator('summary').press('Enter')
-  gate=start.get_by_role('button',name=re.compile('Show source for Before starting work / Login — prerequisites: Login depends on security review'))
+  quote='Login depends on security review'
+  gate=start.get_by_role('button',name=f'Show source for Before starting work / Login — prerequisites: {quote} (character {source.index(quote)+1})',exact=True)
   expect(gate).to_have_count(1)
   gate.press('Enter')
   assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')=='Login depends on security review'
