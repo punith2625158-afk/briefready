@@ -1084,10 +1084,10 @@ $('load-session').onchange=async e=>{
   if(snapshot()!==before){fileError('Your workspace changed while reading the file. Nothing was replaced. Select the file again to restore it.');return}
   const data=JSON.parse(contents)
   if(data?.format!=='briefready-review-v1'||(data.pendingText!==undefined&&(typeof data.pendingText!=='string'||data.pendingText.length>3000))||!Array.isArray(data.drafts)||data.drafts.length!==4||!data.drafts.every(x=>typeof x==='string'&&x.length<=Drafts.MAX_DRAFT_LENGTH)||!Array.isArray(data.held)||data.held.length>140||!data.held.every(x=>typeof x==='string'&&x.length<=200)||!Array.isArray(data.draftArchive)||data.draftArchive.length>24||!data.draftArchive.every(x=>typeof x==='string'&&x.length<=BriefWorkflow.MAX_REVIEW_BYTES))throw Error('Invalid editable review file.')
-  const records=data.acceptanceRecords??[]
-  if(!Array.isArray(records)||records.length>100||!records.every(r=>r&&typeof r.key==='string'&&r.key.length<=20000&&typeof r.actual==='string'&&r.actual.length<=120&&typeof r.evidence==='string'&&r.evidence.length<=1000))throw Error('Invalid acceptance observations.')
+  const importedRecords=data.acceptanceRecords??[]
   const next=BriefWorkflow.deserialize(JSON.stringify(data.session)),nextHeld=new Set(data.held)
   const restored=BriefWorkflow.audit(next,nextHeld)
+  const records=AcceptanceTestPlanner.restoreRecords(restored.eff.text,restored.report.acceptanceReadiness,importedRecords)
   const prepared={view:restored,drafts:Drafts.make(restored.report),states:RequirementLifecycle.project(restored.report,restored.eff.text)}
   const choice={...(data.pendingChoice||{question:'',clause:'',mode:'append'})}
   if(!['append','pages','clause'].includes(choice.mode)||typeof choice.question!=='string'||typeof choice.clause!=='string'||
