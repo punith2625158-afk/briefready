@@ -14,6 +14,31 @@ else:
  s=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory='dist'))
  Thread(target=s.serve_forever,daemon=True).start()
  url=f'http://127.0.0.1:{s.server_port}'
+def module_audit_cases(browser, width):
+ cases=[
+  ('Build a website. Budget must be at least ₹50,000. Budget cannot exceed ₹40,000. Add a contact form.',
+   ['Total budget limits disagree','Budget cannot exceed ₹40,000','Blocked by critical decisions'], []),
+  ('Build a customer portal. Do not store card numbers. Store transaction history.',
+   ['Data storage — transaction history','Data storage · card numbers','classifier conflict records: 0'], ['affected Store','Status: Blocked by critical decisions']),
+  ('Build a dashboard. Only managers may export CSV. Analysts may view data but must not export CSV. Add search.',
+   ['Apply export permissions — Only managers may export CSV','Analysts may view data but must not export CSV','classifier conflict records: 0'], ['Export — blocked','Status: Blocked by critical decisions']),
+  ('Build a three-page website and a mobile app. The website needs approval before launch. The app can launch independently. Do not launch the website until copy is approved.',
+   ['Build the website','Build mobile app','Website launch requires approved copy','Launch (on hold)','classifier conflict records: 0'], ['affected Website'])
+ ]
+ for source,present,absent in cases:
+  context=browser.new_context(viewport={'width':width,'height':850})
+  page=context.new_page();errors=[]
+  page.on('pageerror',lambda e:errors.append(str(e)))
+  page.goto(url);page.locator('#raw').fill(source);page.locator('#run').click()
+  page.get_by_role('radio',name='Brief',exact=True).click()
+  text=page.locator('#out').input_value()
+  for fragment in present:assert fragment in text,(fragment,text)
+  for fragment in absent:assert fragment not in text,(fragment,text)
+  assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+  assert not errors,errors
+  context.close()
+ print(f'PASS module audit handoff: four cases at {width}px')
+
 original='Build a three-page website. Launch date must be January 4, 2027. Launch requires approved page copy from Priya. Priya will deliver approved page copy January 8, 2027.'
 with sync_playwright() as w:
  for engine in (w.chromium,w.webkit):
@@ -71,5 +96,6 @@ with sync_playwright() as w:
    assert p.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
    assert not errors,errors
    c.close();print(f'PASS convergence {engine.name} {width}px')
+   module_audit_cases(b,width)
   b.close()
 if s:s.shutdown()
