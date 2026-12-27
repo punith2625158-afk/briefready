@@ -21,7 +21,7 @@ def module_audit_cases(browser, width):
   ('Create a website. Budget up to $5,000. Budget at least $6,000.',
    ['Total budget limits disagree','Budget up to $5,000','Budget at least $6,000'], []),
   ('Build a booking app. Names must not be collected. Collect names and email.',
-   ['Contact fields — email address','Contact fields · name — “Names must not be collected” versus “Collect names and email”'], ['Contact fields — name, email address']),
+   ['Contact fields — email address','Contact fields · name — “Names must not be collected” [original:21–48] versus “Collect names and email” [original:50–73]'], ['Contact fields — name, email address']),
   ('Build a three-page website and a mobile app with five pages.',
    ['Build the website (three pages)','Build the mobile app (five pages)','three-page website','mobile app with five pages'], ['unassigned page counts']),
   ('Build a website. Budget must be at least ₹50,000. Budget cannot exceed ₹40,000. Add a contact form.',
