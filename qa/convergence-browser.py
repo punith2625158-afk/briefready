@@ -57,7 +57,7 @@ with sync_playwright() as w:
    p.on('pageerror',lambda e:errors.append(str(e)))
    p.goto(url)
    assert p.locator('#load-session').bounding_box()['height'] >= 44
-   p.get_by_role('button',name='Try release blocker demo',exact=True).click()
+   p.locator('#quick-launch-demo').click()
    expect(p.locator('#raw')).to_have_value(original)
    strip=p.get_by_role('region',name='Start here',exact=True)
    expect(strip).to_contain_text('Launch precedes required approved content')
