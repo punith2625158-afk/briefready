@@ -231,7 +231,6 @@ function renderFirstAction(root){
  if(report.scopeIntelligence?.issues.length){
   const section=el('details','',strip,'dependency-graph')
   el('summary','Evidence-backed scope issues · '+report.scopeIntelligence.issues.length,section)
-  section.open=!!primaryScope
   for(const issue of report.scopeIntelligence.issues){
    const row=el('div','',section,'readiness-row')
    el('strong',issue.title+' · '+(issue.blocking?'Blocked':'Review required'),row)
@@ -346,7 +345,6 @@ function renderFirstAction(root){
   const stateText={'blocked':'Blocked','needs-clarification':'Needs clarification','ready-to-review':'Ready to review'}[item.status]||'Review'
   const passed=item.checks.filter(c=>c.state==='pass').length
   el('summary',item.label+' · '+stateText+' · '+passed+'/'+item.checks.length,group)
-  if(item.status==='blocked')group.open=true
   for(const check of item.checks){
    const row=el('div','',group,'readiness-row')
    el('strong',(labels[check.id]||check.id)+' · '+({pass:'Met',open:'Open',blocked:'Blocked'}[check.state]),row)
