@@ -157,3 +157,73 @@ test('an optional or example list of page names cannot create a false count conf
   assert.ok(r.tasks.includes('Website'))
  }
 })
+test('repeated counts produce one task, no spurious question and all occurrences are superseded',()=>{
+ const s=W.create('Build a site with 3 pages. The site must have 3 pages.')
+ assert.ok(!audit(s).questions.some(q=>q.id.startsWith('Review wording')))
+ const p=W.preview(s,'Make it five pages.',{mode:'pages'})
+ assert.equal(p.event.replace.length,2)
+ assert.deepEqual(p.after.tasks,['Website'])
+ assert.match(D.make(p.after)[2],/website \(five pages\)/)
+ assert.equal(p.after.conflicts.length,0)
+ assert.deepEqual(audit(W.undo(W.commit(s,p))),audit(s))
+})
+test('identical quantities on separate deliverables remain independently revisable',()=>{
+ const s=W.create('Build a three-page website. Build a three-page app.')
+ const p=W.preview(s,'Make the app five pages.',{mode:'pages'})
+ assert.equal(p.event.replace.length,1)
+ assert.match(D.make(p.after)[2],/website \(three pages\)/)
+ assert.match(D.make(p.after)[2],/app \(five pages\)/)
+})
+test('excluded login prompts a question about using existing login without authorizing work',()=>{
+ const r=read('Build a dashboard. Do not build login. Export depends on login.')
+ assert.deepEqual(r.tasks,['Dashboard'])
+ assert.match(r.questions[0].q,/existing login.*export/i)
+})
+test('existing login satisfies an explicit required dependency without commissioning login',()=>{
+ const r=read('Build a dashboard. Add CSV export. Export requires login. Login already exists.')
+ assert.ok(r.tasks.includes('Export'))
+ assert.ok(!r.tasks.includes('Login'))
+ assert.ok(!r.scopeIntelligence.issues.some(i=>i.kind==='dependency-scope-unconfirmed'))
+})
+for(const wording of ['Add login. Maybe add login.','Maybe add login. Add login.'])test('incompatible commitment strength is held across dependent scope • '+wording,()=>{
+ const r=read('Build a dashboard. '+wording+' Export depends on login.')
+ assert.deepEqual(r.tasks,['Dashboard'])
+ assert.ok(r.conflicts.some(c=>c.affected.includes('Login')&&c.evidence.length===2))
+ assert.doesNotMatch(D.make(r)[2],/^\[ \].*login/im)
+})
+for(const extra of ['Login requires approval.','Login needs written approval.','Login requires security approval.'])test('approval gates the named task and its dependents • '+extra,()=>{
+ const r=read('Build a dashboard. Add login. Export depends on login. '+extra)
+ assert.deepEqual(r.tasks,['Dashboard'])
+ assert.ok(r.questions.some(q=>/approv/i.test(q.q)&&q.w>=9))
+})
+test('conditional authorization is a blocking question, never a low-priority wording note',()=>{
+ const r=read('Build a store. If legal approves, add checkout.')
+ assert.deepEqual(r.tasks,['Store'])
+ assert.match(r.questions[0].q,/approv/i)
+ assert.ok(r.questions[0].w>=9)
+})
+for(const delivery of ['Copy arrives on 25 January 2027.','The copy will arrive on 25 January 2027.','Asha will deliver the copy on 25 January 2027.'])test('plain release input uses both dates without inventing approval or a supplier • '+delivery,()=>{
+ const r=read('Build a website. Launch on 10 January 2027. Launch requires copy. '+delivery)
+ const issue=r.scopeIntelligence.issues.find(x=>x.kind==='schedule-conflict')
+ assert.ok(issue?.blocking)
+ assert.ok(issue.evidence.some(e=>e.quote.includes('10 January'))&&issue.evidence.some(e=>e.quote.includes('25 January')))
+ assert.ok(r.tasks.includes('Website'))
+ assert.doesNotMatch(issue.title,/approved/i)
+ assert.equal(inputs(r).length,delivery.startsWith('Asha')?1:0)
+})
+test('an unrelated arrival or a different supplier cannot prove the required date',()=>{
+ const r=read('Build a website. Launch on 10 January 2027. Launch requires copy from Ravi. Images arrive on 11 January 2027. Asha will deliver copy on 25 January 2027.')
+ assert.ok(!r.scopeIntelligence.issues.some(i=>i.kind==='schedule-conflict'))
+ assert.ok(r.scopeIntelligence.issues.some(i=>i.kind==='schedule-uncertain'))
+})
+test('two aliases for a held site show one hold with both source clauses',()=>{
+ const s='Build a three-page website. The site must have five pages.'
+ const draft=D.make(read(s))[2],holds=draft.split('On hold · To be confirmed')[1].split('\n\n')[0]
+ assert.equal(holds.match(/^- Website — /gm).length,1)
+ for(const part of s.split('. ').map(t=>t.replace(/\.$/,'')))assert.ok(draft.includes(part))
+})
+test('same-count duplicate keeps both exact evidence ranges and one constraint in the checklist',()=>{
+ const r=read('Build a site with 3 pages. The site must have 3 pages.')
+ assert.equal(r.facts.filter(f=>f.id==='Pages').length,2)
+ assert.equal(D.make(r)[2].match(/“3 pages”/g).length,1)
+})

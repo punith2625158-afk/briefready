@@ -162,3 +162,31 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
    print(f'PASS {engine.name} {width}px: conflict, preview, accept, source, answer, duplicate, reject, undo, save/restore, invalid import, export, blocked storage, local traffic')
    revision_checks(b,engine,width,temp)
   b.close()
+ # Verify public submission destinations from a fresh, unauthenticated session.
+ if os.environ.get('BRIEFREADY_TEST_URL'):
+  assert url=='https://briefready-team-lion.vercel.app'
+  import hashlib
+  b=w.chromium.launch()
+  c=b.new_context()
+  assert c.cookies()==[]
+  page=c.new_page()
+  assert page.goto(url,wait_until='domcontentloaded').ok
+  links=page.locator('footer a').evaluate_all('(nodes)=>nodes.map(n=>n.href)')
+  repo='https://github.com/punith2625158-afk/briefready'
+  pdf=url+'/BriefReady_Round3.pdf'
+  assert repo in links and pdf in links,links
+  response=c.request.get(pdf)
+  assert response.ok and response.headers.get('content-type','').startswith('application/pdf')
+  data=response.body()
+  assert data.startswith(b'%PDF-') and data==Path('docs/BriefReady_Round3.pdf').read_bytes()
+  print('PASS anonymous public PDF bytes',hashlib.sha256(data).hexdigest())
+  c.close()
+  c=b.new_context()
+  assert c.cookies()==[]
+  page=c.new_page()
+  response=page.goto(repo,wait_until='domcontentloaded')
+  assert response and response.ok and page.url.rstrip('/')==repo,page.url
+  expect(page.locator('body')).to_contain_text('BriefReady')
+  expect(page.locator('body')).to_contain_text('Public')
+  print('PASS anonymous public repository',repo)
+  c.close();b.close()

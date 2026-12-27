@@ -153,6 +153,14 @@
         deliveries.push({e,asset:assetName(m[2]),owner:ownerName(m[1]),date:completeDate(m[3])})
       if((m=new RegExp('^(?:the\\\s+)?approved\\\s+'+assetWords+'\\\s+(?:will arrive|will be delivered|arrive|are due|is due)\\\s+(?:(?:on|by)\\\s+)?(.+)$','i').exec(s)))
         deliveries.push({e,asset:assetName(m[1]),owner:null,date:completeDate(m[2])})
+      // Plain required inputs are not proof of approval. Match these only
+      // to a plain gate for the same asset and, if specified, supplier.
+      if((m=/^(?:the )?(?:launch|go[ -]live) (?:requires?|depends on|cannot proceed until) (?:the )?(?:required )?((?:(?:page|site|website) )?(?:copy|text|content))(?: from ([a-z][a-z '’-]{0,50}))?$/i.exec(s)))
+        gates.push({e,asset:assetName(m[1]),owner:ownerName(m[2]),plain:true})
+      if((m=new RegExp('^'+ownerWords+'\\s+(?:will|shall|must)\\s+(?:deliver|supply|provide|share|send)\\s+(?:the\\s+)?(?:required\\s+)?'+assetWords+'\\s+(?:(?:on|by)\\s+)?(.+)$','i').exec(s)))
+        deliveries.push({e,asset:assetName(m[2]),owner:ownerName(m[1]),date:completeDate(m[3]),plain:true})
+      if((m=new RegExp('^(?:the\\s+)?(?:required\\s+)?'+assetWords+'\\s+(?:will arrive|arrives?|will be delivered|are due|is due)\\s+(?:(?:on|by)\\s+)?(.+)$','i').exec(s)))
+        deliveries.push({e,asset:assetName(m[1]),owner:null,date:completeDate(m[2]),plain:true})
       if((m=new RegExp('^(?:please\\\s+)?(only\\\s+)?'+roleWords+'\\\s+'+modalWords+'\\\s+(approve\\\s+refunds?|export\\\s+(?:CSV|PDF|Excel|XLSX|JSON)|(?:view|read|access)\\s+(?:patient records|medical records|appointment details|personal data))$','i').exec(s))){
         const deny=/^(?:must not|cannot|can not|may not)$/i.test(m[3]),actor=scopeRole(m[2]),action=/^export/i.test(m[4])?'export':/^approve/i.test(m[4])?'approve':'read'
         const object=action==='export'?clean(m[4]).split(' ')[1].replace(/^xlsx$/,'excel'):action==='approve'?'refunds':clean(m[4]).replace(/^(?:view|read|access) /,'')
@@ -190,7 +198,7 @@
       }
     }
     for(const gate of gates){
-      const owners=deliveries.filter(x=>x.asset===gate.asset&&(!gate.owner||x.owner===gate.owner))
+      const owners=deliveries.filter(x=>!!gate.plain===!!x.plain&&x.asset===gate.asset&&(!gate.owner||x.owner===gate.owner))
       const sameDelivery=owners.length>0&&owners.every(x=>x.owner===owners[0].owner&&x.date!==null&&x.date===owners[0].date)
       const sameLaunch=launchDates.length>0&&launchDates.every(x=>x.date!==null&&x.date===launchDates[0].date)
       const dated=owners.length===1||sameDelivery?owners[0]:null
@@ -198,22 +206,24 @@
       const associated=['Website','App'].filter(t=>(base.tasks||[]).includes(t))
       const tasks=['Launch',...(associated.length===1?associated:[])]
       const assetLabel=gate.asset==='copy'||gate.asset==='text'?'content':gate.asset
-      edge('Launch','Approved '+assetLabel,[gate.e,...(dated?[dated.e]:[])],'approval','pending')
+      const input=gate.plain?assetLabel:'approved '+assetLabel
+      const name=gate.plain?'Required '+assetLabel:'Approved '+assetLabel
+      edge('Launch',name,[gate.e,...(dated?[dated.e]:[])],gate.plain?'delivery':'approval','pending')
       if(release?.date!==null&&release?.date!==undefined&&dated?.date!==null&&dated?.date!==undefined&&release.date<dated.date){
-        issue('schedule-conflict',tasks,'Launch precedes required approved '+assetLabel,
-          'The stated launch date occurs before the dated delivery of required approved '+assetLabel+'. Release is blocked, not necessarily development.',
-          [gate.e,release.e,dated.e],'Should the launch move later or must approved '+assetLabel+' arrive sooner? Confirm both dates and the approver.','blocker',['Launch'])
+        issue('schedule-conflict',tasks,'Launch precedes required '+input,
+          'The stated launch date occurs before the dated delivery of required '+input+'. Release is blocked, not necessarily development.',
+          [gate.e,release.e,dated.e],'Should the launch move later or must '+input+' arrive sooner? Confirm both dates and the '+(gate.plain?'supplier.':'approver.'),'blocker',['Launch'])
       }else if(!release||release.date===null||!dated||dated.date===null){
         issue('schedule-uncertain',tasks,'Launch prerequisite schedule unresolved',
-          'The launch explicitly depends on approved '+assetLabel+', but its exact comparable delivery/launch dates are not both established for the specified owner.',
-          [gate.e,...launchDates.map(x=>x.e),...owners.map(x=>x.e)],'What are the exact launch date and approved '+assetLabel+' delivery date, and who will supply the asset?','blocker',['Launch'])
+          'The launch explicitly depends on '+input+', but its exact comparable delivery/launch dates are not both established for the specified owner.',
+          [gate.e,...launchDates.map(x=>x.e),...owners.map(x=>x.e)],'What are the exact launch date and '+input+' delivery date, and who will supply the asset?','blocker',['Launch'])
       }else{
-        issue('approval-pending',tasks,'Approved '+assetLabel+' is still required',
-          'The date order is not conflicting, but promised delivery does not prove content approval or receipt. Confirm the release gate before going live.',
-          [gate.e,release.e,dated.e],release.date===dated.date?'What time will approved content be available on launch day, and who confirms receipt before launch?':'Who verifies that the approved '+assetLabel+' has been received before launch?','blocker',['Launch'])
+        issue(gate.plain?'delivery-pending':'approval-pending',tasks,name+' is still required',
+          gate.plain?'The dates are compatible. Confirm actual delivery before releasing.':'The date order is not conflicting, but promised delivery does not prove content approval or receipt. Confirm the release gate before going live.',
+          [gate.e,release.e,dated.e],release.date===dated.date?'What time will '+input+' be available on launch day, and who confirms receipt before launch?':'Who verifies that the '+input+' has been received before launch?','blocker',['Launch'])
       }
-      refinements.push({type:'launch-gate',evidence:gate.e})
-      if(dated)for(const d of owners)refinements.push({type:'content-delivery',evidence:d.e})
+      refinements.push({type:'launch-gate',evidence:gate.e,plain:gate.plain})
+      if(dated)for(const d of owners)refinements.push({type:'content-delivery',evidence:d.e,named:!!d.owner})
       if(release&&release.date!==null)for(const l of launchDates)refinements.push({type:'launch-date',evidence:l.e})
     }
     if(budgetRules.some(b=>b.extended))scope.push(...budgetRules)
@@ -308,7 +318,8 @@
     const insideTaskEdge=f=>taskEdges.some(e=>e.evidence.some(q=>f.at>=q.at&&f.at+f.quote.length<=q.at+q.quote.length))
     const standaloneFacts=facts.filter(f=>!insideTaskEdge(f))
     for(const e of taskEdges){
-      const missing=[e.task,e.requires].filter(id=>!standaloneFacts.some(f=>f.id===id&&['Required','Excluded','Unclear'].includes(f.kind)))
+      const available=standaloneFacts.some(f=>f.id==='Existing work'&&[...taskAliases].some(([alias,id])=>id===e.requires&&new RegExp('\\b'+escapeRegExp(alias)+'\\b','i').test(f.quote)))
+      const missing=[e.task,e.requires].filter(id=>!(id===e.requires&&available)&&!standaloneFacts.some(f=>f.id===id&&['Required','Excluded','Unclear'].includes(f.kind)))
       if(missing.length){
         issue('dependency-scope-unconfirmed',[e.task,e.requires],'Dependency scope needs confirmation',
           'The explicit relationship establishes a prerequisite, not permission to build work that is only mentioned inside that relationship.',
@@ -435,11 +446,11 @@
         const p=r.policy;removeEvidence(e,['Review wording','Retention','Timing','Data storage'])
         add('Retention',p.status==='unresolved'?'Unclear':'Constraint',e,{field:p.object,days:p.days,mode:p.mode,...(p.status==='unresolved'?{conflict:true}:{})})
       }else if(r.type==='launch-gate'){
-        removeEvidence(e,['Review wording']);add('Approval dependency','Constraint',e);add('Launch','Unclear',e,{dependency:true})
+        removeEvidence(e,['Review wording']);add(r.plain?'Task dependency':'Approval dependency','Constraint',e);add('Launch','Unclear',e,{dependency:true})
       }else if(r.type==='launch-date'){
         removeEvidence(e,['Review wording','Timing','Launch date']);add('Launch date','Constraint',e)
       }else if(r.type==='content-delivery'){
-        removeEvidence(e,['Review wording','Timing']);add('Content delivery','Constraint',e);add('Responsibility','Owner',e)
+        removeEvidence(e,['Review wording','Timing']);add('Content delivery','Constraint',e);if(r.named)add('Responsibility','Owner',e)
       }else if(r.type==='pages-original'||r.type==='pages-proposal'){
         facts=facts.map(f=>{
           if(f.id!=='Pages'||!isIn(f,e))return f

@@ -80,7 +80,7 @@
    const hit=q[0];let start=f.at-m.start+hit.index,end=start+hit[0].length
    if(replyType&&f.scope!==replyType)continue
    const whole=currentClauses.find(c=>c.messageId===m.id&&c.start<=start&&c.end>=end)
-   if(whole&&/^(?:make (?:it|the site|the website)|use|change (?:it|the count) to|it (?:must|should) (?:be|have))\s+(?:exactly\s+)?(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|single)[ -]pages?[.!?]?$/i.test(whole.quote.trim())){start=whole.start;end=whole.end}
+   if(whole&&/^(?:make (?:it|the site|the website)|use|change (?:it|the count) to|(?:it|the (?:site|website|app|brochure)) (?:must|should) (?:be|have))\s+(?:exactly\s+)?(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|single)[ -]pages?[.!?]?$/i.test(whole.quote.trim())){start=whole.start;end=whole.end}
    if(whole&&/^(?:build|create|make|design) (?:a |an |the )?(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|single)[ -]pages?\s+(?:website|site|app|application|brochure)[.!?]?$/i.test(whole.quote.trim())){
     const normalized=canon(whole.quote.replace(quantity,''))
     if(seenProjectClauses.has(normalized)){start=whole.start;end=whole.end}

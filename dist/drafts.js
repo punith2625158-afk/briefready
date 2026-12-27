@@ -23,6 +23,8 @@ const Drafts = (() => {
    const label=id==='Website'&&/\b(?:redesign|revamp|rebuild)\b/i.test(r.requestAction||'')?r.requestAction:verbs[id]
    const quantity=count?' ('+count.quote.replace(/[- ]page$/i,' pages')+')':''
    if(id==='Website'&&values.length===1&&/^(?:web\s?site|site)$/i.test(values[0]))return label+' the website'+quantity
+   if(values.length===1&&r.facts.some(f=>f.id==='Task dependency'&&f.quote===values[0]))return verbs[id]+' '+id.toLowerCase()+' after its prerequisite is available'
+   if(id==='Export'&&values.every(x=>/\b(?:can|may|allow|allowed to)\b.*\bexport\b/i.test(x)))return 'Apply export permissions — '+values.join(' / ')
    if(id==='Booking'&&values.length===1){
     if(/ (?:page|calendar|form)$/i.test(values[0]))return 'Build the '+values[0]
     return 'Support '+values[0]
@@ -52,7 +54,7 @@ const Drafts = (() => {
   const open=ofKind('Unclear')
   const scope=scopeItems(r,required,ofKind('Constraint'))
   const exclusions=block('Exclusions',ofKind('Excluded').map(bullet))
-  const constraints=block('Constraints and decisions',ofKind('Constraint').map(bullet))
+  const constraints=block('Constraints and decisions',unique(ofKind('Constraint').map(f=>f.id==='Pages'&&f.scope?'- Pages · '+f.scope+' — “'+quote(f)+'”'+provenance(f):bullet(f))))
   const owners=block('Responsibilities',ofKind('Owner').map(bullet))
   const unclear=block('Unclear · To be confirmed',open.map(f=>'- '+label(f)+(f.held?' (held for review)':f.conflict?' (conflicting)':'')+' — “'+quote(f)+'”'+provenance(f)))
   const missing=block('Missing decisions',r.gaps.map(g=>'- '+g+' — To be confirmed'))
@@ -100,7 +102,7 @@ const Drafts = (() => {
   const pending=open.filter(f=>!['Timing','Quality','Review wording','Check input'].includes(f.id))
   const checklist=combine([
    scope.length?scope.map(s=>'[ ] '+s).join('\n'):'No clear builder tasks yet.',
-   exclusions,block('On hold · To be confirmed',pending.map(bullet)),conflicts,scopeIssues,deliveryDetails,owners,constraints
+   exclusions,block('On hold · To be confirmed',unique(pending.map(f=>f.conflictReason?'- '+label(f)+' — resolve '+f.conflictReason.toLowerCase():bullet(f)))),conflicts,scopeIssues,deliveryDetails,owners,constraints
   ])
   const questions=r.questions.map((item,i)=>(i+1)+'. '+item.q).join('\n')||'No outstanding questions detected.'
   const drafts=['',brief,checklist,questions]

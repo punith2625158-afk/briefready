@@ -269,7 +269,7 @@ function review(source,held=new Set()) {
  function missing(id,q,w,reason){gaps.push(id);ask(id,q,w,reason)}
  function add(id,kind,quote,at,field){
   if(!quote || source.slice(at,at+quote.length)!==quote)return
-  const key=[id,kind,field,quote.toLowerCase()].join('\0')
+  const key=[id,kind,field,quote.toLowerCase(),id==='Pages'?at:''].join('\0')
   if(seen.has(key))return
   seen.add(key)
   facts.push({id,kind,quote,at,...(field?{field}:{})})
@@ -488,6 +488,15 @@ function review(source,held=new Set()) {
   }
   if(reportUploadExclusion.test(words)&&(explicitReportDelivery||priorReport||/\bthe (?:pdf )?report\b/i.test(words))){
    add('Report upload','Excluded',s,at)
+   continue
+  }
+  // A short approval gate is independent of whether work was requested
+  // earlier or later. Never commission the object just by naming the gate.
+  const approvalGate=/^(?:the\s+)?(.{1,55}?)\s+(?:requires?|needs?)\s+(?:(?:written|prior|client|legal|security|management|final|formal|privacy|stakeholder|explicit|owner)\s+){0,3}(?:approval|sign[ -]?off|consent)$/i.exec(words)
+  if(approvalGate&&taskIds(approvalGate[1]).length===1){
+   add('Approval dependency','Constraint',s,at)
+   ask('Approval dependency','Who provides the required approval, and how will it be recorded?',9,'Execution is conditional on an explicit approval prerequisite.')
+   decisions.push({s,at,words,eligible:false,routeHere:false})
    continue
   }
   // Explicit prerequisites are constraints, not permission to execute immediately.
@@ -911,7 +920,7 @@ function review(source,held=new Set()) {
  // Evidence-backed cross-clause dependency graph. A separately requested task
  // cannot remain confirmed when another clause explicitly gates that same task.
  const dependencyFacts=[]
- const dependencyPattern=/^(?:please\s+)?(.+?)\s+(?:only after|not until|subject to|conditional on|depends on)\s+(.+)$/i
+ const dependencyPattern=/^(?:please\s+)?(.+?)\s+(?:only after|not until|subject to|conditional on|depends on|requires?|needs?)\s+(.+)$/i
  for(const c of decisions){
   const m=dependencyPattern.exec(c.words)
   if(!m||!/(?:approval|approves?|sign[ -]?off|confirmation|confirms?|permission|consent)/i.test(m[2]))continue
@@ -930,6 +939,16 @@ function review(source,held=new Set()) {
  const linkedApprovalOffsets=new Set(dependencyFacts.map(d=>d.at))
  const approvalClauses=facts.filter(f=>f.id==='Approval dependency'&&f.kind==='Constraint')
  if(approvalClauses.length&&approvalClauses.every(f=>linkedApprovalOffsets.has(f.at)))questions.delete('Approval dependency')
+ // Explicit uncertainty about the exact same standalone feature can
+ // invalidate a previously requested task, in either clause order.
+ for(const f of facts.filter(f=>f.kind==='Unclear'&&!f.conflict&&!f.field&&/^(?:maybe|possibly|perhaps)\s+(?:add|include|enable|implement|build)\s+/i.test(f.quote))){
+  const target=f.quote.replace(/^(?:maybe|possibly|perhaps)\s+(?:add|include|enable|implement|build)\s+(?:an? |the )?/i,'')
+  const earlier=facts.filter(g=>g.kind==='Required'&&g.id===f.id&&!g.field&&g.quote.toLowerCase()===target.toLowerCase())
+  if(!earlier.length)continue
+  recordConflict('Optional or required',[...earlier,f],[f.id],'The same feature is both requested and marked optional.')
+  for(const item of [...earlier,f]){item.kind='Unclear';item.conflict=true;promoteQuote(item)}
+  ask(f.id,'Is '+target+' required for this release or still optional?',11,'The same work is requested with different commitments.')
+ }
  holdConflictTasks()
  const choices=[...new Set(facts.filter(f=>f.kind==='Required').map(findingKey))]
  for(const f of facts)if(f.kind==='Required'&&held.has(findingKey(f))){f.held=true;f.kind='Unclear'}
@@ -1001,7 +1020,11 @@ function review(source,held=new Set()) {
     path.push(to);evidence.push(edgeEvidence.get(from+'\u0000'+to))
    }
    inference.push({rule:'blocked prerequisite',task,path,evidence:evidence.filter(Boolean)})
-   if(!cycleNodes.has(task)&&(!questions.has(task)||questions.get(task).w<10))ask(task,'Can '+task.toLowerCase()+' proceed before '+prerequisite.toLowerCase()+' is resolved?',10,'An explicit task dependency has an unresolved prerequisite.')
+   if(!cycleNodes.has(task)&&(!questions.has(task)||questions.get(task).w<10)){
+    const excluded=byTask.get(prerequisite)?.some(f=>f.kind==='Excluded')
+    const prompt=excluded?'Can existing '+prerequisite.toLowerCase()+' support '+task.toLowerCase()+' without adding excluded work, or should the dependency change?':'Can '+task.toLowerCase()+' proceed before '+prerequisite.toLowerCase()+' is resolved?'
+    ask(task,prompt,10,'An explicit task dependency has an unresolved prerequisite.')
+   }
    if(!blocked.has(task)){blocked.add(task);queue.push(task)}
   }
  }
@@ -1030,6 +1053,7 @@ function review(source,held=new Set()) {
   if(questions.has(questionKey)||f.id==='Outbound email'&&f.conflict&&reminderOnlyEmailConflict||f.id==='Timing'||seenUnclear.has(f.quote)&&!f.held)continue
   seenUnclear.add(f.quote)
   if(f.held)ask(key,f.field&&f.id==='Contact fields'?'Should the form collect the '+f.field+'?':'Should “'+f.quote.slice(0,90)+'” be part of this release?',9,'You marked this item for confirmation.')
+  else if(/^if (?:the )?.{1,40} approv(?:es?|ed)\b/i.test(f.quote))ask(key,'Who must approve “'+f.quote.slice(0,90)+'”, and where will that decision be recorded?',10,'This feature cannot be committed until approval is confirmed.')
   else if(restricted.test(f.quote))ask(key,'What is the exact scope or exception for “'+f.quote.slice(0,100)+'”?',9,'A restriction or release condition needs confirmation before work is committed.')
   else if(f.id==='Quality')ask(questionKey,'Can you share a reference or a measurable standard for “'+f.quote+'”?',5,'A subjective description is hard to test at delivery.')
   else if(f.id==='Check input')ask(key,'Which project requirements should we use for this request?',4,'The message contains instructions that need a human check.')
