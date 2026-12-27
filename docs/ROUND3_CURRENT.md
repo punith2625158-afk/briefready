@@ -124,3 +124,15 @@ Check page render, bookmarks, actual screenshot dimensions, selectable text and 
 The planner consumes existing mapped criteria rather than introducing a second classifier. Its decimal comparator uses scaled integers; supported bounds are deliberately limited. Compound criteria require clarification. Performance measurements need explicit measurement conditions. Any effective-request change conservatively invalidates observations, including unrelated edits; no automatic test execution, authenticated evidence or universal requirement interpretation is claimed. Local JSON files and text exports may contain private observations.
 
 Candidate checks: `node --check dist/acceptance-planner.js`, `node --check dist/app.js`, `node acceptance-planner-regressions.cjs`. Dedicated workflow: `.github/workflows/acceptance-planner.yml`. Earlier candidate security run [52154895789](https://github.com/punith2625158-afk/briefready/actions/runs/52154895789) passed for d2c1ada; it does not qualify subsequent commits. Do not update the submission PDF or production release claims until exact-head CI, browser verification, merge and public parity are established.
+
+### Candidate qualification checkpoint
+
+Exact candidate `7c98fa8fe9257a137c71c3601d8363dd9bb3d3f8`:
+
+| Gate | Recorded outcome |
+| --- | --- |
+| [Focused planner checks](https://github.com/punith2625158-afk/briefready/actions/runs/52154965733) | Passed |
+| [Security regression](https://github.com/punith2625158-afk/briefready/actions/runs/52154965597) | Passed |
+| [Full functional workflow](https://github.com/punith2625158-afk/briefready/actions/runs/52154965567) | Failed: convergence browser selector matched both parent and nested planner summaries. Round 3 journey passed; performance step not qualified. |
+
+Correction `c041861f2b9a8d49d12a81020d281f1979ecfebd` scopes the selector to the direct child summary, retaining behavioral assertions. Fresh qualification is required. Both repository PDFs and four linked historical Markdown documents were retrievable; this is an availability check, not a visual PDF audit, external link audit or public byte-parity check.
