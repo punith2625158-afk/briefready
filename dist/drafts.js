@@ -10,6 +10,7 @@ const Drafts = (() => {
  const quote=f=>f.evidence?.quote||f.quote
  const provenance=f=>(f.evidence?.messageId&&f.evidence.messageId!=='original'?' ['+f.evidence.messageId+']':'')+(f.evidence?.partlySuperseded?' [partly superseded]':'')
  const bullet=f=>'- '+label(f)+' — “'+quote(f)+'”'+provenance(f)
+ const citation=e=>e.evidence?.messageId?' ['+e.evidence.messageId+':'+e.evidence.start+'–'+e.evidence.end+']':''
  const sourceQuote=e=>'“'+quote(e)+'”'+provenance(e)
  const blockingIssueCount=r=>(r.scopeIntelligence?.issues||[]).filter(i=>i.blocking===true).length
  const verbs=Object.freeze({'Custom page':'Build',Website:'Build',App:'Build',Dashboard:'Create',Booking:'Implement',Store:'Set up',Design:'Design',Documentation:'Prepare',Menu:'Include',Gallery:'Include',Blog:'Add',Login:'Implement',Payments:'Support',Chat:'Add',Export:'Support',Filters:'Include',Search:'Add',Map:'Include',Profile:'Include',Notifications:'Set up',Reviews:'Display','Data migration':'Deliver','Data pipeline':'Build','Contact form':'Implement'})
@@ -85,15 +86,16 @@ const Drafts = (() => {
   ])
   const deliveryDetails=block(acceptance?'Recorded input and acceptance wording (not approval or executed tests)':'Deliverable readiness',(Array.isArray(r.readiness)?r.readiness:[]).map(x=>'- '+x.id+' ('+x.state+'): input owner '+(x.owners.map(e=>e.quote+' ['+e.messageId+':'+e.start+'–'+e.end+']').join(' / ')||'to confirm')+'; acceptance '+(x.criteria.map(e=>e.quote+' ['+e.messageId+':'+e.start+'–'+e.end+']').join(' / ')||'to confirm')))
   const recordedAnswers=block('Recorded client replies',(r.answers||[]).map(a=>'- '+a.id+' — “'+a.text+'” ['+a.messageId+']'+(a.recognized?'':' · recorded by reviewer, check interpretation')))
-  const conflicts=block('Conflicts requiring reconciliation',(r.conflicts||[]).map(c=>'- '+c.type+(c.affected.length?' · affected '+c.affected.join(', '):'')+' — '+c.evidence.map(e=>'“'+(e.evidence?.quote||e.quote)+'”'+(e.evidence?.messageId?' ['+e.evidence.messageId+']':'')).join(' versus ')))
+  const stale=block('Answers needing confirmation',(r.staleAnswers||[]).map(a=>'- Needs review · '+a.id+' ['+a.messageId+'] — '+a.reason))
+  const conflicts=block('Conflicts requiring reconciliation',(r.conflicts||[]).map(c=>'- '+c.type+(c.affected.length?' · affected '+c.affected.join(', '):'')+' — '+c.evidence.map(e=>'“'+(e.evidence?.quote||e.quote)+'”' +citation(e)).join(' versus ')))
   const scopeIssues=block('Evidence-backed scope issues',(r.scopeIntelligence?.issues||[]).flatMap(issue=>[
    '- '+issue.title+' · '+(issue.blocking?'Blocked':'Review required')+' — '+issue.detail,
-   ...issue.evidence.map(e=>'  - Evidence: '+sourceQuote(e)),
+   ...issue.evidence.map(e=>'  - Evidence: “'+quote(e)+'”'+citation(e)),
    ...(issue.question?['  - Ask: '+issue.question]:[])
   ]))
   const brief=combine([
    block('Confirmed requirements',scope.length?scope.map(s=>'- '+s):['No agreed builder tasks identified.']),
-   readiness,assessment,dependencies,conflicts,scopeIssues,deliveryDetails,recordedAnswers,constraints,owners,exclusions,unclear,missing
+   readiness,assessment,dependencies,conflicts,scopeIssues,deliveryDetails,recordedAnswers,stale,constraints,owners,exclusions,unclear,missing
   ])
   const pending=open.filter(f=>!['Timing','Quality','Review wording','Check input'].includes(f.id))
   const checklist=combine([

@@ -51,7 +51,7 @@
   for(const m of eff.spans){
    // A replacement selection uses a complete source clause. Keep other clauses
    // untouched and never manufacture source text.
-   for(const match of m.working.matchAll(/[^.!?;\r\n]+(?:[.!?;](?=\s|$)|$)?/g)){
+   for(const match of m.working.matchAll(/[^\r\n]+?(?:[.!?;](?=\s|$)|(?=[\r\n]|$))/g)){
     const text=match[0].trim()
     if(!text)continue
     let start=match.index+match[0].indexOf(text)
@@ -63,10 +63,14 @@
  }
  function pageTargets(eff,report,reply){
   const matches=[...reply.matchAll(quantity)]
-  if(matches.length!==1||/\b(?:maybe|could|might|up to|at least|at most|from|between|or|if|unless)\b/i.test(reply))throw Error('Give one explicit replacement page count, or select the exact clause to replace.')
-  const replyType=/\b(?:website|site)\b/i.test(reply)?'Website':/\b(?:brochure|poster)\b/i.test(reply)?'Design':/\b(?:app|application)\b/i.test(reply)?'App':null
+  if(matches.length!==1||/\b(?:maybe|could|might|up to|at least|at most|minimum|maximum|more than|less than|fewer than|about|approx(?:imately)?|around|roughly|from|between|or|if|unless|not|never|no|exclude|don't|don’t)\b|[?]/i.test(reply)||Number(matches[0][1])===0)throw Error('Give one explicit replacement page count, or select the exact clause to replace.')
+  const targets=[['Website',/\b(?:website|web site|site|landing page)\b/i],['Design',/\b(?:brochure|poster|leaflet|flyer)\b/i],['App',/\b(?:app|application)\b/i],['Store',/\b(?:store|catalogue|catalog)\b/i]]
+  const mentioned=targets.filter(([,re])=>re.test(reply))
+  if(mentioned.length>1)throw Error('Name just one deliverable or replace a source clause.')
+  const replyType=mentioned[0]?.[0]
   const types=new Set(report.facts.filter(f=>projectIds.has(f.id)&&f.kind!=='Excluded').map(f=>f.id))
   if(types.size>1&&!replyType)throw Error('Several deliverables are present. Name the deliverable in the reply or select a source clause.')
+  const currentClauses=clauses(eff)
   const ranges=[],seenProjectClauses=new Set()
   for(const f of report.facts.filter(f=>f.id==='Pages'&&f.kind!=='Excluded'&&(!f.quantity||f.quantity.operator==='exact'))){
    const m=eff.spans.find(s=>f.at>=s.start&&f.at+f.quote.length<=s.end)
@@ -74,11 +78,8 @@
    const q=[...f.quote.matchAll(quantity)]
    if(q.length!==1)continue
    const hit=q[0];let start=f.at-m.start+hit.index,end=start+hit[0].length
-   const before=m.working.slice(0,start),after=m.working.slice(end)
-   const nearby=before.slice(Math.max(before.lastIndexOf('.'),before.lastIndexOf('\n'),before.lastIndexOf(';'))+1)+' '+hit[0]+' '+after.split(/[.;\n]/)[0]
-   const type=/\b(?:website|site)\b/i.test(nearby)?'Website':/\b(?:brochure|poster)\b/i.test(nearby)?'Design':/\b(?:app|application)\b/i.test(nearby)?'App':null
-   if(replyType&&types.size>1&&type!==replyType)continue
-   const whole=clauses(eff).find(c=>c.messageId===m.id&&c.start<=start&&c.end>=end)
+   if(replyType&&f.scope!==replyType)continue
+   const whole=currentClauses.find(c=>c.messageId===m.id&&c.start<=start&&c.end>=end)
    if(whole&&/^(?:make (?:it|the site|the website)|use|change (?:it|the count) to|it (?:must|should) (?:be|have))\s+(?:exactly\s+)?(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|single)[ -]pages?[.!?]?$/i.test(whole.quote.trim())){start=whole.start;end=whole.end}
    if(whole&&/^(?:build|create|make|design) (?:a |an |the )?(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|single)[ -]pages?\s+(?:website|site|app|application|brochure)[.!?]?$/i.test(whole.quote.trim())){
     const normalized=canon(whole.quote.replace(quantity,''))
@@ -95,14 +96,27 @@
   if(base.limited)throw Error('The combined request is too dense. Shorten the next reply or export and start a new review.')
   const context=(q,r)=>JSON.stringify([q.id,q.q,r.facts.filter(f=>f.id===q.id||f.id===q.id.split(' · ')[0]).map(f=>[f.kind,canon(f.quote)]),r.graph?.edges?.filter(e=>e.task===q.id||e.requires===q.id)||[]])
   const activeAnswers=session.events.filter(e=>e.status==='accepted'&&e.question)
-  const answered=[],stale=[]
+  const answered=[],stale=[],superseded=[]
   for(const e of activeAnswers){
-   const q=base.questions.find(q=>q.id===e.question.id)
-   if(!q&&!base.gaps.includes(e.question.id)){answered.push({id:e.question.id,text:e.text,messageId:e.id,recognized:true});continue}
-   if(q&&e.question.signature===context(q,base)&&q.w<9&&!base.facts.some(f=>f.id===q.id&&(f.conflict||f.dependency))){
-    answered.push({id:q.id,text:e.text,messageId:e.id,recognized:false})
-    stale.push({id:q.id,text:e.text,messageId:e.id,reason:'Reply recorded, but the detector still finds this decision unresolved. Record the specific agreed requirement.'})
-   }else stale.push({id:e.question.id,text:e.text,messageId:e.id,reason:'The decision is still unresolved or its evidence has changed.'})
+   const id=e.question.id,span=eff.spans.find(m=>m.id===e.id)
+   const q=base.questions.find(q=>q.id===id)
+   const replacement=session.events.find(x=>x.status==='accepted'&&x.replace.some(r=>r.messageId===e.id&&(
+    !/[\p{L}\d]/u.test(span.working)||id==='Pages'&&r.quote.match(quantity)
+   )))
+   // Review history is immutable. The current brief can only cite surviving
+   // text, and a previously unresolved response never becomes proof by itself.
+   const later=activeAnswers.find(x=>x.createdVersion>e.createdVersion&&x.question.id===id&&!x.question.unresolved)
+   if(replacement||e.question.unresolved&&later){
+    superseded.push({id,messageId:e.id,by:(replacement||later).id})
+    continue
+   }
+   const text=span.removed.length?span.working.trim().replace(/[ \t]{2,}/g,' '):e.text
+   if(!q&&!base.gaps.includes(id)){
+    if(!e.question.unresolved)answered.push({id,text,messageId:e.id,recognized:true})
+    continue
+   }
+   const same=q&&e.question.signature===context(q,base)&&q.w<9&&!base.facts.some(f=>f.id===id&&(f.conflict||f.dependency))
+   stale.push({id,text,messageId:e.id,reason:same?'The reply does not settle this decision. Record the specific agreed requirement.':'The decision is still unresolved or its evidence has changed.'})
   }
   const recordedIds=new Set(answered.filter(a=>a.recognized).map(a=>a.id))
   const open=base.questions.filter(q=>!recordedIds.has(q.id))
@@ -117,7 +131,7 @@
    inputResponsibilities:acceptance.inputResponsibilities&&{...acceptance.inputResponsibilities,entries:acceptance.inputResponsibilities.entries.map(mapEvidence)}
   }
   const scopeIntelligence={...base.scopeIntelligence,issues:(base.scopeIntelligence?.issues||[]).map(issue=>({...issue,evidence:issue.evidence.map(mapEvidence)}))}
-  return {eff,base,report:{...base,facts,scopeIntelligence,conflicts:(base.conflicts||[]).map(c=>({...c,evidence:c.evidence.map(mapEvidence)})),questions:ranked.eligible,blockedQuestions:ranked.blocked,answers:answered,staleAnswers:stale,gaps:base.gaps.filter(g=>!recordedIds.has(g)),readiness:readiness(base,eff,acceptanceReadiness),acceptanceReadiness},context}
+  return {eff,base,report:{...base,facts,scopeIntelligence,conflicts:(base.conflicts||[]).map(c=>({...c,evidence:c.evidence.map(mapEvidence)})),questions:ranked.eligible,blockedQuestions:ranked.blocked,answers:answered,staleAnswers:stale,supersededAnswers:superseded,gaps:base.gaps.filter(g=>!recordedIds.has(g)),readiness:readiness(base,eff,acceptanceReadiness),acceptanceReadiness},context}
  }
  function rankQuestions(questions,report){
   // Operational model: each open question represents a decision; ancestral
@@ -128,6 +142,13 @@
   const unresolved=new Set(questions.filter(q=>q.w>=9||report.facts.some(f=>f.id===q.id&&f.kind==='Unclear')).map(q=>q.id))
   const blocked=[],pool=[]
   for(const q of questions){
+   // A held task is an effect of a conflict. Its generic clarification is
+   // not a separate decision while the specific cause remains open.
+   const causes={'Page counts':'Pages','Launch dates':'Launch date','Launch schedule':'Launch schedule'}
+   const waiting=(report.conflicts||[]).filter(c=>c.affected.includes(q.id)).map(c=>causes[c.type]).filter(id=>ids.has(id)&&id!==q.id)
+   if(waiting.length&&q.w<9&&report.facts.some(f=>f.id===q.id&&f.conflictReason)){
+    blocked.push({...q,blockedBy:[...new Set(waiting)]});continue
+   }
    const prerequisites=edges.filter(e=>e.task===q.id&&blockedTasks.has(q.id)&&unresolved.has(e.requires)).map(e=>e.requires)
    if(prerequisites.length&&!/\b(?:before|prerequisite|approval|circular|depend)\b/i.test(q.q+' '+q.reason)){blocked.push({...q,blockedBy:[...new Set(prerequisites)]});continue}
    const paths=report.graph?.impact?.find(x=>x.prerequisite===q.id)?.affected||[]
@@ -186,7 +207,8 @@
    const a=prior.get(id)||null,b=next.get(id)||null
    if(JSON.stringify(a)!==JSON.stringify(b))readiness.push({id,before:a,after:b})
   }
-  return {changes,readiness,added:after.tasks.filter(t=>!before.tasks.includes(t)),removed:before.tasks.filter(t=>!after.tasks.includes(t)),stale:after.staleAnswers}
+  return {changes,readiness,added:after.tasks.filter(t=>!before.tasks.includes(t)),removed:before.tasks.filter(t=>!after.tasks.includes(t)),stale:after.staleAnswers.filter(a=>!before.staleAnswers.some(b=>b.messageId===a.messageId)),
+   superseded:after.supersededAnswers.filter(a=>!before.supersededAnswers.some(b=>b.messageId===a.messageId))}
  }
  function preview(session,text,{mode='append',clause=null,questionId=null}={},held=new Set()){
   requireText(text,3000)
@@ -200,11 +222,12 @@
    if(!exact)throw Error('Select a current source clause to replace.')
    replace=[exact]
   }else if(mode!=='append')throw Error('Unknown reply mode.')
-  const q=questionId?before.base.questions.find(q=>q.id===questionId):null
+  const q=questionId?before.report.questions.find(q=>q.id===questionId):null
   if(questionId&&!q)throw Error('This question changed. Select a current question.')
   const event={id,text,mode,replace,status:'accepted',createdVersion:session.version+1,holds:[...held],question:q?{id:q.id,signature:before.context(q,before.base)}:null}
   const next={...session,version:session.version+1,events:[...session.events,event]}
   const after=audit(next,held)
+  if(q&&after.report.staleAnswers.some(a=>a.messageId===id))event.question.unresolved=true
   draftOutput.make(after.report) // Never offer acceptance of an uneditable generated review.
   const result={version:session.version,event,diff:diff(before.report,after.report),before:before.report,after:after.report,working:after.eff.text}
   validPreviews.set(result,{session,sessionState:JSON.stringify(session),eventState:JSON.stringify(event)})
@@ -258,7 +281,7 @@
   return s
  }
  function history(session){
-  return session.events.map(e=>e.id+' — '+e.status.toUpperCase()+'\n'+e.text+(e.question?'\nAnswered topic: '+e.question.id:'')+(e.replace.length?'\nSuperseded evidence: '+e.replace.map(r=>r.messageId+' ['+r.start+', '+r.end+']: “'+r.quote+'”').join('; '):'')).join('\n\n')
+  return session.events.map(e=>e.id+' — '+e.status.toUpperCase()+'\n'+e.text+(e.question?'\nLinked decision: '+e.question.id:'')+(e.replace.length?(e.status==='accepted'?'\nSuperseded evidence: ':'\nProposed replacement (inactive): ')+e.replace.map(r=>r.messageId+' ['+r.start+', '+r.end+']: “'+r.quote+'”').join('; '):'')).join('\n\n')
  }
  const api={create,effective,locate,clauses,audit,rankQuestions,preview,commit,undo,serialize,deserialize,history}
  if(typeof module!=='undefined')module.exports=api;else root.BriefWorkflow=api
