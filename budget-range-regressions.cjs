@@ -46,3 +46,21 @@ test('A conditional budget range is not promoted by the new rule',()=>{
   assert.ok(!report.scopeIntelligence.refinements.some(r=>r.type==='budget'))
 })
 test('Contradictory range must block even when both endpoints appear in one quote',()=>evaluate('Budget is between USD 2000 and USD 1000.',true,1))
+test('Every explicit bound in three-way budget conjunction is accounted for',()=>evaluate('Budget is at least $1000 and at most $2000 and at least $3000.',true,1))
+test('Three compatible explicit bounds do not create a conflict',()=>evaluate('Budget is at least $1000 and at most $2000 and at least $1500.',false,1))
+test('Four explicit constraints retain all applicable bounds on the source clause',()=>{
+  const source='Build a website. Budget is at least $1000 and at most $3000 and at least $1500 and at most $2500.'
+  const f=review(source).facts.find(f=>f.id==='Budget')
+  assert.equal(f.bounds.length,4)
+  assert.equal(f.kind,'Constraint')
+})
+test('Legacy contradictory exact-versus-minimum budget also creates a modern blocker',()=>evaluate('Budget is exactly ₹1000. Budget must be at least ₹1250.',true,2))
+test('Reversing exact and min order still blocks',()=>evaluate('Budget must be at least ₹1250. Budget is exactly ₹1000.',true,2))
+test('Exact amount meeting minimum remains compatible',()=>evaluate('Budget is exactly ₹1500. Budget must be at least ₹1250.',false,2))
+test('Exact amount meeting minimum boundary remains compatible',()=>evaluate('Budget is exactly ₹1250. Budget must be at least ₹1250.',false,2))
+test('Single currency conflict holds only total budget, not independent monthly budget',()=>{
+  const source='Build a website. Budget is exactly ₹1000. Budget must be at least ₹1250. Monthly budget is ₹2000.'
+  const report=review(source)
+  assert.ok(report.scopeIntelligence.issues.some(i=>i.kind==='budget-conflict'))
+  assert.equal(report.facts.find(f=>f.id==='Budget'&&f.quote.startsWith('Monthly')).kind,'Constraint')
+})
