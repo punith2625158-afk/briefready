@@ -98,3 +98,19 @@ Check page render, bookmarks, actual screenshot dimensions, selectable text and 
 ## Historical material
 
 [Release evidence](ROUND3_RELEASE.md) · [Module audit](ROUND3_MODULE_AUDIT.md) · [Defect register](ROUND3_ELITE_DEFECT_REGISTER.md) · [Earlier verification index](ROUND3_VERIFICATION_INDEX.md). These preserve the development history, not an additional count of current results.
+
+## Development candidate — acceptance test planner (not shipped)
+
+[PR #109](https://github.com/punith2625158-afk/briefready/pull/109) extends the third commitment without changing the original promise. This candidate is not part of the qualified runtime above. Its observations are user-entered, not independently verified test executions or client approval.
+
+| Requirement | Implementation | Reproduction / evidence | Qualification |
+| --- | --- | --- | --- |
+| ATP-01 Exact criterion evidence | `dist/acceptance-planner.js`, plan | `node acceptance-planner-regressions.cjs`: source mismatch and deduplication assertions | Focused CI pending |
+| ATP-02 Numeric comparison | Same module, evaluate and boundaryCases | Fractional counts, exact decimal thresholds and compound criteria assertions | Focused CI pending |
+| ATP-03 Proposed verification display | `dist/app.js`, readiness panel | Review a mapped numerical acceptance criterion; inspect source and expected result | Manual/browser qualification pending |
+| ATP-04 Observation retention | `dist/app.js`, editable review export/import | Record a result with evidence, save, reload and restore; compare observation | Dedicated browser qualification pending |
+| ATP-05 Change safety | `dist/app.js`, active observation keys | Change effective request and verify prior observation is no longer presented as current | Dedicated browser qualification pending |
+
+The planner consumes existing mapped criteria rather than introducing a second classifier. Its decimal comparator uses scaled integers; supported bounds are deliberately limited. Compound criteria require clarification. Performance measurements need explicit measurement conditions. Any effective-request change conservatively invalidates observations, including unrelated edits; no automatic test execution, authenticated evidence or universal requirement interpretation is claimed. Local JSON files and text exports may contain private observations.
+
+Candidate checks: `node --check dist/acceptance-planner.js`, `node --check dist/app.js`, `node acceptance-planner-regressions.cjs`. Dedicated workflow: `.github/workflows/acceptance-planner.yml`. Earlier candidate security run [52154895789](https://github.com/punith2625158-afk/briefready/actions/runs/52154895789) passed for d2c1ada; it does not qualify subsequent commits. Do not update the submission PDF or production release claims until exact-head CI, browser verification, merge and public parity are established.
