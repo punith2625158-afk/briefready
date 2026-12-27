@@ -103,6 +103,21 @@
     const op=clean(m[2]||m[1]||'exactly')
     return {amount,currency,mode:/^(at most|up to|must not exceed|shall not exceed|cannot exceed|can not exceed|may not exceed|maximum)$/.test(op)?'maximum':/^(at least|minimum)$/.test(op)?'minimum':'exactly'}
   }
+  // Only a complete, explicit total-budget clause may participate. Parse both
+  // endpoints through the existing validated currency and amount grammar.
+  // Conjunctions preserve the original full quotation; no amount is inferred.
+  function budgetBounds(text){
+    const single=budgetBound(text)
+    if(single)return [single]
+    const prefix=/^(?:the\s+)?(?:(?:overall|total|project)\s+)?budget\s+(?:(?:is|must be|shall be)\s+)?(.+)$/i.exec(text)
+    if(!prefix)return []
+    const tail=prefix[1]
+    const range=/^between\s+(.+?)\s+and\s+(.+)$/i.exec(tail)
+    const pair=range
+      ?[budgetBound('budget at least '+range[1]),budgetBound('budget at most '+range[2])]
+      :tail.split(/\s+and\s+/i).map(part=>/^(?:exactly|at least|at most|up to|must not exceed|shall not exceed|cannot exceed|can not exceed|may not exceed|maximum|minimum)\s+/i.test(part)?budgetBound('budget '+part):null)
+    return pair.length===2&&pair.every(Boolean)&&pair[0].currency===pair[1].currency?pair:[]
+  }
   function analyze(source,base={}){
     const {values,limited}=clauses(source)
     const issues=[],edges=[],scope=[],revisions=[],refinements=[],blocked=new Set(),questions=[],seen=new Set(),groupedIssues=new Map(),issueBlocks=new Map(),inference=[],cycleNodes=new Set()
@@ -148,8 +163,8 @@
       const s=e.quote
       let m
       const question=/^[ \t]*\?/.test(source.slice(e.at+e.quote.length))
-      const budget=question?null:budgetBound(s)
-      if(budget)budgetRules.push({type:'budget',...budget,evidence:e,extended:!facts.some(f=>f.id==='Budget'&&f.at===e.at&&f.quote===e.quote&&(f.kind==='Constraint'||f.conflict))})
+      const budgets=question?[]:budgetBounds(s)
+      for(const budget of budgets)budgetRules.push({type:'budget',...budget,evidence:e,extended:budgets.length>1||!facts.some(f=>f.id==='Budget'&&f.at===e.at&&f.quote===e.quote&&(f.kind==='Constraint'||f.conflict))})
       // Explicit approval gates name the approver, not the supplier or an
       // already approved asset. Keep development separate from release.
       if((m=new RegExp('^(?:the\\s+)?(?:launch|go[ -]live)\\s+(?:must|shall)\\s+wait\\s+until\\s+'+ownerWords+'\\s+approves\\s+(?:(?:the|required|final)\\s+){0,3}'+assetWords+'$','i').exec(s))&&!question&&!/\b(?:maybe|possibly|someone|anyone|not|never|no|if|unless|or)\b/i.test(m[1])){
@@ -459,6 +474,7 @@
     const add=(id,kind,e,extra={})=>{
       if(!facts.some(f=>f.id===id&&f.quote.toLowerCase()===e.quote.toLowerCase()&&f.kind===kind&&f.field===extra.field))facts.push({id,kind,quote:e.quote,at:e.at,...extra})
     }
+    const handledBudgetEvidence=new Set()
     for(const r of a.refinements){
       const e=r.evidence
       if(r.type==='storage'){
@@ -479,7 +495,14 @@
         const p=r.policy;removeEvidence(e,['Timing','Review wording','Booking','Cancellation'])
         add('Cancellation',p.status==='unresolved'?'Unclear':'Constraint',e,{policy:{actor:p.actor,rule:p.policy,...(p.hoursBefore!==undefined?{hoursBefore:p.hoursBefore}:{})},...(p.status==='unresolved'?{conflict:true}:{})})
       }else if(r.type==='budget'){
-        const p=r.policy;removeEvidence(e,['Review wording','Budget']);add('Budget',p.status==='unresolved'?'Unclear':'Constraint',e,{currency:p.currency,amount:p.amount/100,mode:p.mode,...(p.status==='unresolved'?{conflict:true}:{})});if(a.issues.some(i=>i.kind.startsWith('budget-')))removeQuestions.add('Budget')
+        const key=e.at+'\0'+e.quote
+        if(handledBudgetEvidence.has(key))continue
+        handledBudgetEvidence.add(key)
+        const policies=a.refinements.filter(r=>r.type==='budget'&&r.evidence.at===e.at&&r.evidence.quote===e.quote).map(r=>r.policy)
+        const p=policies[0],unresolved=policies.some(p=>p.status==='unresolved')
+        removeEvidence(e,['Review wording','Budget'])
+        add('Budget',unresolved?'Unclear':'Constraint',e,{currency:p.currency,...(policies.length===1?{amount:p.amount/100,mode:p.mode}:{bounds:policies.map(p=>({amount:p.amount/100,mode:p.mode}))}),...(unresolved?{conflict:true}:{})})
+        if(a.issues.some(i=>i.kind.startsWith('budget-')))removeQuestions.add('Budget')
       }else if(r.type==='retention'){
         const p=r.policy;removeEvidence(e,['Review wording','Retention','Timing','Data storage'])
         add('Retention',p.status==='unresolved'?'Unclear':'Constraint',e,{field:p.object,days:p.days,mode:p.mode,...(p.status==='unresolved'?{conflict:true}:{})})
@@ -513,6 +536,12 @@
     // other budget wording remains unclear, preserve its question.
     const budgetRefinements=a.refinements.filter(r=>r.type==='budget'&&r.policy.status!=='unresolved')
     if(budgetRefinements.length){
+      // A baseline conflict may have compared only the first amount in a compound
+      // clause. Clear it only when every cited clause has safe, compatible bounds.
+      const verified=e=>budgetRefinements.some(r=>r.evidence.at===e.at&&r.evidence.quote===e.quote)&&!facts.some(f=>f.id==='Budget'&&f.at===e.at&&f.quote===e.quote&&f.kind==='Unclear')
+      const oldConflicts=result.conflicts||[]
+      result.conflicts=oldConflicts.filter(c=>c.type!=='Budget'||!c.evidence?.length||!c.evidence.every(verified))
+      if(result.conflicts.length<oldConflicts.length&&!facts.some(f=>f.id==='Budget'&&f.kind==='Unclear'))questions=questions.filter(q=>q.id!=='Budget'||q.q!=='The stated budget amounts differ. Which total budget applies?')
       const unresolved=facts.find(f=>f.id==='Budget'&&f.kind==='Unclear')
       questions=questions.flatMap(q=>{
         if(q.id!=='Budget'||!budgetRefinements.some(r=>q.q==='Could you clarify “'+r.evidence.quote+'”?'))return [q]
