@@ -599,15 +599,15 @@ function generate(){
  focusPanel()
  return true
 }
-async function copy(text,complete=false){
- const captured=complete?snapshot():null
- const saved=()=>{if(complete&&!$('reply-text').value.trim()){exportedSnapshot=captured;syncLeaveGuard()}}
- try{await navigator.clipboard.writeText(text);saved();note('Copied to clipboard');return}catch{}
+async function copy(text){
+ // Plain-text copying is not a restorable workspace backup.
+ // Only an editable review export may clear the navigation guard.
+ try{await navigator.clipboard.writeText(text);note('Copied to clipboard');return}catch{}
  const temp=el('textarea','',document.body,'clipboard')
  temp.value=text;temp.select()
  let copied=false
  try{copied=document.execCommand('copy')}catch{}finally{temp.remove()}
- if(copied){saved();return note('Copied to clipboard')}
+ if(copied)return note('Copied to clipboard')
  $('manual-text').value=text
  if(!$('manual-copy').open)$('manual-copy').showModal()
  $('manual-text').focus();$('manual-text').select()
@@ -648,7 +648,7 @@ out.oninput=()=>{
 $('reset').onclick=()=>{if(selected){drafts[selected]=originals[selected];if(pendingReply)invalidateReply();syncLeaveGuard();render(selected);note('Original section restored')}}
 $('copy').onclick=()=>copy(Drafts.section(selected,drafts[selected],originals[selected]))
 $('shortlist').onclick=()=>copy(Drafts.shortlist(drafts[3],originals[3]))
-$('all').onclick=()=>copy(full(),true)
+$('all').onclick=()=>copy(full())
 $('download').onclick=()=>{
  const file=new Blob([full()],{type:'text/plain;charset=utf-8'})
  const a=document.createElement('a')
