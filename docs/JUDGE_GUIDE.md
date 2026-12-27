@@ -1,4 +1,49 @@
-# Team Lion · BriefReady · Round 2
+# BriefReady · Round 3 judge and usability guide
+
+[Live product](https://briefready-team-lion.vercel.app/) · [Round 3 release evidence](ROUND3_RELEASE.md) · [Latest module audit](ROUND3_MODULE_AUDIT.md) · [Accessibility](ACCESSIBILITY.md)
+
+## Evaluate the current product first
+
+BriefReady helps a freelancer turn a vague client message into a reviewable scope without silently accepting contradictory work. No account is required. The following is an evaluation protocol, not a newly executed test.
+
+| Step | Action | Expected observable outcome |
+|---|---|---|
+| 1 | Paste `Build a three-page website. Build a five-page website. Add a contact form.` and select Review request. | Page count conflict is visible; independent contact form remains in scope. |
+| 2 | Resolve page count with `Make it five pages.` and select Replace previous page count, then Preview changes. | Proposed changes are visible before acceptance. |
+| 3 | Accept and inspect Pages evidence. | Five pages become active; original wording remains unchanged and reply has separate provenance. |
+| 4 | Undo last accepted reply. | Original conflict returns without losing the original request. |
+| 5 | Copy or save the review. | Editable handoff is available; unresolved decisions remain distinguishable from confirmed work. |
+
+Allow 90 seconds for the complete replay; record actual time rather than claiming a measured completion time. Verify the deployed revision against the release evidence before scoring.
+
+## Independent usability acceptance protocol
+
+Recruit at least five first-time target users, including freelancers or agency staff. Give each a realistic anonymized request, without coaching. Record device, browser, release SHA, elapsed time, completion, assistance, errors and observed confusion. Do not collect confidential client text.
+
+| Task | Proposed acceptance gate |
+|---|---|
+| Explain the product's purpose | At least 4 of 5 users correctly explain it without prompting |
+| Generate and distinguish confirmed versus unresolved scope | At least 4 of 5 complete without assistance |
+| Resolve a conflict, preview, accept and undo | At least 4 of 5 complete without assistance |
+| Locate source evidence and export an editable handoff | At least 4 of 5 complete without assistance |
+| Repeat with mobile and keyboard-only interaction | No critical task blocker; document device and accessibility findings |
+
+Report actual numerator and denominator, median task time, failures and severity. Five participants provide formative feedback, not population-level proof. Automated browser checks do not substitute for human usability or assistive-technology evaluation. Status: independent human study not yet conducted.
+
+## Roadmap acceptance gates
+
+| Horizon | Outcome | Proposed measurable gate |
+|---|---|---|
+| 30 days | Validate target-user workflow and scope accuracy | Five or more independent sessions; publish anonymized task outcomes and separately annotated unseen requests with false-commit and false-hold counts |
+| 60 days | Improve accessibility and language coverage | Resolve critical accessibility findings; evaluate new phrasing against a frozen annotated set and report regressions separately |
+| 90 days | Evaluate optional secure collaboration | Document consent, threat model, deletion and offline fallback; ship only after privacy and security review |
+
+These are planned targets, not implemented features. Preserve local-only processing by default and the three Round 3 commitments. See the release evidence for known limitations and historical measurements.
+
+---
+
+## Archived Round 2 walkthroughs and historical evidence
+
 
 [Open the live app](https://briefready-team-lion.vercel.app/) · [Verified release and source](VERIFIED_SUBMISSION.md) · [Round 2 PDF](BriefReady_Round2.pdf)
 
