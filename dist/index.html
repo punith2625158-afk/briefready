@@ -96,16 +96,18 @@
     <details id="client-workflow" class="workflow-card">
      <summary><strong>Add client reply</strong><span id="history-count" class="tip"></span></summary>
      <p class="tip">Keep the original request. Preview the reply and its effects before accepting it.</p>
+     <section id="reply-outcome" aria-label="Current review" hidden></section>
      <label for="reply-question">Decision this reply addresses (optional)</label>
      <select id="reply-question"><option value="">General update</option></select>
      <label for="reply-text">Client reply</label>
-     <textarea id="reply-text" maxlength="3000" rows="3" autocomplete="off" spellcheck="false" placeholder="Make it five pages."></textarea>
+     <textarea id="reply-text" maxlength="3000" rows="3" autocomplete="off" spellcheck="false" placeholder="Paste the client’s exact words" aria-describedby="reply-guidance"></textarea>
      <label for="reply-mode">How should this reply apply?</label>
-     <select id="reply-mode"><option value="append">Add new evidence</option><option value="pages">Replace previous page count</option><option value="clause">Replace one source clause</option></select>
+     <select id="reply-mode" aria-describedby="reply-guidance"><option value="append">Add new evidence</option><option value="pages">Replace previous page count</option><option value="clause">Replace one source clause</option></select>
+     <p id="reply-guidance" class="tip"></p>
      <div id="replace-clause-box" hidden><label for="replace-clause">Source clause to supersede</label><select id="replace-clause"></select></div>
      <div class="actions"><button id="preview-reply" class="primary">Preview changes</button><button id="undo-reply" class="plain" disabled>Undo last accepted reply</button></div>
      <p id="reply-error" role="status" class="tip"></p>
-     <section id="reply-preview" aria-label="Reply preview" hidden></section>
+     <section id="reply-preview" aria-label="Reply preview" tabindex="-1" hidden></section>
      <details id="reply-history"><summary>Reply history</summary><div id="reply-history-list"></div></details>
      <div class="actions"><button id="save-session" class="plain">Save editable review file</button></div>
     </details>

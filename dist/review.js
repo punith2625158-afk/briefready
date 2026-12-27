@@ -851,6 +851,20 @@ function review(source,held=new Set()) {
    ask('Pages','The request conflicts on pages'+(scope?' for '+scope.toLowerCase():'')+'. Which count applies?',11,'The same deliverable has incompatible page-count limits.')
   }
  }
+ // Count only explicitly requested names on the same site. A limit is
+ // not a target and a brochure's size cannot fill a website decision.
+ const siteLists=facts.filter(f=>f.id==='Page details'&&f.kind==='Constraint'&&
+  (pageScope(f.quote)==='Website'||!pageScope(f.quote)&&possiblePageScopes.length===1&&possiblePageScopes[0]==='Website')&&
+  !/\b(?:possibly|maybe|might|optional|example|consider|or|could|if|unless|such as|suggested|instead|choose)\b/i.test(f.quote))
+ const namesOnSite=new Set(siteLists.flatMap(f=>f.quote.match(pageName)||[]).map(n=>n.toLowerCase().replace(/ us$/,'')))
+ const siteBounds=pageFacts.filter(f=>f.scope==='Website'&&f.kind==='Constraint'&&f.quantity)
+ const exceeded=siteBounds.filter(f=>f.quantity.operator!=='at least'&&f.quantity.value<namesOnSite.size)
+ if(exceeded.length&&!questions.has('Pages')){
+  const group=[...exceeded,...siteLists]
+  recordConflict('Page counts',group,['Website'],'More separate pages are named than the website scope allows.')
+  group.forEach(f=>{f.kind='Unclear';f.conflict=true;promoteQuote(f)})
+  ask('Pages','The list names '+namesOnSite.size+' pages. Which pages should be combined or removed, or should the agreed count change?',11,'The named website pages exceed the permitted count.')
+ }
  // Explicit role and format overlap. Unknown roles are not assumed disjoint.
  const formatOf=f=>clauseOf(f).quote.match(/\b(PDF|CSV|Excel|XLSX)\b/i)?.[1].toLowerCase().replace(/^xlsx$/,'excel')
  const roleOf=f=>scopedExportRole(clauseOf(f).quote,f.kind)||explicitScope('Export',clauseOf(f).quote)||explicitExportAllow(clauseOf(f).quote)?.role||''
@@ -1030,17 +1044,17 @@ function review(source,held=new Set()) {
  if(explicitReportDelivery&&!present('Report recipient','Constraint'))missing('Report recipient','Who should receive the recurring report?',8,'A repeating delivery needs a confirmed recipient.')
  if((!explicitReportDelivery||tasks.some(id=>id!=='Report'))&&!facts.some(f=>['Timing','Launch date'].includes(f.id)&&f.kind!=='Excluded'))missing('Deadline',explicitReportDelivery?'What is the target project delivery date (separate from the report schedule)?':'What is the target delivery date?',6,'The delivery date affects the work schedule.')
  else if(present('Timing','Unclear')&&!questions.has('Timing'))ask('Timing','What exact delivery date should we plan for?',8,'The timing needs a calendar date or clarification.')
- const pages=facts.find(f=>f.id==='Pages'&&f.kind==='Constraint')
+ const pages=siteBounds.find(f=>f.quantity.operator==='exact')
  // Page count and visitor actions are independent decisions. Exclusions are not features.
  if(active('Website')&&tasks.every(t=>['Website','Design','Report','Documentation'].includes(t))&&!present('Visitor goal','Constraint')){
   missing('Visitor actions','What should visitors be able to do on the site?',7,'The client has named a site without specifying a visitor task.')
  }
- const listedPages=facts.filter(f=>f.id==='Page details'&&f.kind==='Constraint').flatMap(f=>f.quote.match(pageName)||[])
- const distinctPages=new Set(listedPages.map(w=>w.toLowerCase())).size
- if(active('Website')&&(!present('Page details','Constraint')||pages&&distinctPages<numberOfPages(pages))&&!/landing page|home ?page|\b(?:one|single|1)[ -]page\b/i.test(scope)&&!questions.has('Pages')){
+ const distinctPages=namesOnSite.size
+ const singlePageSite=facts.some(f=>f.id==='Website'&&f.kind==='Required'&&/\b(?:landing page|home ?page)\b/i.test(clauseOf(f).quote))||pages?.quantity.value===1
+ if(active('Website')&&(!distinctPages||pages&&distinctPages<pages.quantity.value)&&!singlePageSite&&!questions.has('Pages')){
   const optional=present('Blog','Unclear')&&!present('Blog','Required')&&!facts.some(f=>f.id==='Blog'&&(f.conflict||f.held))
-  const count=pages?numberOfPages(pages):null
-  const prompt=count?'Which '+count+' pages should the site include':optional?'Which pages should the website include':'How many pages do you need, and what should each cover'
+  const count=pages?.quantity.value,remaining=count-distinctPages
+  const prompt=count&&distinctPages?'Which '+remaining+' additional page'+(remaining===1?'':'s')+' should complete the '+count+'-page site':count?'Which '+count+' pages should the site include':optional?'Which pages should the website include':'How many pages do you need, and what should each cover'
   if(optional)questions.delete('Blog')
   missing('Page names',prompt+(optional?', and '+(count?'would the optional blog be one of them':'is the blog part of this release'):'')+'?',7,'The page list determines what the builder needs to deliver.')
  }

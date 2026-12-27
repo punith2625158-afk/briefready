@@ -10,6 +10,87 @@ server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory='dist'))
 Thread(target=server.serve_forever,daemon=True).start()
 url=os.environ.get('BRIEFREADY_TEST_URL',f'http://127.0.0.1:{server.server_port}').rstrip('/')
 source='Build a three-page website. Build a five-page website. Add a contact form.'
+def revision_checks(b,engine,width,temp):
+ # Real controls only. A fresh context per viewport has no login or browser state.
+ c=b.new_context(viewport={'width':width,'height':850},accept_downloads=True)
+ p=c.new_page();errors=[];traffic=[]
+ p.on('pageerror',lambda e:errors.append(str(e)))
+ p.on('request',lambda r:traffic.append((r.method,r.url,r.post_data)))
+ p.goto(url)
+ def key(button):
+  p.get_by_role('button',name=button,exact=True).focus();p.keyboard.press('Enter')
+ def tab(name):p.get_by_role('radio',name=name,exact=True).click()
+ reply=p.locator('#reply-text');box=p.locator('#reply-preview');question=p.locator('#reply-question')
+ p.locator('#raw').fill(source);p.keyboard.press('Control+Enter')
+ key('Resolve page count')
+ expect(reply).to_be_focused()
+ expect(question).to_have_value('Pages')
+ expect(p.locator('#reply-mode')).to_have_value('pages')
+ reply.fill('Make it five pages.')
+ key('Preview changes')
+ expect(box).to_be_focused()
+ expect(box).to_contain_text('Which 5 pages')
+ # Filtering must neither extract again nor destroy the pending preview or disclosure.
+ p.evaluate("""() => {window.originalStrip=document.querySelector('.first-action');window.calls=0;
+ const fn=window.reviewProject;window.reviewProject=(...a)=>{window.calls++;return fn(...a)}}""")
+ p.locator('.filters .unclear').click();p.locator('.filters .all').click()
+ assert p.evaluate("window.calls===0 && window.originalStrip===document.querySelector('.first-action')")
+ expect(box).to_be_visible()
+ key('Accept reply')
+ expect(p.locator('#reply-outcome')).to_contain_text('Which 5 pages')
+ key('View updated checklist')
+ expect(p.locator('#out')).to_be_focused()
+ assert '[ ] Build the website (five pages)' in p.locator('#out').input_value()
+ key('Answer next question')
+ expect(question).to_have_value('Page names')
+ reply.fill('Include Home, About, Services, Pricing and Contact pages.')
+ key('Preview changes');key('Accept reply')
+ expect(p.locator('#reply-outcome')).to_contain_text('target delivery date')
+ p.locator('#reply-mode').select_option('pages');reply.fill('Make it seven pages.')
+ key('Preview changes')
+ expect(box).to_contain_text('Supersedes Pages from reply-1')
+ expect(box).to_contain_text('Reopens: Page names')
+ expect(box).to_contain_text('2 additional pages')
+ # Editing a draft invalidates the preview. Saving restores intent but never auto-accepts.
+ tab('Checklist')
+ p.locator('#out').fill(p.locator('#out').input_value()+'\nAsk Sam at handoff@example.org')
+ expect(box).to_be_hidden()
+ expect(reply).to_have_value('Make it seven pages.')
+ with p.expect_download() as dl:key('Save editable review file')
+ saved=Path(temp)/f'pending-{engine.name}-{width}.json';dl.value.save_as(saved)
+ invalid=json.loads(saved.read_text());invalid['pendingChoice']['mode']='invented'
+ bad=Path(temp)/'bad-choice.json';bad.write_text(json.dumps(invalid))
+ p.locator('#load-session').set_input_files(bad)
+ expect(p.locator('#status')).to_contain_text('Invalid saved reply selection')
+ expect(reply).to_have_value('Make it seven pages.')
+ p.reload();expect(reply).to_have_value('')
+ p.locator('#load-session').set_input_files(saved)
+ expect(reply).to_have_value('Make it seven pages.')
+ expect(p.locator('#reply-mode')).to_have_value('pages');expect(box).to_be_hidden()
+ key('Preview changes');key('Accept reply')
+ tab('Brief')
+ active=p.locator('#out').input_value()
+ assert 'seven pages' in active and 'five pages' not in active and 'Needs review · Page names' in active,active
+ with p.expect_download() as dl:key('Redacted export + fingerprint')
+ clean=Path(temp)/'revised.txt';dl.value.save_as(clean);handoff=clean.read_text()
+ assert 'handoff@example.org' not in handoff and 'Archived manual drafts' in handoff
+ assert 'SHA-256' in handoff and 'reply-3' in handoff
+ key('Undo last accepted reply')
+ tab('Brief')
+ assert 'five pages' in p.locator('#out').input_value()
+ assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ p.reload();key('Try release blocker demo');key('Revise launch date')
+ expect(p.locator('#reply-mode')).to_have_value('clause')
+ clause=json.loads(p.locator('#replace-clause').input_value())
+ assert clause['quote']=='Launch date must be January 4, 2027.',clause
+ reply.fill('Launch date must be January 10, 2027.')
+ key('Preview changes');expect(box).to_contain_text('Approved content is still required')
+ assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ assert not errors,errors
+ assert all(m=='GET' and u.startswith(url+'/') and body is None for m,u,body in traffic),traffic
+ c.close()
+ print(f'PASS revision integrity {engine.name} {width}px: keyboard, pending restore, stale answer, redaction, scoped date')
+
 with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
  for engine in (w.chromium,w.webkit):
   b=engine.launch()
@@ -79,4 +160,5 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
    assert all(m=='GET' and u.startswith(url+'/') and body is None for m,u,body in traffic),traffic
    c.close()
    print(f'PASS {engine.name} {width}px: conflict, preview, accept, source, answer, duplicate, reject, undo, save/restore, invalid import, export, blocked storage, local traffic')
+   revision_checks(b,engine,width,temp)
   b.close()

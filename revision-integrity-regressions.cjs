@@ -129,3 +129,31 @@ test('changing a numeric scope does not change an independent maximum or previou
  assert.equal(p.after.conflicts[0].evidence[0].evidence.messageId,'original')
  assert.equal(p.after.conflicts[0].evidence[1].evidence.messageId,'reply-1')
 })
+for(const detail of ['Design a six-page brochure.','Make a six-page app.','Include at most six pages.','Use at least six pages.'])test('website question never borrows a precise count from '+detail,()=>{
+ const r=read('Build a website. '+detail)
+ const q=r.questions.find(q=>q.id==='Page names')
+ assert.ok(q)
+ assert.doesNotMatch(q.q,/Which 6 pages/)
+})
+test('a larger count asks for only the remaining names, undo closes just that question',()=>{
+ let s=initial()
+ s=W.commit(s,W.preview(s,'Include Home, About, Services, Pricing and Contact pages.',{questionId:'Page names'}))
+ const p=W.preview(s,'Make it seven pages.',{mode:'pages'})
+ assert.match(p.after.questions[0].q,/2 (?:additional|remaining|other) pages/)
+ assert.deepEqual(p.diff.stale.map(a=>a.id),['Page names'])
+ assert.ok(!audit(W.undo(W.commit(s,p))).questions.some(q=>q.id==='Page names'))
+})
+test('a count smaller than an explicit page list blocks only the site, with both message sources',()=>{
+ const s=initial()
+ const p=W.preview(s,'Include Home, About, Services, Pricing, FAQ and Contact pages.')
+ assert.ok(!p.after.tasks.includes('Website'))
+ assert.ok(p.after.tasks.includes('Contact form'))
+ assert.deepEqual(new Set(p.after.conflicts[0].evidence.map(x=>x.evidence.messageId)),new Set(['reply-1','reply-2']))
+ assert.equal(p.after.questions[0].id,'Pages')
+})
+test('an optional or example list of page names cannot create a false count conflict',()=>{
+ for(const lead of ['Maybe include','For example, include','Consider']){
+  const r=read('Build a two-page website. '+lead+' Home, About, Services and Contact pages.')
+  assert.ok(r.tasks.includes('Website'))
+ }
+})

@@ -730,3 +730,15 @@ footer{color:#737b8e}
 .clarification-unchanged{color:var(--muted)}
 #quick-launch-demo{min-height:44px}
 @media(max-width:500px){.clarification-columns{grid-template-columns:1fr}}
+
+/* Keep decision, draft and preview in one keyboard-accessible review. */
+.resolve-action,#reply-outcome button {min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.resolve-action {margin-top:8px;width:100%}
+#reply-outcome,.next-question {margin:12px 0;padding:12px;background:#edf7f5;color:#153f44;border-left:4px solid #176860;border-radius:6px}
+#reply-outcome p {margin:6px 0 2px;line-height:1.5}
+#reply-guidance {line-height:1.5;margin:6px 0}
+#reply-preview {scroll-margin-top:14px;overflow-wrap:anywhere}
+#reply-preview:focus {outline:3px solid #21767d;outline-offset:2px}
+#reply-preview h3 {margin:0 0 10px}
+#filtered-findings,#reply-outcome {min-width:0;overflow-wrap:anywhere}
+@media(forced-colors:active){#reply-preview:focus{outline-color:Highlight}}
