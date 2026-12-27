@@ -66,9 +66,44 @@ def assert_compact_confirmed_scope(browser):
  assert all(m['rows']<=2 for m in metrics),metrics
  assert all(m['contrastPass'] for m in metrics),metrics
 
+def assert_commercial_stages(browser):
+ for width in (360,1280):
+  con=browser.new_context(viewport={'width':width,'height':800})
+  p=con.new_page()
+  errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
+  p.goto(url)
+  p.locator('#raw').fill('Build a dashboard showing sales and revenue. Use data from CSV files. Deliver by January 10, 2027. Dashboard acceptance: display at least 10 rows.')
+  p.locator('#run').click()
+  region=p.get_by_role('region',name='Commercial decisions',exact=True)
+  expect(region.locator('[data-stage="quote"] summary')).to_have_text('Before quoting · No detected blocker — review required')
+  expect(region.locator('[data-stage="start"] summary')).to_have_text('Before starting work · Needs decision')
+  expect(region.locator('[data-stage="delivery"] summary')).to_have_text('Before verifying delivery · No detected blocker — review required')
+  start=region.locator('[data-stage="start"]')
+  start.locator('summary').press('Enter')
+  expect(start).to_have_attribute('open','')
+  expect(start).to_contain_text('Name who owns this deliverable')
+  expect(start).to_contain_text('Obtain explicit approval')
+  assert p.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+  p.reload()
+  p.locator('#raw').fill('Build a website. Add login. Login depends on security review. Add notifications. Notifications depend on login.')
+  p.locator('#run').click()
+  region=p.get_by_role('region',name='Commercial decisions',exact=True)
+  start=region.locator('[data-stage="start"]')
+  expect(start.locator('summary')).to_have_text('Before starting work · Blocked')
+  start.locator('summary').press('Enter')
+  gate=start.get_by_role('button',name=re.compile('Show source for Before starting work / Login — prerequisites: Login depends on security review'))
+  expect(gate).to_have_count(1)
+  gate.press('Enter')
+  assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')=='Login depends on security review'
+  assert p.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+  assert not errors,errors
+  con.close()
+ print('PASS: distinct commercial stages and source evidence at 360px and desktop.')
+
 with sync_playwright() as w:
  b=w.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox'])
  assert_compact_confirmed_scope(b)
+ assert_commercial_stages(b)
  for width in (360,1280):
   con=b.new_context(viewport={'width':width,'height':800},permissions=['clipboard-read','clipboard-write']);p=con.new_page()
   errors=[];traffic=[];p.on('pageerror',lambda e:errors.append(str(e)));p.on('request',lambda r:traffic.append((r.method,r.url)))
