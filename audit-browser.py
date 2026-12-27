@@ -210,7 +210,11 @@ with sync_playwright() as w:
   expect(hold).to_be_visible()
   p.evaluate("() => { review=window.savedReview; delete window.savedReview; }")
   hold.click()
-  expect(p.get_by_role('button',name='Resume Website',exact=True)).to_be_visible()
+  resume=p.get_by_role('button',name='Resume Website',exact=True)
+  expect(resume).to_be_focused()
+  p.keyboard.press('Enter')
+  expect(hold).to_be_focused()
+  assert 'Restored to the checklist.' in p.locator('#status').text_content()
   assert not errors,errors
   p.reload()
   p.locator('#raw').fill('Build a website. Launch date must be May 6. Launch date must be May 23.')
