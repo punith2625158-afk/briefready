@@ -62,7 +62,7 @@ const terms = [
  ['Booking',/\b(?:(?:booking|appointment|reservation) (?:calendar|page|form)|bookings?|appointments?|scheduling|reservations?|book (?:a |an )?(?:slot|session|table|room)s?)\b/i],
  ['Store',/\b(?:online shop|online store|shop|store|e-?commerce|shopping cart|cart|product (?:catalog(?:ue)?|listings?))\b/i],
  ['Search',/\bsearch(?: bar)?\b/i], ['Filters',/\b(?:(?:date|price|category) )?filters?\b/i],
- ['Chat',/\b(?:chat|messaging|live chat)\b/i], ['Export',/\b(?:(?:CSV|PDF|Excel|XLSX) )?(?:export|download)s?\b/i],
+ ['Chat',/\b(?:live chat(?: feature)?|chat feature|chat|messaging)\b/i], ['Export',/\b(?:(?:CSV|PDF|Excel|XLSX) )?(?:export|download)s?\b/i],
  ['Map',/\b(?:google )?maps?\b/i], ['Gallery',/\b(?:photo |image )?(?:galleries|gallery)\b/i],
  ['Menu',/\b(?:(?:food|dinner|restaurant|lunch|navigation) )?menus?\b/i],
  ['Notifications',/\b(?:push |in-app |SMS )?notifications?\b/i],
