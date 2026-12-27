@@ -1,5 +1,7 @@
 # Advanced product intelligence — capability and evidence review
 
+> Historical candidate analysis; the combined eight-capability release and subsequent fixes are shipped. See the [current release evidence](ROUND3_CURRENT.md) for the verified production pin, exact CI and limitations. The before/after examples below remain version-specific.
+
 Scope: verified shipped runtime `a1770cf89c50bcfec0ed20e26fdf1f59eff2e80b` versus red-team PR #95 candidate `b63ad5c23bf700c41c3304893f86024e1c41b935` and this additive commercial-stage candidate. This is evidence for the three original commitments, not eight newly promised modules. The pre-existing PR95 candidate had 1,768/1,768 Node entries pass, but its new browser journey failed on an edited-draft accessible-name selector timeout (run 52140366063). [PR #98](https://github.com/punith2625158-afk/briefready/pull/98), exact `8516be7b`, corrected the locator without weakening any behavioral assertions; all four exact-head workflows passed. The integrated release still requires its own full CI and anonymous production parity. Do not claim deployment or combined qualification from these branch results. All examples below were reproduced against exact pinned modules in isolated V8 with their actual module code; the checked-in focused regressions and browser assertions are for independent CI.
 
 | Capability | Evidence on a1770cf → b63ad5c | Limits / this branch |
