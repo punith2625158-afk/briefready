@@ -606,6 +606,11 @@ function review(source,held=new Set()) {
    for(const hit of words.matchAll(new RegExp(re.source,'gi'))){
     if(facts.length>=140){limited=true;break}
     if(custom&&hit.index>=pageStart&&hit.index+hit[0].length<=pageEnd&&!constraintIds.has(id))continue
+    // A booking noun modifying a channel-specific reminder does not commission
+    // or prohibit the separate capability to make a booking.
+    if(id==='Booking'&&reminderAction&&/^\s+reminders?\s+(?:via|by|over|using)\s+(?:e-?mail|SMS|text messages?|WhatsApp|push notifications?)\b/i.test(words.slice(hit.index+hit[0].length)))continue
+    // Explicit order-history storage is a data policy, not a storefront.
+    if(id==='Store'&&/^store$/i.test(hit[0])&&/^(?:please\s+)?(?:(?:do not|don't|don’t|never|must not)\s+)?store\s+(?:(?:the|any|all)\s+)?order histor(?:y|ies)$/i.test(words))continue
     if(id==='Payments'&&paymentEmail&&hit.index===paymentEmail.index)continue
     if(id==='Login'&&/^sign[ -]?up$/i.test(hit[0])&&/\b(?:on|during|at)\s*$/i.test(words.slice(0,hit.index)))continue
     if(id==='Store'&&/^e-?commerce$/i.test(hit[0])&&/\bstore\b/i.test(words))continue
