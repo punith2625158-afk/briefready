@@ -1,0 +1,73 @@
+name: Pinned ten-million generated audit
+on:
+  push:
+    branches:
+      - audit/pinned-10m-properties
+    paths:
+      - qa/10m-pin.json
+permissions:
+  contents: read
+concurrency:
+  group: pinned-10m-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: startsWith(github.event.head_commit.message, 'Run pinned ten-million audit at ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          - { module: classifier, start: 0, count: 1000000 }
+          - { module: classifier, start: 1000000, count: 1000000 }
+          - { module: classifier, start: 2000000, count: 1000000 }
+          - { module: classifier, start: 3000000, count: 1000000 }
+          - { module: workflow, start: 0, count: 250000 }
+          - { module: workflow, start: 250000, count: 250000 }
+          - { module: workflow, start: 500000, count: 250000 }
+          - { module: workflow, start: 750000, count: 250000 }
+          - { module: workflow, start: 1000000, count: 250000 }
+          - { module: workflow, start: 1250000, count: 250000 }
+          - { module: workflow, start: 1500000, count: 250000 }
+          - { module: workflow, start: 1750000, count: 250000 }
+          - { module: scope, start: 0, count: 500000 }
+          - { module: scope, start: 500000, count: 500000 }
+          - { module: scope, start: 1000000, count: 500000 }
+          - { module: scope, start: 1500000, count: 500000 }
+          - { module: draft, start: 0, count: 500000 }
+          - { module: draft, start: 500000, count: 500000 }
+          - { module: draft, start: 1000000, count: 500000 }
+          - { module: draft, start: 1500000, count: 500000 }
+    name: "${{ matrix.module }} ${{ matrix.start }} +${{ matrix.count }}"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: harness
+          persist-credentials: false
+      - id: pin
+        shell: bash
+        run: |
+          PIN=$(node -p "require('./harness/qa/10m-pin.json').commit")
+          [[ "$PIN" =~ ^[a-f0-9]{40}$ ]]
+          echo "sha=$PIN" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ steps.pin.outputs.sha }}
+          path: target
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Run pinned offline properties
+        env:
+          PIN: ${{ steps.pin.outputs.sha }}
+          MODULE: ${{ matrix.module }}
+          START: ${{ matrix.start }}
+          COUNT: ${{ matrix.count }}
+        shell: bash
+        run: |
+          test "$(git -C target rev-parse HEAD)" = "$PIN"
+          node --version
+          node harness/qa/generated-10m-audit.cjs target "$MODULE" "$START" "$COUNT" "$PIN"
