@@ -8,8 +8,41 @@ class Quiet(SimpleHTTPRequestHandler):
 s=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory='dist'))
 Thread(target=s.serve_forever,daemon=True).start()
 url=f'http://127.0.0.1:{s.server_port}'
+def assert_compact_confirmed_scope(browser):
+ metrics=[]
+ for width in (360,1280):
+  con=browser.new_context(viewport={'width':width,'height':800})
+  p=con.new_page()
+  p.goto(url)
+  p.locator('#raw').fill('Build a website. Add a blog. Add login. Add search.')
+  p.locator('#run').click()
+  card=p.locator('.first-action-grid > div').first
+  chips=card.locator('button.first-action-link')
+  expect(chips).to_have_count(3)
+  expect(card.locator('p')).to_have_text('+1 more below')
+  measured=card.evaluate("""el=>{
+    const box=el.getBoundingClientRect();
+    const chips=[...el.querySelectorAll('button.first-action-link')].map(x=>x.getBoundingClientRect());
+    const more=el.querySelector('p').getBoundingClientRect();
+    return {height:Math.round(box.height),rows:new Set(chips.map(x=>Math.round(x.top))).size,
+      fits:chips.every(x=>x.left>=box.left&&x.right<=box.right+1&&x.height>=44),
+      moreBelow:more.top>=Math.max(...chips.map(x=>x.bottom))-1,
+      noOverflow:document.documentElement.scrollWidth<=innerWidth};
+  }""")
+  print(f'Confirmed-scope geometry {width}px: {measured}',flush=True)
+  assert measured['fits'] and measured['moreBelow'] and measured['noOverflow'],(width,measured)
+  chips.first.focus()
+  assert chips.first.evaluate('(el)=>el===document.activeElement')
+  chips.first.press('Enter')
+  assert p.locator('#raw').evaluate('(el)=>el.selectionEnd>el.selectionStart')
+  metrics.append(measured)
+  con.close()
+ # Three short evidence chips must use fewer than three stacked rows.
+ assert all(m['rows']<=2 for m in metrics),metrics
+
 with sync_playwright() as w:
  b=w.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox'])
+ assert_compact_confirmed_scope(b)
  for width in (360,1280):
   con=b.new_context(viewport={'width':width,'height':800},permissions=['clipboard-read','clipboard-write']);p=con.new_page()
   errors=[];traffic=[];p.on('pageerror',lambda e:errors.append(str(e)));p.on('request',lambda r:traffic.append((r.method,r.url)))
