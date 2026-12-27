@@ -50,6 +50,8 @@
  const criterionMarker=/\bacceptance\s*:|\b(?:acceptance criteria|done when|approved when|complete when|approve (?:it |delivery )?(?:if|when)|sign off (?:if|when)|definition of done)\b/i;
  const directCriterion=/\b(?:each|every|all)\s+\w+(?:\s+\w+){0,3}\s+(?:must|shall)\s+(?:have|contain|include|pass|display|return|support|respond|be)\b/i;
  const uncertain=/\b(?:maybe|might|possibly|perhaps|optional|tentative|TBD|unknown|unspecified|not decided|pending approval|awaiting approval|proposed|consider|ideally|if feasible|if possible)\b|\?/i;
+ const conditionalApproval=/\b(?:if|unless|once|when)\s+(?:(?:the\s+)?(?:client|customer|owner|manager|team)\s+)?(?:approved|approval|approves|confirmed|confirmation|confirms|accepted|accepts)|\b(?:subject to|pending|awaiting|requires?)\s+(?:\w+\s+){0,2}(?:approval|confirmation|sign[- ]?off)\b/i;
+ const inspectionOnly=/\b(?:test|review|inspect|check|evaluate|assess|verify)\s+(?:exactly\s+|at least\s+|at most\s+)?\d/i;
  const vague=/\b(?:modern|simple|nice|beautiful|professional|good|great|best|fast|quick|soon|easy|user[- ]friendly|intuitive|premium|scalable|secure|high quality|look(?:s)? good|affordable|acceptable)\b/i;
  const measurable=/\b(?:exactly|at least|at most|no more than|no fewer than|within|under|less than|more than|maximum|minimum)\s+\d|\b\d+(?:\.\d+)?\s*(?:ms|seconds?|minutes?|hours?|days?|MB|GB|KB|pages?|rows?|columns?|users?|characters?|records?|pixels?|px|items?|attempts?|requests?)\b|\b\d+(?:\.\d+)?%|\b(?:unique|distinct)\s+(?:titles?|names?|IDs?|identifiers?|addresses?|keys?|labels?)\b|\b(?:HTTP|status code|error code)\s+[1-5]\d{2}\b/i;
  const observable=/\b(?:returns?|displays?|shows?|includes?|contains?|exports?|downloads?|redirects?|rejects?|prevents?|requires?|sends?|stores?|lists?|deletes?|validates?)\s+(?:an? |the |all |no )?(?:\w+[ -]){0,4}(?:CSV|PDF|JSON|XML|XLSX|error message|confirmation message|receipt|success message|status code|unique title|title|date|timestamp|email address|file|record|row|column|user name|identifier|ID)\b/i;
@@ -59,7 +61,7 @@
  // A supplier is not the person accountable for implementing the task.
  const inputMarker=/\b(?:inputs?|content|copy|images?|assets?|photos?|data)\s+owner\s*:|\b(?:owns?|responsible for)\s+(?:the\s+)?(?:(?:website|page|site|app)\s+)?(?:inputs?|copy|content|images?|assets?|photos?)\b/i;
  function deliveryOwner(id,quote){
-  if(!ownerMarker.test(quote)||inputMarker.test(quote)||ownerUnresolved.test(quote)||/owner\s*:\s*$/i.test(quote))return false;
+  if(!ownerMarker.test(quote)||inputMarker.test(quote)||ownerUnresolved.test(quote)||/\b(?:if|unless|until|subject to|pending|either|or|instead|rather than|sign[- ]?off|approval|approver)\b/i.test(quote)||/owner\s*:\s*$/i.test(quote))return false;
   const label=/^(.{1,70}?)\s+owner\s*:/i.exec(quote);
   return matches(id,label?label[1]:quote);
  }
@@ -112,20 +114,23 @@
    // A named acceptance label scopes the criterion to that deliverable,
    // rather than matching unrelated task names inside its pass condition.
    const label=/^(.{1,100}?)\s+acceptance(?: criteria)?\s*:/i.exec(x.quote);
-   const named=label?ids.filter(id=>label[1].trim().toLowerCase()===id.toLowerCase()):[];
-   const scope=named.length?named:ids.filter(id=>matches(id,x.quote));
+   const named=label?ids.filter(id=>matches(id,label[1])):[];
+   const subject=/^acceptance(?: criteria)?\s*:\s*(.{1,100}?)\s+(?:must|shall|should|is|are|has|have|contains?|includes?|displays?|shows?|returns?|loads?|responds?|sends?|exports?|stores?|rejects?)\b/i.exec(x.quote);
+   const subjectIds=subject?ids.filter(id=>matches(id,subject[1])):[];
+   // Prefer the named deliverable or subject over nouns in its result/data source.
+   const scope=label?named:subjectIds.length?subjectIds:ids.filter(id=>matches(id,x.quote));
    // A named task in criterion is explicit. An unscoped criterion is allowed
    // only if the request has exactly one candidate AND explicit marker, not
    // if there is a visibly different known subject.
    const knownOther=Object.keys(aliases).some(id=>!ids.includes(id)&&matches(id,x.quote));
-   if(!scope.length&&ids.length===1&&criterionMarker.test(x.quote)&&!knownOther)scope.push(ids[0]);
+   if(!label&&!scope.length&&ids.length===1&&criterionMarker.test(x.quote)&&!knownOther)scope.push(ids[0]);
    const text=x.quote.replace(criterionMarker,'').trim();
-   if(!text||/^[:.-]?\s*$/.test(text))x.state='unresolved';
+   if(!text||/^[:.-]?\s*$/.test(text)||conditionalApproval.test(text))x.state='unresolved';
    // Each explicitly conjoined criterion component must be measurable or
    // observable. A test without a pass criterion is not itself testable.
    const fragments=text.split(/\s+and\s+(?=(?:pass|be|have|include|display|return|reject|send|respond|allow|show|store|look|feel|work|load|support)\b)/i);
    const testable=x.state==='specified'&&!uncertain.test(text)&&fragments.every(p=>
-     !vagueReview.test(p)&&!vague.test(p)&&(measurable.test(p)||observable.test(p)));
+     !vagueReview.test(p)&&!inspectionOnly.test(p)&&!vague.test(p)&&(measurable.test(p)||observable.test(p)));
    result.push({at:x.at,quote:x.quote,scope,state:x.state,testable});
   }
   return [...new Map(result.map(x=>[x.at+'\u0000'+x.quote,x])).values()];
