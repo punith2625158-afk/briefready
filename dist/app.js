@@ -367,7 +367,7 @@ function renderFirstAction(root){
  el('b','Implementation readiness',readiness)
  const assessment=report.acceptanceReadiness
  const totals=assessment.summary
- el('p',totals.total?totals.passed+' / '+totals.total+' readiness checks met · '+totals.percent+'% coverage':'No detected non-excluded deliverable to assess',readiness)
+ el('p',totals.reviewLimited?'Readiness assessment withheld: the request exceeds analysis limits. Split the request into smaller, complete scopes before committing work.':totals.total?totals.passed+' / '+totals.total+' readiness checks met · '+totals.percent+'% coverage':'No detected non-excluded deliverable to assess',readiness)
  el('p',totals.blocked+' blocked deliverable checks · '+totals.open+' open deliverable checks · '+report.gaps.length+' missing decisions',readiness,'tip')
  el('p','Blocking scope issues detected: '+Drafts.blockingIssueCount(report)+'; classifier conflict records: '+(report.conflicts?.length||0)+'. Counts may overlap and are not additive.',readiness,'tip')
  const critical=[...report.questions,...(report.blockedQuestions||[])].filter(q=>q.w>=9)
