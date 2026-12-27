@@ -51,9 +51,10 @@ function variant(kind,i,base,ordinal=i){
 }
 function assert(v,label){if(!v)throw Error(label)}
 function exact(source,e){return Number.isInteger(e.at)&&e.at>=0&&typeof e.quote==='string'&&e.quote.length>0&&source.slice(e.at,e.at+e.quote.length)===e.quote}
-function basic(source,r){
+function basic(source,r,generatedBudget){
  assert(!r.limited,'unexpected limited review')
  assert(r.facts.every(f=>exact(source,f)),'evidence span')
+ assert(r.facts.some(f=>f.id==='Budget'&&f.quote.includes(String(generatedBudget))),'generated monetary evidence not recognized')
  assert(new Set(r.tasks).size===r.tasks.length,'duplicate task')
  assert(new Set(r.questions.map(q=>q.q)).size===r.questions.length,'duplicate question')
  assert(r.tasks.every(t=>r.facts.some(f=>f.id===t&&f.kind==='Required')),'unsupported task')
@@ -63,7 +64,7 @@ function checkCase(kind,i,api){
  const {review,integrated,w,d,l,suites}=api
  if(kind==='classifier'){
   const family=i%suites.length,[name,base,...checks]=suites[family],source=variant(kind,i,base,Math.floor(i/suites.length))
-  const r=review(source);basic(source,r)
+  const r=review(source);basic(source,r,offsets[kind]+i)
   assert(checks.every(fn=>fn(r)),'annotated case: '+name)
   return {source,family:name}
  }
@@ -76,7 +77,7 @@ function checkCase(kind,i,api){
   assert(s.original===source&&s.events.length===0&&s.version===0,'mutated prior ledger')
   assert(next.original===source&&next.version===1&&next.events.length===1,'ledger identity/version')
   assert(eff.text===(accept?source+'\n'+text:source),'accepted/rejected effective text')
-  const a=w.audit(next);basic(eff.text,a.base)
+  const a=w.audit(next);basic(eff.text,a.base,offsets[kind]+i)
   for(const f of a.report.facts.filter(f=>f.evidence)){
    const e=f.evidence,span=eff.spans.find(s=>s.id===e.messageId)
    assert(span&&span.text.slice(e.start,e.end)===e.quote,'ledger provenance')
@@ -88,7 +89,7 @@ function checkCase(kind,i,api){
  }
  if(kind==='scope'){
   const family=i%scopeFamilies.length,[base,task,requires]=scopeFamilies[family],source=variant(kind,i,base,Math.floor(i/scopeFamilies.length))
-  const r=integrated(source);basic(source,r)
+  const r=integrated(source);basic(source,r,offsets[kind]+i)
   const graph=r.graph
   assert(new Set(graph.edges.map(e=>e.task+'\0'+e.requires)).size===graph.edges.length,'duplicate dependency')
   if(task&&requires&&requires!=='Content')assert(graph.edges.some(e=>e.task===task&&e.requires===requires),'explicit prerequisite edge')
@@ -103,7 +104,7 @@ function checkCase(kind,i,api){
  }
  if(kind==='draft'){
   const family=i%draftFamilies.length,source=variant(kind,i,draftFamilies[family],Math.floor(i/draftFamilies.length))
-  const r=integrated(source);basic(source,r)
+  const r=integrated(source);basic(source,r,offsets[kind]+i)
   const originals=d.make(r),drafts=originals.slice(),section=1+i%3
   const manual=section===2?'[ ] Client-edited delivery note':section===3?'Does the client approve the new handoff?':'Client-edited delivery note'
   drafts[section]+='\n'+manual
