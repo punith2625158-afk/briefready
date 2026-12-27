@@ -320,7 +320,7 @@ def handoff_recovery_checks(b,engine,width,temp):
  p.keyboard.press('Escape')
  expect(modal).to_be_hidden();expect(handoff).to_be_focused()
  expect(p.locator('#handoff-text')).to_have_value('')
- p.get_by_role('radio',name='Brief',exact=True).press('Enter')
+ p.get_by_role('radio',name='Brief (edited draft)',exact=True).press('Enter')
  expect(p.locator('#out')).to_have_value('PRIVATE EDIT FOR INTERNAL REVIEW')
  p.locator('#reply-text').fill('Client pending reply')
  # Inject failures in both URL creation and anchor activation. A failed export
