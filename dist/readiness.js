@@ -182,7 +182,9 @@
    if(e)facts.push({...f,...e});
    else invalidEvidence++;
   }
-  const ids=analysis.limited?[]:candidatesFrom(analysis,facts).slice(0,120);
+  const candidates=analysis.limited?[]:candidatesFrom(analysis,facts);
+  const reviewLimited=!!analysis.limited||candidates.length>120||array(analysis.facts).length>6000;
+  const ids=reviewLimited?[]:candidates;
   const gaps=[...new Set(array(analysis.gaps).filter(x=>typeof x==='string'))];
   const allCriteria=criterionEvidence(source,facts,ids);
   const dependencies=options.dependencies||analysis.scopeIntelligence||{};
@@ -226,7 +228,7 @@
   const checks=items.flatMap(i=>i.checks);
   const passed=checks.filter(c=>c.state==='pass').length,blocked=checks.filter(c=>c.state==='blocked').length;
   const total=checks.length;
-  return {items,unmappedCriteria:allCriteria.filter(c=>!c.scope.length),summary:{passed,total,open:total-passed-blocked,blocked,percent:total?Math.floor(100*passed/total):null,invalidEvidence,outstandingGaps:gaps.length,outstandingQuestions:array(analysis.questions).length,reviewLimited:!!analysis.limited,deliverables:items.length,readyToReview:items.filter(i=>i.status==='ready-to-review').length},rubric:{name:'Acceptance readiness coverage',denominator:'Five equal checks per detected non-excluded deliverable, including unresolved scope. No checks are created from generic questions. Known deliverable-specific missing decisions can keep scope open.',interpretation:'A deterministic coverage summary for the supplied request, not an estimate of correctness, client sign-off, completion, or probability of success.',checks:['Explicit scope','Mapped acceptance wording','Testable pass conditions','Named accountability','No detected unresolved prerequisite']}};
+  return {items,unmappedCriteria:allCriteria.filter(c=>!c.scope.length),summary:{passed,total,open:total-passed-blocked,blocked,percent:total?Math.floor(100*passed/total):null,invalidEvidence,outstandingGaps:gaps.length,outstandingQuestions:array(analysis.questions).length,reviewLimited,deliverables:items.length,readyToReview:items.filter(i=>i.status==='ready-to-review').length},rubric:{name:'Acceptance readiness coverage',denominator:'Five equal checks per detected non-excluded deliverable, including unresolved scope. No checks are created from generic questions. Known deliverable-specific missing decisions can keep scope open.',interpretation:'A deterministic coverage summary for the supplied request, not an estimate of correctness, client sign-off, completion, or probability of success.',checks:['Explicit scope','Mapped acceptance wording','Testable pass conditions','Named accountability','No detected unresolved prerequisite']}};
  }
  return assessReadiness;
 });
