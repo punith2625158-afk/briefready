@@ -6,9 +6,9 @@
  function decimal(s){if(!/^\d{1,12}(?:\.\d{1,9})?$/.test(s))return null;const [a,b='']=s.split('.');return BigInt(a)*1000000000n+BigInt(b.padEnd(9,'0'));}
  function evaluate(check,actual){if(!check||check.status!=='ready'||!check.bound||typeof actual!=='string')return null;const a=decimal(actual.trim()),b=decimal(check.bound.value);if(a===null||b===null)return null;return ({'<=':a<=b,'<':a<b,'>=':a>=b,'>':a>b,'=':a===b})[check.bound.operator]??null;}
  function boundaryCases(check){
-  if(!check?.bound)return [];
+  if(!check?.bound||check.status==='clarify')return [];
   const b=decimal(check.bound.value);if(b===null)return [];
-  const step=/^(users?|records?|items?|pages?|requests?)$/.test(check.bound.unit)?1000000000n:10000000n;
+  const step=/^(users?|records?|items?|pages?|requests?)$/.test(check.bound.unit)?1000000000n:1000000000n/(10n**BigInt(Math.max(2,(check.bound.value.split('.')[1]||'').length)));
   const format=n=>String(n/1000000000n)+'.'+String(n%1000000000n).padStart(9,'0').replace(/0+$/,'').padEnd(1,'0');
   return [b-step,b,b+step].filter(n=>n>=0n).map(n=>{const actual=format(n);return {actual,expected:evaluate({...check,status:'ready'},actual)};});
  }
@@ -22,7 +22,7 @@
     const id=JSON.stringify([item.id,normalize(c.quote)]);if(seen.has(id))continue;seen.add(id);
     const matches=[...c.quote.matchAll(numeric)],m=matches.length===1?matches[0]:null;
     const compound=/\b(?:and|or|unless|except|if|not|never|between)\b/i.test(c.quote);
-    const bound=m&&!compound?{operator:ops[m[1].toLowerCase()],value:m[2],unit:m[3].toLowerCase()}:null;
+    const bound=m&&!compound&&c.state==='specified'&&c.testable?{operator:ops[m[1].toLowerCase()],value:m[2],unit:m[3].toLowerCase()}:null;
     const missing=bound&&/\b(?:load|respond|latency|response time)\w*\b/i.test(c.quote)?['Measurement start and end','Device and network','Representative data volume','Cache conditions']: [];
     const status=blocked||c.state!=='specified'||!c.testable||missing.length?'clarify':bound?'ready':'manual';
     checks.push({id,source:{at:c.at,quote:c.quote},expected:c.quote,bound,missing,status,verification:'not-tested'});
