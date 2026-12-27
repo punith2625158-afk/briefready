@@ -128,11 +128,12 @@
    const evidence=check.conflictEvidence
    if(!evidence)continue
    const owner=check.id==='owner'
+   const polarity=!owner&&evidence[0]?.type==='polarity'
    const title=item.label+(owner?' · Delivery owner':' · Acceptance limits')
    const q=owner?'Who is accountable for delivering the '+item.label.toLowerCase()+'?':
-    item.label+' — should the acceptance limit be “'+evidence[0].limit+'”, “'+evidence[1].limit+'” or a different target?'
+    item.label+(polarity?' — which acceptance condition should apply: “':' — should the acceptance limit be “')+evidence[0].limit+'”, “'+evidence[1].limit+'” or a different target?'
    const pending=owner&&check.pendingOwnerEvidence?.length
-   const reason=owner?(pending?'An explicit delivery-owner assignment is still unresolved.':'The request names different owners for the same deliverable.'):'Both limits cannot be met at the same time.'
+   const reason=owner?(pending?'An explicit delivery-owner assignment is still unresolved.':'The request names different owners for the same deliverable.'):polarity?'The same deliverable is explicitly required to both perform and prohibit the same action.':'Both limits cannot be met at the same time.'
    // Remove the exact generic question now represented by the scoped decision.
    if(owner)questions=questions.filter(q=>(q.id!=='Responsibility'&&!q.id.startsWith('Review wording · '))||!evidence.some(e=>q.q==='Could you clarify “'+e.quote+'”?'))
    questions.push({id:title,q,reason,w:9,decision:{task:item.id,check:check.id,evidence}})
