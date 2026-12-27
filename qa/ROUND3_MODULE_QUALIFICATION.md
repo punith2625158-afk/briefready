@@ -2,7 +2,7 @@
 
 Release assessed: `fbd319e456de5178d53be733b47a4862b0333f17` ([commit](https://github.com/punith2625158-afk/briefready/commit/fbd319e456de5178d53be733b47a4862b0333f17)). Production: https://briefready-team-lion.vercel.app/
 
-**PASS** means a module met its defined tested scope, not exhaustive proof. **PARTIAL** means material evidence remains incomplete. The assessment is **9 PASS, 11 PARTIAL**. The user's requested conservative internal baseline is 90/100, not official judging marks or a score inferred from test count. A fresh synthetic held-out evaluation is pending.
+**PASS** means a module met its defined tested scope, not exhaustive proof. **PARTIAL** means material evidence remains incomplete. The assessment is **9 PASS, 11 PARTIAL**. The user's requested conservative internal baseline is 90/100, not official judging marks or a score inferred from test count. A frozen fresh synthetic evaluation is now linked in the addendum below.
 
 ## Release evidence
 
@@ -36,3 +36,18 @@ Release assessed: `fbd319e456de5178d53be733b47a4862b0333f17` ([commit](https://g
 | M20 Final release qualification | PARTIAL | Live evidence exists, but remaining independent validation and unconfirmed organizer form receipt preclude complete qualification. |
 
 The separately pinned [10-million generated audit](./GENERATED_10M_RESULTS.md) provides bounded property/regression evidence for the pure modules. It does not convert any PARTIAL row to PASS by magnitude alone, and is not a browser, human usability, general accuracy or security certification result.
+
+
+## Frozen fresh semantic audit and competitive evidence
+
+The [frozen 18-brief raw result](https://github.com/punith2625158-afk/briefready/blob/d5b47e72556cd428ffd44e3e0a9a84e123ad6221/qa/round3-fresh-semantic-audit-fbd319e.json), run on `fbd319e` before targeted corrections, recorded:
+
+- **51/54** targeted category-state labels correct.
+- Required-state TP 28, FP 2, FN 1: precision **93.33%**, recall **96.55%** (over those frozen labels only).
+- Expected deliverable blocker hits **11/11**, no missed; one additional Budget decision-level blocker recorded in the frozen comparison (blockFP=1), not an inferred extra false deliverable hold.
+- Ambiguity hits **15/16**; exact UTF-16 source refs **96/96** (including repeated refs).
+- Two actionable failures were independently reproduced for correction. Labels are personally authored synthetic fixtures frozen before engine execution, not independently human-reviewed. Once used for fixes, these become development cases; subsequent replays are not fresh independent validation. M03–M06 remain **PARTIAL**.
+
+The [competitive capability matrix](./ROUND3_COMPETITIVE_EVIDENCE.md) compares official documented features and unverified specifics only. The pinned internal adaptive comparison covered 48/53 versus 47/53 decisions, at 68 versus 63 estimated effort units and one extra turn; neither this nor the synthetic tests is an external head-to-head. M18 remains **PARTIAL**.
+
+The assessment remains 9 PASS / 11 PARTIAL, conservative 90/100 internal baseline, not official marks. Nothing in this addendum changes the assessed release or production.
