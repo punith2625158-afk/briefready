@@ -85,3 +85,8 @@ Metrics are over frozen targeted labels only, not every possible or emitted requ
 [PR #60](https://github.com/punith2625158-afk/briefready/pull/60) fixed the two reproduced false holds involving an independently requested booking website with email reminders excluded, and an independently requested store with order-history storage excluded. These fixtures are now development cases. Passing their regression checks and the full release gates does not establish broad post-fix blind accuracy or change the partial status of M03–M06.
 
 The ten-million generated audit remains pinned to `fbd319e`; axe and controlled local browser timings remain pinned to `6052725`; neither was re-run against `b51f160`. No new independent penetration testing, physical-device/assistive technology, external competitor head-to-head, field performance, human task-completion study or organizer form receipt is established by this addendum.
+
+
+### Event-window provenance (ancestry evidence)
+
+GitHub comparison [frozen Round 2 → latest b51](https://github.com/punith2625158-afk/briefready/compare/a7a5635b97667241a7d7b61729dac663275d42bd...b51f160b410b080ca0122ce117e16c5d0b52c707) reports ahead 105 / behind 0. Comparison [pre-opening experimental commit → latest b51](https://github.com/punith2625158-afk/briefready/compare/88e9ebb0d0df22e67418632464afd5ee762b35d2...b51f160b410b080ca0122ce117e16c5d0b52c707) reports diverged, ahead 105 / behind 16, with merge base `a7a5635b97667241a7d7b61729dac663275d42bd`. This supports that the excluded experimental branch is not an ancestor of the submitted release. Individual author/committer timestamps for all 105 reachable commits were not independently audited here; ancestry is not asserted as comprehensive timestamp or event-rule certification.
