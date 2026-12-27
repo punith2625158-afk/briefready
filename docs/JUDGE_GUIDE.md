@@ -1,5 +1,8 @@
 # BriefReady · Round 3 judge and usability guide
 
+> **Historical snapshot.** This file records earlier Round 2 or intermediate Round 3 material. Product URLs, feature status, scores and test counts below describe the stated historical context. For the current judge walkthrough, release evidence and submission checklist, use the [README](../README.md) and [ROUND3_CURRENT.md](ROUND3_CURRENT.md).
+
+
 [Live product](https://briefready-team-lion.vercel.app/) · [Round 3 release evidence](ROUND3_RELEASE.md) · [Latest module audit](ROUND3_MODULE_AUDIT.md) · [Accessibility](ACCESSIBILITY.md)
 
 ## Evaluate the current product first

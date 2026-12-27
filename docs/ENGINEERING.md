@@ -1,5 +1,8 @@
 # BriefReady engineering reference
 
+> **Historical snapshot.** This file records earlier Round 2 or intermediate Round 3 material. Product URLs, feature status, scores and test counts below describe the stated historical context. For the current judge walkthrough, release evidence and submission checklist, use the [README](../README.md) and [ROUND3_CURRENT.md](ROUND3_CURRENT.md).
+
+
 **Team Lion · CodeUnited India Round 2 · 22 December 2026**
 
 [Live application](https://briefready-team-lion.fitpeacock64.chatgpt.site/) · [Tested application source](https://github.com/punith2625158-afk/briefready/tree/b714c0a487ca85d2cbc393ff3da5b4d3633d872e) · [Judge guide](JUDGE_GUIDE.md) · [Submission report](BriefReady_Round2.pdf)

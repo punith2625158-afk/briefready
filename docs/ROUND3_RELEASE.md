@@ -1,5 +1,8 @@
 # BriefReady Round 3 — release evidence
 
+> **Historical evidence, not the current release status.** This document preserves earlier measurements, candidate observations and pending gates at the original stated commits. For the current tested runtime, live verification, PDF and submission checklist, see [ROUND3_CURRENT.md](ROUND3_CURRENT.md).
+
+
 **Team Lion · Purushothaman R · CodeUnited India 2026**
 
 ## Eligibility and baseline

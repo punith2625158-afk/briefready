@@ -1,5 +1,8 @@
 # BriefReady · Team Lion · Round 2 verification
 
+> **Historical snapshot.** This file records earlier Round 2 or intermediate Round 3 material. Product URLs, feature status, scores and test counts below describe the stated historical context. For the current judge walkthrough, release evidence and submission checklist, use the [README](../README.md) and [ROUND3_CURRENT.md](ROUND3_CURRENT.md).
+
+
 ## Public release observations — December 22, 2026, 15:20 UTC
 
 | Public deployment | Exact matched GitHub source | Verification |
