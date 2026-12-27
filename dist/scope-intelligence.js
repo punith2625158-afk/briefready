@@ -146,8 +146,21 @@
     for(const e of values){
       const s=e.quote
       let m
-      const budget=budgetBound(s)
+      const question=/^[ \t]*\?/.test(source.slice(e.at+e.quote.length))
+      const budget=question?null:budgetBound(s)
       if(budget)budgetRules.push({type:'budget',...budget,evidence:e,extended:!facts.some(f=>f.id==='Budget'&&f.at===e.at&&f.quote===e.quote&&(f.kind==='Constraint'||f.conflict))})
+      // Explicit approval gates name the approver, not the supplier or an
+      // already approved asset. Keep development separate from release.
+      if((m=new RegExp('^(?:the\\s+)?(?:launch|go[ -]live)\\s+(?:must|shall)\\s+wait\\s+until\\s+'+ownerWords+'\\s+approves\\s+(?:(?:the|required|final)\\s+){0,3}'+assetWords+'$','i').exec(s))&&!question&&!/\b(?:maybe|possibly|someone|anyone|not|never|no|if|unless|or)\b/i.test(m[1])){
+        const asset=assetName(m[2]),associated=['Website','App'].filter(t=>(base.tasks||[]).includes(t))
+        const tasks=['Launch',...(associated.length===1?associated:[])]
+        edge('Launch','Approved '+asset,[e],'approval','pending')
+        issue('approval-pending',tasks,'Launch requires approved '+asset,
+          'The stated approval gate prevents launch, not unrelated development. Approval has not been established.',
+          [e],'How will approval of '+asset+' by '+m[1]+' be verified before launch?','blocker',['Launch'])
+        refinements.push({type:'launch-gate',evidence:e,plain:false})
+      }
+
       // A release prohibition until approval is not a prohibition on building.
       if((m=/^(?:please\s+)?(?:do not|don't|never)\s+launch\s+(?:the\s+)?(website|site|app|mobile app)\s+until\s+(?:(?:the|required)\s+)?((?:(?:page|website|site|app)\s+)?(?:copy|content|text|images?|photos?|designs?))\s+(?:is|are|has been|have been)\s+approved$/i.exec(s))||(m=/^(?:the\s+)?(website|site|app|mobile app)\s+(?:must|shall|can)\s+(?:go[ -]live|launch|be released)\s+only after\s+(?:the\s+)?approval of\s+(?:(?:the|required|final)\s+){0,3}((?:(?:page|website|site|app)\s+)?(?:copy|content|text|images?|photos?|designs?))$/i.exec(s))){
         const target=/app/i.test(m[1])?'App':'Website'
@@ -494,6 +507,16 @@
       }else if(r.type==='pending-approval'){
         removeEvidence(e,['Review wording']);add('Approval dependency','Constraint',e)
       }
+    }
+    // Explicit reconciled bounds no longer need generic clarification. If
+    // other budget wording remains unclear, preserve its question.
+    const budgetRefinements=a.refinements.filter(r=>r.type==='budget'&&r.policy.status!=='unresolved')
+    if(budgetRefinements.length){
+      const unresolved=facts.find(f=>f.id==='Budget'&&f.kind==='Unclear')
+      questions=questions.flatMap(q=>{
+        if(q.id!=='Budget'||!budgetRefinements.some(r=>q.q==='Could you clarify “'+r.evidence.quote+'”?'))return [q]
+        return unresolved?[{...q,q:'Could you clarify “'+unresolved.quote.slice(0,100)+'”'+(unresolved.quote.length>100?' (excerpt)':'')+'?'}]:[]
+      })
     }
     // Remove obsolete false-positive Store conflict only after every such matched clause was scoped.
     const storageRefinements=a.refinements.filter(r=>r.type==='storage')
