@@ -167,6 +167,13 @@ function optionalFeatureList(words){
  return values
 }
 
+// Bound indirect uncertainty to the feature being discussed. A feature awaiting
+// a decision is neither confirmed work nor explicitly prohibited scope.
+const undecidedFeaturePrefix=/\b(?:(?:haven['’]t|hasn['’]t|have not|has not)\s+(?:yet\s+)?(?:decided|agreed|determined)|(?:don['’]t|doesn['’]t|do not|does not)\s+know)\s+whether\s+to\s+(?:add|include|enable|implement|build|create|offer|support)\s+(?:(?:a|an|the)\s+)?$/i
+const unapprovedFeaturePrefix=/\b(?:has|have)\s+not\s+(?:yet\s+)?approved\s+(?:adding|including|enabling|implementing|building|creating|offering|supporting)\s+(?:(?:a|an|the)\s+)?$/i
+const undecidedFeatureSuffix=/^\s*(?:feature\s+)?(?:(?:is|are|will be)\s+(?:a possibility|under consideration|tentative)|remains\s+under consideration)\s*$/i
+const onceApprovalSuffix=/^\s*(?:feature\s+)?once\s+(?:(?:the\s+)?(?:client|customer|owner|stakeholder|manager|team)\s+(?:approves?|signs? off|confirms?)|(?:(?:the|written|prior|final|formal|client)\s+){0,3}approval\s+is\s+(?:received|granted|given|confirmed))\s*$/i
+
 // Polarity applies to the local item or a shared list, never to a parent
 // deliverable just because a child feature is optional.
 function kindFor(id,hit,words,owner){
@@ -174,6 +181,8 @@ function kindFor(id,hit,words,owner){
  const left=before.split(/\b(?:then|also|plus|and (?:add|build|include|create|enable))\b/i).pop()
  // Prohibiting removal preserves a feature; it does not request its exclusion.
  const preserve=/\b(?:do not|don't|don’t|never|must not)\s+(?:disable|remove|delete|turn off|deactivate|drop)\s+(?:(?:the|a|an|existing)\s+)*$/i.test(left)
+ if(/^\s+(?:is|are)\s+not part of (?:this|the) (?:project|scope|release)\s*$/i.test(after))return 'Excluded'
+ if(undecidedFeaturePrefix.test(left)||unapprovedFeaturePrefix.test(left)||undecidedFeatureSuffix.test(after)||onceApprovalSuffix.test(after))return 'Unclear'
  const neg=(!preserve&&negative.test(left))||postNegative.test(after)||/^\s*(?:must|shall|should|may|will)\s+not\s+be\s+(?:added|built|created|implemented|enabled|included|developed|introduced|supported|offered|provided)\b/i.test(after)
  if(restricted.test(after)&&(!/^(?:\s+with|\s+and|\s*,)/i.test(after)||negative.test(left)))return 'Unclear'
  const possibly=uncertainWords.test(left)||/\b(?:pending|subject to|awaiting)\s+(?:(?:client|budget|management|legal|security|stakeholder|final|written)\s+){0,3}(?:approval|sign[ -]?off|confirmation)\b/i.test(words)||/^\s*(?:(?:are|is|will be)\s+)?(?:if|unless|optional|later|depending|would be nice|might|may|nice to have|only if|in phase (?:2|two))\b/i.test(after)
@@ -1150,6 +1159,7 @@ function review(source,held=new Set()) {
   seenUnclear.add(f.quote)
   if(f.held)ask(key,f.field&&f.id==='Contact fields'?'Should the form collect the '+f.field+'?':'Should “'+f.quote.slice(0,90)+'” be part of this release?',9,'You marked this item for confirmation.')
   else if(/^if (?:the )?.{1,40} approv(?:es?|ed)\b/i.test(f.quote))ask(key,'Who must approve “'+f.quote.slice(0,90)+'”, and where will that decision be recorded?',10,'This feature cannot be committed until approval is confirmed.')
+  else if(/\bonce\s+/i.test(f.quote)&&onceApprovalSuffix.test(f.quote.slice(f.quote.search(/\bonce\s+/i)-1)))ask(key,'Has the required approval been granted for '+f.id.toLowerCase()+', or should this remain outside confirmed scope?',10,'The client made this feature conditional on an approval.')
   else if(restricted.test(f.quote))ask(key,'What is the exact scope or exception for “'+f.quote.slice(0,100)+'”?',9,'A restriction or release condition needs confirmation before work is committed.')
   else if(f.id==='Quality')ask(questionKey,'Can you share a reference or a measurable standard for “'+f.quote+'”?',5,'A subjective description is hard to test at delivery.')
   else if(f.id==='Check input')ask(key,'Which project requirements should we use for this request?',4,'The message contains instructions that need a human check.')
