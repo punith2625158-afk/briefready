@@ -124,7 +124,7 @@ def recovery_checks(b,engine,temp):
  p.on('dialog',dialog)
  for name in ('Brief','Checklist','Questions'):
   p.get_by_role('radio',name=name,exact=True).click()
-  p.locator('#out').fill(('q\n'*17000)+name)
+  p.locator('#out').fill(('q\n'*100)+name)
  p.get_by_role('radio',name='Findings',exact=True).click()
  p.get_by_role('button',name='Hold Website',exact=True).first.click()
  p.get_by_role('button',name='Resume Website',exact=True).first.click()
@@ -138,6 +138,9 @@ def recovery_checks(b,engine,temp):
  data=json.loads(saved.read_text())
  assert len(data['draftArchive'])>=1 and 'q\nq\n' in ''.join(data['draftArchive'])
  assert not guard()
+ # Import a valid long archived draft, past the former per-entry cap.
+ data['draftArchive'].append('Archived manual draft: '+('x'*810000))
+ saved.write_text(json.dumps(data))
  choices['accept']=True
  p.reload()
  p.locator('#load-session').set_input_files(saved)

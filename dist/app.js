@@ -172,7 +172,9 @@ function renderFirstAction(root){
  const dependency=facts.find(f=>f.id==='Approval dependency'&&f.kind==='Constraint')||facts.find(f=>f.id==='Task dependency'&&report.graph?.blockedTasks?.length)
  const approvalQuestion=questions.find(q=>q.w>=9&&q.reason.startsWith('This feature cannot be committed'))
  const approvalFact=approvalQuestion&&facts.find(f=>f.kind==='Unclear'&&Drafts.label(f)===approvalQuestion.id)
- const followup=hasPendingReminder&&!primaryScope&&!primaryConflict&&!limited&&!dependency&&!approvalFact
+ const reminderConflict=f=>['Reminders','Outbound email','Outbound SMS'].includes(f?.id)&&f.conflict&&!f.held
+ const otherConflict=report.conflicts?.some(c=>!['Reminders','Outbound email','Outbound SMS'].includes(c.type))
+ const followup=hasPendingReminder&&!primaryScope&&!otherConflict&&(!limited||reminderConflict(limited))&&!dependency&&!approvalFact
  const blocker=followup?'Reminder delivery':primaryScope?primaryScope.title:primaryConflict?primaryConflict.type:limited?Drafts.label(limited):dependency?dependency.id:approvalFact?Drafts.label(approvalFact):''
  const ask=questions[0]
  const confirmed=tasks.filter(id=>!hasPendingReminder||id!=='Reminders').map(id=>facts.find(f=>f.id===id&&f.kind==='Required')).filter(Boolean)
