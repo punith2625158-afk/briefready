@@ -1,0 +1,89 @@
+name: BriefReady documentation screenshots
+on:
+  push:
+    branches: [audit/round3-doc-screenshots-ca1]
+permissions:
+  contents: read
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ca1cbf582ec0b1abfb41ca222e251192f9267a63
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install browser
+        run: |
+          python -m pip install -r requirements-test.txt
+          python -m playwright install --with-deps chromium
+      - name: Record actual documented workflow
+        run: |
+          mkdir -p /tmp/briefready-screenshot
+          python - <<'PY'
+          import os, json, base64, datetime, subprocess, hashlib
+          from pathlib import Path
+          from threading import Thread
+          from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+          from functools import partial
+          from playwright.sync_api import sync_playwright, expect
+          out=Path('/tmp/briefready-screenshot')
+          source='Build a three-page website. Build a five-page website. Add a contact form.'
+          commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert commit=='ca1cbf582ec0b1abfb41ca222e251192f9267a63'
+          class Quiet(SimpleHTTPRequestHandler):
+              def log_message(self,*args): pass
+          server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory='dist'))
+          Thread(target=server.serve_forever,daemon=True).start()
+          url=f'http://127.0.0.1:{server.server_port}'
+          records=[]
+          def snap(p,name,w,h,state):
+              p.screenshot(path=out/(name+'.png'),animations='disabled')
+              data=(out/(name+'.png')).read_bytes()
+              records.append(dict(file=name+'.png',viewport=[w,h],state=state,sha256=hashlib.sha256(data).hexdigest(),captured=datetime.datetime.now(datetime.timezone.utc).isoformat()))
+              b=base64.b64encode(data).decode()
+              for i in range(0,len(b),2048):
+                  print(f'CAPTURE_B64:{name}:{i//2048:04d}:{b[i:i+2048]}')
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch()
+              for w,h in [(1280,900),(390,844)]:
+                  page=browser.new_page(viewport={'width':w,'height':h},device_scale_factor=1)
+                  errors=[]
+                  page.on('pageerror',lambda e:errors.append(str(e)))
+                  page.goto(url,wait_until='networkidle')
+                  if w==1280:
+                      expect(page.locator('#raw')).to_be_visible()
+                      snap(page,'desktop-landing',w,h,'Empty initial review page')
+                  page.locator('#raw').fill(source)
+                  page.locator('#run').click()
+                  expect(page.get_by_role('button',name='Resolve page count',exact=True)).to_be_visible()
+                  expect(page.locator('#facts')).to_contain_text('three-page website')
+                  expect(page.locator('#facts')).to_contain_text('five-page website')
+                  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                  if w==1280:
+                      page.evaluate('window.scrollTo(0,0)')
+                      snap(page,'desktop-conflict',w,h,'Reviewed explicit conflicting page counts; opening before any client reply')
+                      page.get_by_role('button',name='Resolve page count',exact=True).click()
+                      page.locator('#reply-text').fill('Make it five pages.')
+                      page.get_by_role('button',name='Preview changes',exact=True).click()
+                      expect(page.locator('#reply-preview')).to_contain_text('Which 5 pages')
+                      page.locator('#reply-preview').evaluate("(e)=>e.scrollIntoView({block:'start'})")
+                      snap(page,'desktop-preview',w,h,'Reviewed rewrite preview for five pages before acceptance')
+                  else:
+                      page.locator('.first-action').evaluate("(e)=>e.scrollIntoView({block:'start'})")
+                      snap(page,'mobile-conflict',w,h,'Review conflict card after scrolling into view')
+                  assert not errors,errors
+                  page.close()
+              browser.close()
+          (out/'capture-manifest.json').write_text(json.dumps(dict(source_commit=commit,source=source,engine='Playwright Chromium',records=records),indent=2))
+          print('CAPTURE_MANIFEST:'+json.dumps(records))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: briefready-ca1-doc-screenshots
+          path: /tmp/briefready-screenshot
+          retention-days: 3
+          if-no-files-found: error
