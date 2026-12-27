@@ -154,15 +154,22 @@
   'Report':['Report recipient','Report data source']
  };
  function conflictingCriteria(rows){
-  const exact=new Map(),collisions=[];
+  const bounds=new Map(),collisions=[];
   for(const c of rows){
-   const matches=[...c.quote.matchAll(/\bexactly\s+(\d[\d,]*(?:\.\d+)?)\s+(?:pages?|rows?|columns?|users?|records?|characters?|items?|requests?|seconds?|minutes?|hours?|days?|MB|GB|KB|pixels?|px)\b/gi)];
+   // Compare only identical surrounding wording and units. Do not infer
+   // equivalence across different metrics, alternatives or conditional clauses.
+   if(/\b(?:if|unless|either|or|except|depending|not)\b/i.test(c.quote))continue;
+   const matches=[...c.quote.matchAll(/\b(exactly|at least|at most|no more than|no fewer than)\s+(\d[\d,]*(?:\.\d+)?)\s+(pages?|rows?|columns?|users?|records?|characters?|items?|requests?|seconds?|minutes?|hours?|days?|MB|GB|KB|pixels?|px)\b/gi)];
    if(matches.length!==1)continue;
-   const m=matches[0],n=Number(m[1].replace(/,/g,''));
-   const key=(c.quote.slice(0,m.index)+m[0].replace(m[1],'#')+c.quote.slice(m.index+m[0].length)).toLowerCase().replace(/\s+/g,' ').trim();
-   const previous=exact.get(key);
-   if(previous&&previous.n!==n)collisions.push(previous.c,c);
-   else exact.set(key,{n,c});
+   const m=matches[0],n=Number(m[2].replace(/,/g,''));
+   if(!Number.isFinite(n))continue;
+   const op=m[1].toLowerCase(),unit=m[3].toLowerCase();
+   const key=(c.quote.slice(0,m.index)+'# '+unit+c.quote.slice(m.index+m[0].length)).toLowerCase().replace(/\s+/g,' ').trim();
+   const lo=/^(exactly|at least|no fewer than)$/.test(op)?n:-Infinity;
+   const hi=/^(exactly|at most|no more than)$/.test(op)?n:Infinity;
+   const previous=bounds.get(key)||[];
+   for(const p of previous)if(lo>p.hi||hi<p.lo)collisions.push(p.c,c);
+   previous.push({lo,hi,c});bounds.set(key,previous);
   }
   return dedupe(collisions);
  }
@@ -208,7 +215,7 @@
    const sealed=accepted.length>0&&open.length===0&&linkedGaps.length===0;
    const checks=[
     makeCheck('scope',sealed?'pass':open.length?'blocked':'open',sealed?'Explicit deliverable detected without a conflicting or held finding.':open.length?'Scope remains unresolved or held for clarification.':linkedGaps.length?'Unresolved scope decisions: '+linkedGaps.join(', ')+'.':'Confirm this deliverable before committing work.',scoped.map(f=>evidence(source,f))),
-    makeCheck('criteria',criterionConflicts.length?'blocked':specified.length>0&&unresolved.length===0?'pass':'open',criterionConflicts.length?'Contradictory exact acceptance counts must be reconciled.':specified.length>0&&unresolved.length===0?'Explicit acceptance wording supplied for this deliverable.':unresolved.length?'Acceptance wording is incomplete or conditional.':'No explicit acceptance criterion mapped to this deliverable.',scopedCriteria.map(c=>evidence(source,c))),
+    makeCheck('criteria',criterionConflicts.length?'blocked':specified.length>0&&unresolved.length===0?'pass':'open',criterionConflicts.length?'Contradictory numerical acceptance bounds must be reconciled.':specified.length>0&&unresolved.length===0?'Explicit acceptance wording supplied for this deliverable.':unresolved.length?'Acceptance wording is incomplete or conditional.':'No explicit acceptance criterion mapped to this deliverable.',scopedCriteria.map(c=>evidence(source,c))),
     makeCheck('testability',!criterionConflicts.length&&specified.length>0&&unresolved.length===0&&specified.every(c=>c.testable)?'pass':'open',!criterionConflicts.length&&specified.length>0&&unresolved.length===0&&specified.every(c=>c.testable)?'Every detected criterion has an observable or measurable pass condition.':'Specify measurable pass conditions; this is not proof that tests passed.',scopedCriteria.map(c=>evidence(source,c))),
     makeCheck('owner',ownerEvidence.length?'pass':'open',ownerEvidence.length?'Explicit accountability wording links an owner to this deliverable.':'Name who owns this deliverable; content ownership alone does not prove accountability.',ownerEvidence),
     makeCheck('dependencies',blocked?'blocked':'pass',blocked?(blockers.map(b=>b.reason).filter(Boolean).join(' · ')||'An explicit dependency or prerequisite is unresolved.'):'No unresolved prerequisite detected in the supplied request; unknown dependencies are not ruled out.',[...blockers.flatMap(b=>b.evidence),...inherited,...oldGates])
