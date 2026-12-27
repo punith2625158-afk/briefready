@@ -163,3 +163,18 @@ for(const c of cases)test(c.label,()=>{
  if(c.blocked.includes('Notifications'))assert.ok(r.scopeIntelligence.inference.some(i=>i.task==='Notifications'&&i.path.join('>')==='Notifications>Login'&&i.evidence.every(e=>c.source.slice(e.at,e.at+e.quote.length)===e.quote)))
  if(c.noDependency)assert.ok(!r.scopeIntelligence.edges.some(e=>e.task==='Notifications'&&e.requires==='Login'))
 })
+
+test('approval blocker traverses a two-hop explicit dependency path',()=>{
+ const source='Build a website. Add login. Login must be approved by the client before work begins. Add notifications. Notifications depend on login. Add search. Search depends on notifications.'
+ const r=W.audit(W.create(source)).report
+ assert.deepEqual([...r.scopeIntelligence.blockedTasks].sort(),['Login','Notifications','Search'])
+ assert.deepEqual(r.tasks,['Website'])
+ assert.ok(r.scopeIntelligence.inference.some(i=>i.task==='Search'&&i.path.join('>')==='Search>Notifications>Login'&&i.evidence.every(e=>source.slice(e.at,e.at+e.quote.length)===e.quote)))
+})
+test('stated approval clears work and downstream blockers without claiming completion',()=>{
+ const source='Build a website. Add login. Login must be approved by the client before work begins. Add notifications. Notifications depend on login. The client has approved login.'
+ const r=W.audit(W.create(source)).report
+ assert.deepEqual(r.scopeIntelligence.blockedTasks,[])
+ assert.deepEqual([...r.tasks].sort(),['Login','Notifications','Website'])
+ assert.ok(r.scopeIntelligence.edges.some(e=>e.task==='Login'&&e.relation==='approval'&&e.status==='stated'))
+})
