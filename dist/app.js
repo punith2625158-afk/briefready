@@ -434,6 +434,7 @@ function renderFirstAction(root){
   else if(inputs.state==='partial')el('p','Some inputs are stated. Confirm remaining assets or suppliers; no delivery owner is inferred.',group,'tip')
   else el('p','Stated input responsibility does not establish who owns implementation or approves delivery.',group,'tip')
  }
+ const acceptancePlans=new Map(AcceptanceTestPlanner.plan(source,assessment).map(p=>[p.deliverable,p]))
  const labels={scope:'Explicit scope',criteria:'Acceptance wording',testability:'Testable pass conditions',owner:'Delivery accountability',dependencies:'Prerequisites'}
  for(const item of assessment.items){
   const group=el('details','',readiness,'workflow-deliverables')
@@ -445,6 +446,21 @@ function renderFirstAction(root){
    el('strong',(labels[check.id]||check.id)+' · '+({pass:'Met',open:'Open',blocked:'Blocked'}[check.state]),row)
    el('p',check.reason,row,'tip')
    for(const evidence of check.evidence)link(evidence.evidence?.quote||evidence.quote,{...evidence,id:item.label+' · '+(labels[check.id]||check.id),kind:check.state==='pass'?'Constraint':'Unclear'},row,item.label+' / '+(labels[check.id]||check.id))
+  }
+  const plan=acceptancePlans.get(item.id)
+  if(plan){
+   const planner=el('details','',group)
+   el('summary','Acceptance test planner · '+plan.checks.length+' proposed checks',planner)
+   el('p','Proposed verification only. No tests have been executed.',planner,'tip')
+   if(!plan.checks.length)el('p','No mapped acceptance criteria. Confirm measurable delivery conditions.',planner)
+   for(const test of plan.checks){
+    const row=el('div','',planner,'readiness-row')
+    el('strong',({ready:'Ready for measurement review',manual:'Manual verification',clarify:'Needs clarification'})[test.status],row)
+    link(test.source.quote,{...test.source,id:'Acceptance criterion',kind:'Constraint'},row,item.label+' / proposed test')
+    if(test.bound)el('p','Expected: '+test.bound.operator+' '+test.bound.value+' '+test.bound.unit,row)
+    for(const condition of test.missing)el('p','Confirm: '+condition,row,'tip')
+    el('p','Not tested',row,'tip')
+   }
   }
   if(item.criteria.length){
    el('b','Acceptance criteria — not executed tests',group)
