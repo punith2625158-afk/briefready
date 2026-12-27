@@ -214,7 +214,7 @@
         const task=taskId(m[1]),requires=taskId(m[2])
         if(task&&requires&&known.has(task)&&known.has(requires)&&!(base.graph?.edges||[]).some(g=>g.task===task&&g.requires===requires))edge(task,requires,[e])
       }
-      if((m=/^(?:please\s+)?(?:add|build|enable|implement|create)\s+(?:an?\s+|the\s+)?(.+?)\s+(?:only\s+after|not\s+until|pending|subject\s+to|conditional\s+on)\s+([a-z][a-z -]{0,50}\s+approval)$/i.exec(s))){
+      if((m=/^(?:please\s+)?(?:add|build|enable|implement|create)\s+(?:an?\s+|the\s+)?(.+?)\s+(?:(?:only\s+)?after|not\s+until|pending|subject\s+to|conditional\s+on)\s+([a-z][a-z -]{0,50}\s+approval)(?:\s+is\s+granted)?$/i.exec(s))){
         const task=taskId(m[1])
         if(task&&known.has(task))pending.push({task,approval:clean(m[2]),e})
       }

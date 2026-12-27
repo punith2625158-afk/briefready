@@ -108,3 +108,5 @@ The final product PDF is a version-pinned report for runtime [`2315345`](https:/
 See [Round 3 evidence, known limits and roadmap](docs/ROUND3_RELEASE.md). Round 2 records remain available in `docs/` and in Git history. The primary deployment is Vercel; the old Sites demo is not the final product.
 
 **Assistance disclosure:** Purushothaman is the solo registered participant and product owner. ChatGPT/Codex provided substantial assistance with design, code, automated tests, deployment and documentation. No independent human usability study, penetration test or ranking guarantee is claimed.
+
+Latest adversarial audit and defect register: [Round 3 elite defect register](docs/ROUND3_ELITE_DEFECT_REGISTER.md).

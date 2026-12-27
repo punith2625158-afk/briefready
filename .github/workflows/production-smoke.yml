@@ -17,6 +17,9 @@ jobs:
         run: |
           python -m pip install -r requirements-test.txt
           python -m playwright install --with-deps chromium webkit
+      - name: Wait for exact release bytes on main push
+        if: github.event_name == 'push'
+        run: bash qa/wait-for-production.sh
       - name: Test current Vercel production deployment
         run: |
           python - <<'PY'

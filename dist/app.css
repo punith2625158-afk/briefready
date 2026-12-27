@@ -743,6 +743,7 @@ footer{color:#737b8e}
 #filtered-findings,#reply-outcome {min-width:0;overflow-wrap:anywhere}
 @media(forced-colors:active){#reply-preview:focus{outline-color:Highlight}}
 
+#review-file-error:not(:empty){margin-top:8px;color:#921e35;font-size:.9rem;line-height:1.5;overflow-wrap:anywhere}
 /* Judge-first review: give the evidence summary breathing room; keep the
    two next-action cards readable in the right-hand workspace. */
 @media screen and (min-width:941px){

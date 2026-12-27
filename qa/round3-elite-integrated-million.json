@@ -1,0 +1,10 @@
+{
+  "commit": "29728b2de22fd73469d70b847cf52f74fa9919fb",
+  "scenarios": 50,
+  "runs": 1000000,
+  "failures": 0,
+  "invariantFailures": {},
+  "durationSeconds": 52.617,
+  "scenariosWithMismatches": [],
+  "passes": 1000000
+}
