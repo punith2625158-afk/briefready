@@ -85,6 +85,7 @@
     if(/^(?:(?:payment|order) )?transaction (?:ids?|identifiers?|references?)$/.test(k))return 'transaction identifiers'
     if(/^(?:(?:payment|order) )?transaction (?:history|records?)$/.test(k))return 'transaction history'
     if(/^order (?:ids?|identifiers?|references?)$/.test(k))return 'order identifiers'
+    if(/^order histor(?:y|ies)$/.test(k))return 'order history'
     if(/^(?:personal account data|personal data|personal information)$/.test(k))return k==='personal account data'?'personal account data':'personal data'
     return null
   }
@@ -203,11 +204,11 @@
       }
       if((m=/^(?:please\s+)?(?:(do not|don't|don’t|never|must not)\s+)?(?:store|retain|save|keep|persist)\s+(.+)$/i.exec(s))){
         const object=storageObject(m[2])
-        if(object)scope.push({type:'storage',object,mode:m[1]?'deny':'allow',evidence:e})
+        if(object&&!(object==='order history'&&question))scope.push({type:'storage',object,mode:m[1]?'deny':'allow',evidence:e})
       }
       if((m=/^(?:please\s+)?(retain|keep|delete|remove)\s+(.+?)\s+(?:for|after)\s+(\d{1,5})\s+days?$/i.exec(s))){
         const object=storageObject(m[2])
-        if(object)scope.push({type:'retention',object,mode:/^(?:delete|remove)$/i.test(m[1])?'delete':'retain',days:Number(m[3]),evidence:e})
+        if(object&&!(object==='order history'&&question))scope.push({type:'retention',object,mode:/^(?:delete|remove)$/i.test(m[1])?'delete':'retain',days:Number(m[3]),evidence:e})
       }
       if((m=new RegExp('^'+roleWords+'\\\s+'+modalWords+'\\\s+cancel(?:\\\s+(?:(their|the|an?|customer|member)\\\s+)?(?:appointments?|bookings?|reservations?))?(?:\\\s+(at any time|until\\\s+the\\\s+start time|until\\\s+start time|until\\\s+(\\\d{1,5})\\\s+hours?\\\s+before\\\s+(?:the\\\s+)?(?:appointment|booking|reservation)))?$','i').exec(s))){
         const actor=scopeRole(m[1]),deny=/^(?:must not|cannot|can not|may not)$/i.test(m[2])
