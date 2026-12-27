@@ -76,3 +76,8 @@ jobs:
         env:
           BRIEFREADY_TEST_URL: https://briefready-team-lion.vercel.app
         run: python qa/convergence-browser.py
+
+      - name: Test acceptance observations and revision invalidation on public alias
+        env:
+          BRIEFREADY_TEST_URL: https://briefready-team-lion.vercel.app
+        run: python qa/acceptance-planner-browser.py

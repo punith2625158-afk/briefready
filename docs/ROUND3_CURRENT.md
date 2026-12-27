@@ -66,6 +66,22 @@ These are measurable targets, **not achieved results**.
 | 60 days | Generalization and accessibility | Freeze 1,000 independently annotated briefs, separate development set, target 99% accuracy and 100% valid evidence refs on that defined bank. Manual WCAG 2.2 AA review incl. keyboard, focus and screen-reader behavior. |
 | 90 days | Secure collaboration | Threat-model and independently test opt-in encrypted local persistence and multi-reviewer decision trails. Preserve private offline use; no unencrypted automatic client storage. |
 
+### Roadmap execution gates
+
+| Horizon | Dependencies and approach | Complexity / principal risk | Validation and customer benefit |
+| --- | --- | --- | --- |
+| 30 days | Recruit freelancers and small teams; freeze representative tasks and compare with manual preparation. | Medium; recruitment and selection bias. | Record unaided completion, errors, time and SUS with denominators; identify friction before expanding features. |
+| 60 days | Freeze independent annotation guidelines and holdout corpus; review keyboard, focus, contrast and screen-reader behavior. | High; annotation disagreement and overfitting. | Report per-category precision/recall, evidence validity and disagreement; publish manual accessibility findings and retest fixes. |
+| 90 days | Threat model opt-in encrypted persistence and reviewer identity before implementation. | High; key loss, unauthorized access and misleading approval claims. | Test recovery, access boundaries and offline compatibility; commission independent security review before enabling collaboration. |
+
+Milestones depend on evidence from the preceding phase. The numerical targets above are aspirations, not guarantees; publish actual outcomes including failures.
+
+## Judge evaluation protocol
+
+Use the canonical product in a fresh browser session; do not rely on the developer's saved state. Suggested time budget: 30 seconds for the problem and original request, 60 seconds for conflicting evidence and a reviewed reply, 60 seconds for deliverable readiness and editable handoff, 30 seconds for release evidence and limitations.
+
+Record whether the judge can independently locate the original evidence, distinguish a pending decision from confirmed scope, preview a correction before accepting it, identify a blocked deliverable, and export an editable review. Record task completion, elapsed time and errors separately. The three-minute budget is a proposed walkthrough, not a measured independent usability result. Use the qualified release only; candidate planner features are optional and must not be represented as shipped.
+
 ## Submission checklist
 
 | Official item | Where to find it |
@@ -98,3 +114,31 @@ Check page render, bookmarks, actual screenshot dimensions, selectable text and 
 ## Historical material
 
 [Release evidence](ROUND3_RELEASE.md) · [Module audit](ROUND3_MODULE_AUDIT.md) · [Defect register](ROUND3_ELITE_DEFECT_REGISTER.md) · [Earlier verification index](ROUND3_VERIFICATION_INDEX.md). These preserve the development history, not an additional count of current results.
+
+## Development candidate — acceptance test planner (not shipped)
+
+[PR #109](https://github.com/punith2625158-afk/briefready/pull/109) extends the third commitment without changing the original promise. This candidate is not part of the qualified runtime above. Its observations are user-entered, not independently verified test executions or client approval.
+
+| Requirement | Implementation | Reproduction / evidence | Qualification |
+| --- | --- | --- | --- |
+| ATP-01 Exact criterion evidence | `dist/acceptance-planner.js`, plan | `node acceptance-planner-regressions.cjs`: source mismatch and deduplication assertions | Focused CI pending |
+| ATP-02 Numeric comparison | Same module, evaluate and boundaryCases | Fractional counts, exact decimal thresholds and compound criteria assertions | Focused CI pending |
+| ATP-03 Proposed verification display | `dist/app.js`, readiness panel | Review a mapped numerical acceptance criterion; inspect source and expected result | Manual/browser qualification pending |
+| ATP-04 Observation retention | `dist/app.js`, editable review export/import | Record a result with evidence, save, reload and restore; compare observation | Dedicated browser qualification pending |
+| ATP-05 Change safety | `dist/app.js`, active observation keys | Change effective request and verify prior observation is no longer presented as current | Dedicated browser qualification pending |
+
+The planner consumes existing mapped criteria rather than introducing a second classifier. Its decimal comparator uses scaled integers; supported bounds are deliberately limited. Compound criteria require clarification. Performance measurements need explicit measurement conditions. Any effective-request change conservatively invalidates observations, including unrelated edits; no automatic test execution, authenticated evidence or universal requirement interpretation is claimed. Local JSON files and text exports may contain private observations.
+
+Candidate checks: `node --check dist/acceptance-planner.js`, `node --check dist/app.js`, `node acceptance-planner-regressions.cjs`. Dedicated workflow: `.github/workflows/acceptance-planner.yml`. Earlier candidate security run [52154895789](https://github.com/punith2625158-afk/briefready/actions/runs/52154895789) passed for d2c1ada; it does not qualify subsequent commits. Do not update the submission PDF or production release claims until exact-head CI, browser verification, merge and public parity are established.
+
+### Candidate qualification checkpoint
+
+Exact candidate `7c98fa8fe9257a137c71c3601d8363dd9bb3d3f8`:
+
+| Gate | Recorded outcome |
+| --- | --- |
+| [Focused planner checks](https://github.com/punith2625158-afk/briefready/actions/runs/52154965733) | Passed |
+| [Security regression](https://github.com/punith2625158-afk/briefready/actions/runs/52154965597) | Passed |
+| [Full functional workflow](https://github.com/punith2625158-afk/briefready/actions/runs/52154965567) | Failed: convergence browser selector matched both parent and nested planner summaries. Round 3 journey passed; performance step not qualified. |
+
+Correction `c041861f2b9a8d49d12a81020d281f1979ecfebd` scopes the selector to the direct child summary, retaining behavioral assertions. Fresh qualification is required. Both repository PDFs and four linked historical Markdown documents were retrievable; this is an availability check, not a visual PDF audit, external link audit or public byte-parity check.

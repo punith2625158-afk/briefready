@@ -111,7 +111,7 @@ with sync_playwright() as w:
    scope.locator('summary').focus()
    p.keyboard.press('Enter')
    assert scope.evaluate('(el)=>el.open')
-   blocked.locator('summary').click()
+   blocked.locator(':scope > summary').click()
    assert blocked.evaluate('(el)=>el.open')
    expanded=visible()
    assert expanded[0]>collapsed[0] and expanded[1]>collapsed[1],(collapsed,expanded)
