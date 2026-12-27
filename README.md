@@ -6,6 +6,23 @@
 
 BriefReady turns a pasted English client request into an editable, evidence-linked handoff. It helps freelancers identify unsupported commitments before they quote or begin work. It runs on the browser without an account, server-side analysis, model API or key.
 
+## Documentation map
+
+| Audience | Start here | Purpose |
+| --- | --- | --- |
+| Judges | [Round 3 product report](docs/BriefReady_Round3.pdf) | Version-pinned product narrative and competition deliverables |
+| Judges and reviewers | [Round 3 release evidence](docs/ROUND3_RELEASE.md) | Implementation evidence, known limitations and roadmap |
+| QA and maintainers | [Module audit](docs/ROUND3_MODULE_AUDIT.md) | Subsequent fixes, test evidence and release qualification |
+| Engineers | [Elite defect register](docs/ROUND3_ELITE_DEFECT_REGISTER.md) | Adversarial findings and defect tracking |
+| Historical reviewers | [Round 2 report](docs/BriefReady_Round2.pdf) | Archived commitments and earlier submission |
+
+### Reading the evidence
+
+- **Product report:** a historical, version-pinned snapshot, not proof of the latest deployment.
+- **Release and module audits:** consult the recorded commit, test scope and outcome before attributing results to a release.
+- **Defect register:** distinguish suspected weaknesses from reproduced defects and verified fixes.
+- **Live product:** use the public Vercel link above for hands-on evaluation; compare its deployed revision with GitHub before claiming release parity.
+
 ## Try the complete journey
 
 1. Paste `Build a three-page website. Build a five-page website. Add a contact form.` and select **Review request**. Both page-count clauses appear under **Start here**. The website is held; the independently requested contact form stays in the checklist.
