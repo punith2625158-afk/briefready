@@ -1,5 +1,5 @@
 """Opt-in release-pinned local browser a11y/performance evidence (no live load)."""
-import importlib.metadata,json,math,os,platform,statistics,sys,tempfile
+import importlib.metadata,json,math,os,platform,statistics,sys,tempfile,time
 from functools import partial
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from pathlib import Path
@@ -8,6 +8,7 @@ from playwright.sync_api import sync_playwright,expect,TimeoutError as PWTimeout
 target=Path(sys.argv[1]).resolve()
 pin=sys.argv[2]
 axe_path=Path(sys.argv[3])
+mode=sys.argv[4] if len(sys.argv)>4 else 'all'
 axe_source=axe_path.read_text() if axe_path.is_file() else None
 class Local(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
@@ -68,15 +69,17 @@ def a11y_states(browser,width,tmp,states):
  context.close()
  return states
 def timing(p):
- try:p.wait_for_function("performance.getEntriesByName('first-contentful-paint').length>0",timeout=5000)
- except PWTimeout:pass
+ deadline=time.monotonic()+5
+ while time.monotonic()<deadline and not p.evaluate("() => performance.getEntriesByName('first-contentful-paint').length>0"):time.sleep(.02)
  nav=p.evaluate("""() => {const n=performance.getEntriesByType('navigation')[0];const paint=name=>performance.getEntriesByName(name).find(e=>e.entryType==='paint')?.startTime??null;return {responseEnd:n.responseEnd,domContentLoaded:n.domContentLoadedEventEnd,loadEnd:n.loadEventEnd,firstPaint:paint('first-paint'),fcp:paint('first-contentful-paint'),transferSize:n.transferSize,type:n.type};}""")
  p.locator('#raw').fill(conflict)
  p.evaluate("""() => {window.__auditClickMs=null;document.getElementById('run').addEventListener('click',()=>{const t=performance.now();requestAnimationFrame(()=>requestAnimationFrame(()=>{window.__auditClickMs=performance.now()-t}));},{capture:true,once:true});}""")
  p.locator('#run').click()
  expect(p.locator('#result')).to_be_visible()
- p.wait_for_function('window.__auditClickMs!==null')
- nav['clickToSecondFrame']=p.evaluate('window.__auditClickMs')
+ deadline=time.monotonic()+5
+ while time.monotonic()<deadline and p.evaluate('() => window.__auditClickMs===null'):time.sleep(.02)
+ nav['clickToSecondFrame']=p.evaluate('() => window.__auditClickMs')
+ assert nav['clickToSecondFrame'] is not None,'interaction frame timestamp missing'
  return nav
 def distribution(rows,key):
  vals=sorted(row[key] for row in rows if row.get(key) is not None)
@@ -97,11 +100,12 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as w:
  print('ENV '+json.dumps({'pin':pin,'browser':b.version,'playwright':importlib.metadata.version('playwright'),'python':platform.python_version(),'platform':platform.platform(),'cpuCount':os.cpu_count(),'axeRequested':'4.10.3','origin':'loopback static server; ordinary browser context; axe evaluated only during scan states'}),flush=True)
  all_states=[];all_perf=[]
  for width in (360,1280):
-  try:a11y_states(b,width,tmp,all_states)
-  except Exception as e:print('STATE_ERROR '+json.dumps({'width':width,'error':str(e)[:500]}),flush=True)
+  if mode!='perf-only':
+   try:a11y_states(b,width,tmp,all_states)
+   except Exception as e:print('STATE_ERROR '+json.dumps({'width':width,'error':str(e)[:500]}),flush=True)
   try:all_perf.append(perf(b,width))
   except Exception as e:print('PERF_ERROR '+json.dumps({'width':width,'error':str(e)[:500]}),flush=True)
  b.close()
  scanned=[s for s in all_states if 'axe' in s]
- print('SUMMARY '+json.dumps({'pin':pin,'statesCompleted':len(all_states),'statesExpected':12,'axeScans':len(scanned),'axeViolationsRuleInstances':sum(len(s['axe']['violations']) for s in scanned),'axeViolationNodeInstances':sum(len(v['nodes']) for s in scanned for v in s['axe']['violations']),'axeIncompleteRuleInstances':sum(len(s['axe']['incomplete']) for s in scanned),'perfViewports':len(all_perf),'perfExpectedViewports':2,'navigationSamples':sum(len(p['cold'])+len(p['warm']) for p in all_perf)},ensure_ascii=False),flush=True)
+ print('SUMMARY '+json.dumps({'pin':pin,'statesCompleted':len(all_states),'statesExpected':0 if mode=='perf-only' else 12,'axeScans':len(scanned),'axeViolationsRuleInstances':sum(len(s['axe']['violations']) for s in scanned),'axeViolationNodeInstances':sum(len(v['nodes']) for s in scanned for v in s['axe']['violations']),'axeIncompleteRuleInstances':sum(len(s['axe']['incomplete']) for s in scanned),'perfViewports':len(all_perf),'perfExpectedViewports':2,'navigationSamples':sum(len(p['cold'])+len(p['warm']) for p in all_perf)},ensure_ascii=False),flush=True)
 server.shutdown()
