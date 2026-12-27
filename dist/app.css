@@ -773,3 +773,14 @@ footer{color:#737b8e}
 
 /* Full-review disclosure is adjacent to export actions and shown only when history exists. */
 #export-history-warning{order:1;flex:1 0 100%;min-width:0;margin:0;font-size:.875rem;line-height:1.5;overflow-wrap:anywhere}
+
+.review-heading{display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;margin-bottom:8px}
+.review-heading h3{margin:0}
+.review-heading button,.return-summary{min-height:44px;font-size:.875rem;text-decoration:underline;text-underline-offset:3px}
+#filtered-findings .filters{scroll-margin-block-start:76px}
+.first-action-grid .copy-question{margin:8px 0 4px;min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+@media screen and (forced-colors:none){
+ .first-action-grid>div:last-child{background:#f1f9f8;border-color:#accfc9}
+ .first-action-grid>div:last-child>b{color:#13544f}
+ .first-action-grid>div:last-child>p:first-of-type{font-weight:600;line-height:1.45}
+}

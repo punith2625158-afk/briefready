@@ -12,7 +12,8 @@ const examples=[
  'Design a brochure and a poster. We will send all copy and images. Keep it minimal. Deliver in ten days.',
  'Build a 3-page website with a contact form. Collect name and email. Never collect email. Make the site 5 pages. No login.',
  'Build a five-page recruitment site. Launch three first. Applicants must be able to upload resumes. No login except admins. We will provide the copy.',
- 'Build a three-page website. Launch date must be January 4, 2027. Launch requires approved page copy from Priya. Priya will deliver approved page copy January 8, 2027.'
+ 'Build a three-page website. Launch date must be January 4, 2027. Launch requires approved page copy from Priya. Priya will deliver approved page copy January 8, 2027.',
+ 'Build a dashboard. Dashboard acceptance: display at least 20 rows. Dashboard acceptance: display at most 10 rows. Dashboard owner: Mira. Dashboard owner: Dev.'
 ]
 let report,source='',originals=[],drafts=[],selected=0,timer,held=new Set(),filter='All'
 let session=null, effectiveView=null, pendingReply=null, draftArchive=[], projectedStates=[]
@@ -229,7 +230,11 @@ function renderFirstAction(root){
  const confirmed=tasks.filter(id=>!hasPendingReminder||id!=='Reminders').map(id=>facts.find(f=>f.id===id&&f.kind==='Required')).filter(Boolean)
  const strip=el('section','',root,'first-action')
  strip.setAttribute('aria-labelledby','first-action-title')
- el('h3','Start here',strip).id='first-action-title'
+ const heading=el('div','',strip,'review-heading')
+ el('h3','Start here',heading).id='first-action-title'
+ const jump=el('button','Jump to findings',heading,'plain')
+ jump.setAttribute('aria-controls','filtered-findings')
+ jump.onclick=()=>focusFilters()
  const grid=el('div','',strip,'first-action-grid')
  function link(label,f,target,context=''){
   const b=el('button',label,target,'first-action-link')
@@ -245,7 +250,12 @@ function renderFirstAction(root){
  }else el('p','No confirmed tasks to start.',scope)
  const pause=el('div','',grid)
  el('b','Needs a decision',pause)
- if(blocker){
+ if(ask?.decision){
+  el('p',ask.id,pause)
+  for(const e of ask.decision.evidence.slice(0,2)){
+   link(e.evidence?.quote||e.quote,{...e,id:ask.id,kind:'Unclear',conflict:true},pause)
+  }
+ }else if(blocker){
   el('p',blocker+(followup?' needs an allowed channel.':''),pause)
   if(primaryScope?.tasks.length&&!followup)el('p','Affected: '+primaryScope.tasks.join(', ')+' — review the blocking scope issue.',pause,'tip')
   else if(primaryConflict?.affected.length)el('p','Affected: '+primaryConflict.affected.join(', ')+' — on hold',pause,'tip')
@@ -265,8 +275,17 @@ function renderFirstAction(root){
  el('b','Ask next',next)
  el('p',ask?.q||'No clarification question generated.',next)
  if(ask?.reason)el('p',ask.reason,next,'tip')
- if(ask?.covers)el('p','Estimated '+ask.marginal.length+' additional decision(s) / '+ask.effort+' effort unit(s). Critical conflicts come first.',next,'tip')
- el('button','Record a client reply',next,'first-action-link').onclick=()=>beginReply(ask?.id)
+ if(ask){
+  const single=el('button','Copy this question',next,'primary copy-question')
+  single.id='copy-question'
+  single.prepend(icon('copy-icon'))
+  single.onclick=()=>{
+   if(drafts[3]!==originals[3]){render(3);out.focus();return}
+   copy(ask.q)
+  }
+  el('p','Questions edited. Review your draft before copying.',next,'tip').id='edited-question-note'
+ }
+ el('button','Record a client reply',next,'first-action-link').onclick=()=>beginReply(ask?.id,ask?.decision?'clause':'append')
  if(ask)el('button','Open client questions',next,'first-action-link').onclick=()=>{
   render(3)
   out.focus()
@@ -368,12 +387,12 @@ function renderFirstAction(root){
  const assessment=report.acceptanceReadiness
  const totals=assessment.summary
  el('p',totals.reviewLimited?'Readiness assessment withheld: the request exceeds analysis limits. Split the request into smaller, complete scopes before committing work.':totals.total?totals.passed+' / '+totals.total+' readiness checks met · '+totals.percent+'% coverage':'No detected non-excluded deliverable to assess',readiness)
- el('p',totals.blocked+' blocked deliverable checks · '+totals.open+' open deliverable checks · '+report.gaps.length+' missing decisions',readiness,'tip')
+ if(!totals.reviewLimited)el('p',totals.blocked+' blocked deliverable checks · '+totals.open+' open deliverable checks · '+report.gaps.length+' missing decisions',readiness,'tip')
  el('p','Blocking scope issues detected: '+Drafts.blockingIssueCount(report)+'; classifier conflict records: '+(report.conflicts?.length||0)+'. Counts may overlap and are not additive.',readiness,'tip')
  const critical=[...report.questions,...(report.blockedQuestions||[])].filter(q=>q.w>=9)
  if(critical.length)el('p',critical.length+' critical clarification '+(critical.length===1?'decision remains':'decisions remain')+'. Confirm before affected work proceeds.',readiness,'notice')
  el('p',assessment.rubric.interpretation,readiness,'tip')
- el('p','Before quoting: agree the scope, price, delivery date and revision limits with the client. Before starting work: resolve affected blockers, confirm responsibilities and agree acceptance criteria. Coverage is not a quote approval or a delivery guarantee.',readiness,'tip')
+ el('p','Agree on scope, price, dates and revision limits before quoting. Confirm who owns each deliverable and how it will be accepted before work starts.',readiness,'tip')
  if(totals.invalidEvidence)el('p','Some evidence could not be verified. Review the source before relying on this assessment.',readiness,'notice')
  const inputs=assessment.inputResponsibilities
  if(inputs&&inputs.state!=='not-assessed'){
@@ -482,7 +501,7 @@ function renderFirstAction(root){
    const newScope=new Map((next.scopeIntelligence?.issues||[]).map(i=>[i.kind+'|'+i.title,i]))
    for(const [key,issue] of newScope)if(!oldScope.has(key))el('p','New detected scope issue: '+issue.title,delta)
    for(const [key,issue] of oldScope)if(!newScope.has(key))el('p','Prior scope issue no longer detected: '+issue.title,delta)
-   el('p','Readiness checks met: '+assessment.summary.passed+'/'+assessment.summary.total+' → '+next.readiness.summary.passed+'/'+next.readiness.summary.total+'; blocked deliverable checks: '+assessment.summary.blocked+' → '+next.readiness.summary.blocked+'.',delta)
+   el('p',assessment.summary.reviewLimited||next.readiness.summary.reviewLimited?'Coverage comparison withheld. Split the request into smaller scopes.':'Readiness checks met: '+assessment.summary.passed+'/'+assessment.summary.total+' → '+next.readiness.summary.passed+'/'+next.readiness.summary.total+'; blocked deliverable checks: '+assessment.summary.blocked+' → '+next.readiness.summary.blocked+'.',delta)
    el('p','Blocking scope issues detected: '+Drafts.blockingIssueCount(report)+' → '+Drafts.blockingIssueCount(next)+' (may overlap with deliverable checks; not additive).',delta)
    el('p',changes+' detected state changes; '+report.gaps.length+' → '+next.gaps.length+' missing decisions.',delta)
    el('p','Hypothetical only. Existing hold keys are carried into the comparison where they match; no changes have been applied.',delta,'tip')
@@ -507,6 +526,11 @@ function renderFirstAction(root){
   :'No excluded or unresolved scope was detected in this request. Review the source-linked findings before sharing.'
 }
 
+function focusFilters(){
+ const filters=$('filtered-findings').querySelector('.filters')
+ filters.querySelector('[aria-pressed=true]').focus({preventScroll:true})
+ filters.scrollIntoView({block:'start'})
+}
 function renderFindings(viewOnly=false){
  // Rebuilding findings removes their buttons; discard stale evidence navigation.
  evidenceTrigger=null
@@ -530,7 +554,12 @@ function renderFindings(viewOnly=false){
   const b=el('button',name+' ',filters,name.toLowerCase())
   el('span',String(count),b)
   b.setAttribute('aria-pressed',filter===name)
-  b.onclick=()=>{filter=name;renderFindings(true);$('facts').querySelector('[aria-pressed=true]').focus({preventScroll:true})}
+  b.onclick=()=>{filter=name;renderFindings(true);focusFilters()}
+ }
+ const back=el('button','Back to summary',root,'plain return-summary')
+ back.onclick=()=>{
+  if(filter!=='All'){filter='All';renderFindings(true)}
+  focusPanel()
  }
  el('p',filter==='Missing'?'These decisions need a client answer.':'Select a quote to locate it. Hold a task to ask the client first.',root,'tip')
  const groups=[
@@ -551,8 +580,9 @@ function renderFindings(viewOnly=false){
    if(typeof f!=='string'){finding(f,root);continue}
    const line=el('div','',root,'row gap')
    el('b',f+' · To be confirmed',line)
-   const q=questions.find(item=>item.id===f)
-   el('span',q?.q||'See the question about form fields and routing.',line)
+   const find=id=>questions.find(q=>q.id===id)||report.blockedQuestions?.find(q=>q.id===id)
+   const q=find(f)||(f==='Form fields'&&find('Form routing'))
+   el('span',q?q.q+(q.blockedBy?' First resolve '+q.blockedBy.join(', ')+'.':''):'Confirm this decision with the client.',line)
   }
  }
  if(!any)el('p','No items in this group.',root,'notice')
@@ -589,7 +619,14 @@ function render(i){
  }
  $('editor').hidden=!i
  $('facts').hidden=!!i
- if(!i)return
+ if(!i){
+  if($('copy-question')){
+   const edited=drafts[3]!==originals[3]
+   $('copy-question').hidden=edited
+   $('edited-question-note').hidden=!edited
+  }
+  return
+ }
  out.value=drafts[i]
  out.setAttribute('aria-label','Edit '+Drafts.titles[i])
  $('section-title').textContent=['','Project brief','Deliverables','Client questions'][i]
@@ -800,7 +837,8 @@ function beginReply(question='',mode='append',clause=''){
   $('reply-question').value=question||'';$('reply-mode').value=mode;$('replace-clause').value=clause
   updateGuidance()
  }
- $('reply-text').focus()
+ if(mode==='clause'&&!clause&&!$('reply-text').value.trim())$('replace-clause').focus()
+ else $('reply-text').focus()
 }
 function showOutcome(message){
  const region=$('reply-outcome'),next=report.questions[0]
@@ -808,7 +846,7 @@ function showOutcome(message){
  el('strong',message,region)
  el('p',next?'Ask next · '+next.q:'No eligible questions remain. Check the handoff before sharing.',region)
  const controls=el('div','',region,'actions')
- if(next)el('button','Answer next question',controls,'primary').onclick=()=>beginReply(next.id,next.id==='Pages'?'pages':'append')
+ if(next)el('button','Answer next question',controls,'primary').onclick=()=>beginReply(next.id,next.id==='Pages'?'pages':next.decision?'clause':'append')
  el('button','View updated checklist',controls,'plain').onclick=()=>{render(2);out.focus();out.setSelectionRange(0,0)}
 }
 function refreshWorkflow(){
@@ -854,6 +892,12 @@ $('preview-reply').onclick=()=>{
   box.replaceChildren();box.hidden=false
   el('h3','Review proposed change',box)
   const proposedNext=p.after.questions[0]
+  const linked=p.before.questions.find(q=>q.id===p.event.question?.id)?.decision
+  if(linked){
+   const check=p.after.acceptanceReadiness.items.find(item=>item.id===linked.task)?.checks.find(c=>c.id===linked.check)
+   const label=linked.check==='owner'?'Delivery owner':'Acceptance limits'
+   el('p',linked.task+' · '+label+' · '+(check?.state==='pass'&&!p.event.question.unresolved?'Conflict cleared in this preview. Verify the replacement before accepting.':'Still needs review. Check the remaining evidence.'),box,'notice')
+  }
   if(proposedNext)el('p','Next question if accepted · '+proposedNext.q,box,'next-question')
   for(const a of p.diff.superseded)el('p','Supersedes '+a.id+' from '+a.messageId+'. The earlier answer stays in history.',box,'notice')
   for(const a of p.diff.stale)el('p',(a.messageId===p.event.id?'Still unresolved: ':'Reopens: ')+a.id+' · '+a.messageId+'. '+a.reason,box,'notice')
@@ -875,7 +919,7 @@ $('preview-reply').onclick=()=>{
    }
   }
   const coverageBefore=p.before.acceptanceReadiness.summary,coverageAfter=p.after.acceptanceReadiness.summary
-  el('p','Readiness checks met: '+coverageBefore.passed+'/'+coverageBefore.total+' → '+coverageAfter.passed+'/'+coverageAfter.total+'; blocked deliverable checks: '+coverageBefore.blocked+' → '+coverageAfter.blocked+'.',box)
+  el('p',coverageBefore.reviewLimited||coverageAfter.reviewLimited?'Coverage comparison withheld. Split the request into smaller scopes.':'Readiness checks met: '+coverageBefore.passed+'/'+coverageBefore.total+' → '+coverageAfter.passed+'/'+coverageAfter.total+'; blocked deliverable checks: '+coverageBefore.blocked+' → '+coverageAfter.blocked+'.',box)
   el('p','Blocking scope issues detected: '+Drafts.blockingIssueCount(p.before)+' → '+Drafts.blockingIssueCount(p.after)+' (may overlap with deliverable checks; not additive).',box)
   const activeIssues=new Map((p.before.scopeIntelligence?.issues||[]).map(i=>[i.kind+'|'+i.title,i]))
   const proposedIssues=new Map((p.after.scopeIntelligence?.issues||[]).map(i=>[i.kind+'|'+i.title,i]))

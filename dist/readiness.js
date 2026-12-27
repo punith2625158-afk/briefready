@@ -154,7 +154,7 @@
   'Report':['Report recipient','Report data source']
  };
  function conflictingCriteria(rows){
-  const bounds=new Map(),collisions=[];
+  const bounds=new Map(),collisions=new Map();
   for(const c of rows){
    // Compare only identical surrounding wording and units. Do not infer
    // equivalence across different metrics, alternatives or conditional clauses.
@@ -168,10 +168,14 @@
    const lo=/^(exactly|at least|no fewer than)$/.test(op)?n:-Infinity;
    const hi=/^(exactly|at most|no more than)$/.test(op)?n:Infinity;
    const previous=bounds.get(key)||[];
-   for(const p of previous)if(lo>p.hi||hi<p.lo)collisions.push(p.c,c);
-   previous.push({lo,hi,c});bounds.set(key,previous);
+   for(const p of previous)if(lo>p.hi||hi<p.lo){
+    // Preserve a real disagreeing pair first, even when earlier limits agree.
+    collisions.set(p.c,{at:p.c.at,quote:p.c.quote,limit:p.limit});
+    collisions.set(c,{at:c.at,quote:c.quote,limit:m[0]});
+   }
+   previous.push({lo,hi,c,limit:m[0]});bounds.set(key,previous);
   }
-  return dedupe(collisions);
+  return [...collisions.values()];
  }
  function assessReadiness(source,analysis,options={}){
   source=typeof source==='string'?source:'';
@@ -212,11 +216,24 @@
    ].filter(Boolean));
    // Conflicting explicit owner labels require a decision, not a guessed owner.
    // Restrict to matching deliverable labels and simple named assignments.
-   const namedOwners=new Set(ownerEvidence.map(e=>{
+   const ownerGroups=new Map();
+   for(const e of ownerEvidence){
     const m=/^(.{1,70}?)\s+owner\s*:\s*([A-Za-z][A-Za-z0-9 ._-]{0,59})$/i.exec(e.quote.trim());
-    return m&&matches(id,m[1])?m[2].trim().toLowerCase().replace(/\s+/g,' '):null;
-   }).filter(Boolean));
-   const ownerConflict=namedOwners.size>1;
+    if(!m||!matches(id,m[1]))continue;
+    // Several artifacts can share a category (e.g. a brochure and a poster).
+    const subject=m[1].trim().toLowerCase().replace(/\s+/g,' ').replace(/^the /,'').replace(/^(?:web site|site)$/,'website');
+    const group=ownerGroups.get(subject)||new Map();
+    const name=m[2].trim().toLowerCase().replace(/\s+/g,' ');
+    if(!group.has(name))group.set(name,[]);
+    group.get(name).push(e);
+    ownerGroups.set(subject,group);
+   }
+   const assignments=[];
+   for(const group of ownerGroups.values())if(group.size>1){
+    const lists=[...group.values()];
+    assignments.push(...lists.map(entries=>entries[0]),...lists.flatMap(entries=>entries.slice(1)));
+   }
+   const ownerConflict=assignments.length>0;
    const blockers=safeBlockers.filter(b=>b.tasks.includes(id));
    const inherited=array(analysis.inference).filter(t=>t.task===id).flatMap(t=>array(t.evidence)).map(e=>evidence(source,e)).filter(Boolean);
    const oldGates=array(analysis.dependencies).filter(d=>d.task===id).map(d=>evidence(source,{at:d.at,quote:d.prerequisite})).filter(Boolean);
@@ -229,6 +246,8 @@
     makeCheck('owner',ownerConflict?'open':ownerEvidence.length?'pass':'open',ownerConflict?'Different explicit owner assignments need clarification.':ownerEvidence.length?'Explicit accountability wording links an owner to this deliverable.':'Name who owns this deliverable; content ownership alone does not prove accountability.',ownerEvidence),
     makeCheck('dependencies',blocked?'blocked':'pass',blocked?(blockers.map(b=>b.reason).filter(Boolean).join(' · ')||'An explicit dependency or prerequisite is unresolved.'):'No unresolved prerequisite detected in the supplied request; unknown dependencies are not ruled out.',[...blockers.flatMap(b=>b.evidence),...inherited,...oldGates])
    ];
+   if(criterionConflicts.length)checks.find(c=>c.id==='criteria').conflictEvidence=criterionConflicts;
+   if(ownerConflict)checks.find(c=>c.id==='owner').conflictEvidence=assignments;
    const n=checks.filter(c=>c.state==='pass').length;
    items.push({id,label:id,status:checks.some(c=>c.state==='blocked')?'blocked':n===checks.length?'ready-to-review':'needs-clarification',checks,criteria:scopedCriteria,evidence:dedupe(scoped.map(f=>evidence(source,f)).filter(Boolean))});
   }

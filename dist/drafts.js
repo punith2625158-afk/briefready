@@ -63,15 +63,16 @@ const Drafts = (() => {
   const blockers=[...r.questions,...(r.blockedQuestions||[])].filter(q=>q.w>=9)
   const acceptance=r.acceptanceReadiness||(!Array.isArray(r.readiness)?r.readiness:null)
   const readiness=block('Execution readiness',[
-   '- Status: '+(blockers.length||blockingIssueCount(r)||acceptance?.summary.blocked||r.conflicts?.length?'Blocked by critical decisions':!scope.length?'Scope not established':r.questions.length?'Clarification needed':'No detected blockers'),
+   '- Status: '+(acceptance?.summary.reviewLimited?'Readiness assessment withheld. Split the request into smaller scopes before committing work.':blockers.length||blockingIssueCount(r)||acceptance?.summary.blocked||r.conflicts?.length?'Blocked by critical decisions':!scope.length?'Scope not established':r.questions.length?'Clarification needed':'No detected blockers'),
    '- Confirmed task groups: '+scope.length,
    '- Critical decisions: '+blockers.length+'; total open eligible questions: '+r.questions.length,
    ...blockers.map(q=>'- Resolve '+q.id+': '+q.q),
    ...(r.blockedQuestions||[]).map(q=>'- Waiting question: '+q.q+' — first resolve '+q.blockedBy.join(', '))
   ])
   const assessment=acceptance?block('Explainable acceptance readiness',[
+   ...acceptance.summary.reviewLimited?[]:[
    '- Deliverable checks met: '+acceptance.summary.passed+'/'+acceptance.summary.total+(acceptance.summary.percent===null?' (no detected deliverables)':' · '+acceptance.summary.percent+'% coverage'),
-   '- '+acceptance.summary.blocked+' blocked deliverable checks; '+acceptance.summary.open+' open deliverable checks',
+   '- '+acceptance.summary.blocked+' blocked deliverable checks; '+acceptance.summary.open+' open deliverable checks'],
    '- Blocking scope issues detected: '+blockingIssueCount(r)+'; classifier conflict records: '+(r.conflicts?.length||0)+' (these may overlap with each other and the deliverable checks; not additive).',
    '- '+acceptance.rubric.interpretation,
    ...(acceptance.inputResponsibilities?.entries||[]).map(e=>'- Input responsibility (not delivery accountability): '+sourceQuote(e)),
@@ -90,6 +91,7 @@ const Drafts = (() => {
   const deliveryDetails=block(acceptance?'Recorded input and acceptance wording (not approval or executed tests)':'Deliverable readiness',(Array.isArray(r.readiness)?r.readiness:[]).map(x=>'- '+x.id+' ('+x.state+'): input owner '+(x.owners.map(e=>e.quote+' ['+e.messageId+':'+e.start+'–'+e.end+']').join(' / ')||'to confirm')+'; acceptance '+(x.criteria.map(e=>e.quote+' ['+e.messageId+':'+e.start+'–'+e.end+']').join(' / ')||'to confirm')))
   const recordedAnswers=block('Recorded client replies',(r.answers||[]).map(a=>'- '+a.id+' — “'+a.text+'” ['+a.messageId+']'+(a.recognized?'':' · recorded by reviewer, check interpretation')))
   const stale=block('Answers needing confirmation',(r.staleAnswers||[]).map(a=>'- Needs review · '+a.id+' ['+a.messageId+'] — '+a.reason))
+  const decisions=block('Resolve before committing affected work',blockers.filter(q=>q.decision).map(q=>'- '+q.q))
   const conflicts=block('Conflicts requiring reconciliation',(r.conflicts||[]).map(c=>'- '+c.type+(c.affected.length?' · affected '+c.affected.join(', '):'')+' — '+c.evidence.map(e=>'“'+(e.evidence?.quote||e.quote)+'”' +citation(e)).join(' versus ')))
   const scopeIssues=block('Evidence-backed scope issues',(r.scopeIntelligence?.issues||[]).flatMap(issue=>[
    '- '+issue.title+' · '+(issue.blocking?'Blocked':'Review required')+' — '+issue.detail,
@@ -99,12 +101,12 @@ const Drafts = (() => {
   const brief=combine([
    block('Confirmed requirements',scope.length?scope.map(s=>'- '+s):['No agreed builder tasks identified.']),
    'Client review requested: Please confirm the scope and exclusions and resolve any open decisions. This draft does not establish client approval.',
-   readiness,assessment,dependencies,conflicts,scopeIssues,deliveryDetails,recordedAnswers,stale,constraints,owners,exclusions,unclear,missing
+   readiness,decisions,assessment,dependencies,conflicts,scopeIssues,deliveryDetails,recordedAnswers,stale,constraints,owners,exclusions,unclear,missing
   ])
   const pending=open.filter(f=>!['Timing','Quality','Review wording','Check input'].includes(f.id))
   const checklist=combine([
    scope.length?scope.map(s=>'[ ] '+s).join('\n'):'No clear builder tasks yet.',
-   exclusions,block('On hold · To be confirmed',unique(pending.map(f=>f.conflictReason?'- '+label(f)+' — resolve '+f.conflictReason.toLowerCase():bullet(f)))),conflicts,scopeIssues,deliveryDetails,owners,constraints
+   exclusions,block('On hold · To be confirmed',unique(pending.map(f=>f.conflictReason?'- '+label(f)+' — resolve '+f.conflictReason.toLowerCase():bullet(f)))),decisions,conflicts,scopeIssues,deliveryDetails,owners,constraints
   ])
   const questions=r.questions.map((item,i)=>(i+1)+'. '+item.q).join('\n')||'No outstanding questions detected.'
   const drafts=['',brief,checklist,questions]

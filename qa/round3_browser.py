@@ -224,6 +224,63 @@ def strict_judge_checks(b,engine,temp):
  c.close()
  print(f'PASS strict judge dependency, undo, passive conflict, SMS provenance and JSON redaction {engine.name} 360px')
 
+def decision_checks(b,engine,width):
+ c=b.new_context(viewport={'width':width,'height':850})
+ p=c.new_page()
+ errors=[]
+ p.on('pageerror',lambda e:errors.append(str(e)))
+ # Capture the exact clipboard payload without depending on OS permissions.
+ p.add_init_script("Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{window.copied=t}}})")
+ p.goto(url)
+ p.locator('#examples').select_option(label='Dashboard: conflicting limits and owners')
+ original=p.locator('#raw').input_value()
+ p.locator('#run').press('Enter')
+ def button(name):return p.get_by_role('button',name=name,exact=True)
+ card=p.locator('.first-action-grid > div').last
+ question=card.locator('p').first.inner_text()
+ assert 'at least 20 rows' in question and 'at most 10 rows' in question
+ expect(p.locator('.first-action-grid')).not_to_contain_text('No specific blocker')
+ for limit in ['at least 20 rows','at most 10 rows']:
+  quote='Dashboard acceptance: display '+limit
+  button('Show source: '+quote).press('Enter')
+  assert p.locator('#raw').evaluate('t=>t.value.slice(t.selectionStart,t.selectionEnd)')==quote
+  p.locator('#raw').press('Escape')
+  expect(button('Show source: '+quote)).to_be_focused()
+ button('Copy this question').press('Enter')
+ assert p.evaluate('window.copied')==question and 'Mira' not in question
+ button('Jump to findings').press('Enter')
+ expect(p.locator('.filters .all')).to_be_focused()
+ p.locator('.filters .unclear').press('Enter')
+ assert p.locator('#filtered-findings .fact').count()==4
+ button('Back to summary').press('Enter')
+ expect(p.locator('#panel')).to_be_focused()
+ button('Record a client reply').press('Enter')
+ pick=p.locator('#replace-clause')
+ expect(pick).to_be_focused()
+ pick.select_option(label='original · Dashboard acceptance: display at most 10 rows.')
+ p.locator('#reply-text').fill('Dashboard acceptance: display at most 30 rows.')
+ button('Preview changes').press('Enter')
+ expect(p.locator('#reply-preview')).to_contain_text('Conflict cleared in this preview')
+ expect(card).to_contain_text(question)
+ button('Accept reply').press('Enter')
+ expect(card).to_contain_text('Who is accountable')
+ button('Copy this question').press('Enter')
+ assert p.evaluate('window.copied')==card.locator('p').first.inner_text()
+ assert p.locator('#raw').input_value()==original
+ p.locator('#undo-reply').press('Enter')
+ expect(card).to_contain_text(question)
+ button('Open client questions').press('Enter')
+ p.locator('#out').fill('Please confirm the new limit.')
+ p.get_by_role('radio',name='Findings',exact=True).press('Enter')
+ expect(button('Copy this question')).to_be_hidden()
+ expect(card).to_contain_text('Questions edited')
+ button('Open client questions').press('Enter')
+ expect(p.locator('#out')).to_have_value('Please confirm the new limit.')
+ assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ assert not errors,errors
+ c.close()
+ print(f'PASS decision guidance {engine.name} {width}px — conflicting evidence, copy isolation, filters, correction, undo, draft safety')
+
 with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
  for engine in (w.chromium,w.webkit):
   b=engine.launch()
@@ -308,6 +365,7 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
    assert all(m=='GET' and u.startswith(url+'/') and body is None for m,u,body in traffic),traffic
    c.close()
    print(f'PASS {engine.name} {width}px: conflict, preview, accept, source, answer, duplicate, reject, undo, save/restore, invalid import, export, blocked storage, local traffic')
+   decision_checks(b,engine,width)
    revision_checks(b,engine,width,temp)
    channel_reply_checks(b,engine,width)
   recovery_checks(b,engine,temp)
