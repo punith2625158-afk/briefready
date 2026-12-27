@@ -401,7 +401,28 @@ function renderFirstAction(root){
  const critical=[...report.questions,...(report.blockedQuestions||[])].filter(q=>q.w>=9)
  if(critical.length)el('p',critical.length+' critical clarification '+(critical.length===1?'decision remains':'decisions remain')+'. Confirm before affected work proceeds.',readiness,'notice')
  el('p',assessment.rubric.interpretation,readiness,'tip')
- el('p','Agree on scope, price, dates and revision limits before quoting. Confirm who owns each deliverable and how it will be accepted before work starts.',readiness,'tip')
+ const commercial=el('section','',readiness,'workflow-deliverables')
+ commercial.setAttribute('aria-label','Commercial decisions')
+ el('strong','Commercial decisions',commercial)
+ el('p','No detected blocker still requires review; this is not approval or verified delivery.',commercial,'tip')
+ const stageStatus={'review-required':'No detected blocker — review required','needs-decision':'Needs decision','blocked':'Blocked','withheld':'Assessment withheld'}
+ for(const stage of Drafts.commercialReadiness(report)){
+  const group=el('details','',commercial)
+  group.dataset.stage=stage.id
+  el('summary',stage.label+' · '+stageStatus[stage.status],group)
+  // Avoid eagerly duplicating the entire findings/readiness evidence in the DOM.
+  group.addEventListener('toggle',()=>{
+   if(!group.open||group.dataset.loaded)return
+   group.dataset.loaded='true'
+   for(const reason of stage.reasons){
+    const row=el('div','',group,'readiness-row')
+    el('strong',reason.label,row)
+    el('p',reason.reason,row,'tip')
+    for(const evidence of reason.evidence)if(Number.isInteger(evidence.at)&&evidence.quote)link(evidence.evidence?.quote||evidence.quote,{...evidence,id:reason.label,kind:'Unclear'},row,stage.label+' / '+reason.label)
+   }
+   el('p',stage.caveat,group,'tip')
+  })
+ }
  if(totals.invalidEvidence)el('p','Some evidence could not be verified. Review the source before relying on this assessment.',readiness,'notice')
  const inputs=assessment.inputResponsibilities
  if(inputs&&inputs.state!=='not-assessed'){
