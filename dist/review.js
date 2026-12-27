@@ -572,6 +572,11 @@ function review(source,held=new Set()) {
   const collection=(collect?.[1]||inline?.[1]||(shorthand?words:'')).split(/\b(?:and )?(?:send|use|route|forward|deliver|email to|enable|add|display|show|or send)\b/i)[0]
   const names=fieldNames.filter(([,re])=>re.test(collection))
   for(const [field] of names)add('Contact fields',role,s,at,field)
+  // Only bare field names in an unconditional passive prohibition; actor-
+  // scoped and conditional clauses need separate evidence, not global bans.
+  const passiveCollection=/^(?:(?:the\s+)?(names?|email(?: address(?:es)?)?|phone(?: numbers?)?|mobile(?: numbers?)?|(?:credit |debit )?card numbers?|(?:home |postal |shipping )?address(?:es)?)\s+(?:must|shall|may)\s+not be collected|no\s+(names?|email(?: address(?:es)?)?|phone(?: numbers?)?|mobile(?: numbers?)?|(?:credit |debit )?card numbers?|(?:home |postal |shipping )?address(?:es)?)\s+(?:may|must|shall)\s+be collected)$/i.exec(words)
+  if(passiveCollection)for(const [field,re] of fieldNames)if(re.test(passiveCollection[1]||passiveCollection[2]))add('Contact fields','Excluded',s,at,field)
+
   fieldContext=!!names.length
   const paymentEmail=/\bpayment\s+(?:(?:confirmation|notification)\s+)?e-?mails?\b/i.exec(words)
   const emailSend=/\b(?:send|deliver|sending)\s+(?:(?:confirmation|notification|reminder|marketing|payment(?:\s+(?:confirmation|notification))?)\s+)?(?:e-?mails?|(?:notifications?|reminders?)\s+(?:by|via)\s+e-?mail)\b/i
@@ -963,6 +968,9 @@ function review(source,held=new Set()) {
  for(const c of decisions){
   const m=dependencyPattern.exec(c.words)
   if(!m||!/(?:approval|approves?|sign[ -]?off|confirmation|confirms?|permission|consent)/i.test(m[2]))continue
+  // A named product's release is not its development. Preserve the approval
+  // constraint for the scoped release pass rather than blocking the build.
+  if(/^(?:the\s+)?(?:website|site|app|mobile app)\s+(?:must|shall|can)\s+(?:go[ -]live|launch|be released)$/i.test(m[1])&&/^\s*(?:the\s+)?approval of\s+(?:(?:the|required|final)\s+){0,3}(?:(?:page|website|site|app)\s+)?(?:copy|content|text|images?|photos?|designs?)$/i.test(m[2]))continue
   for(const [id,re] of terms){
    if(constraintIds.has(id)||!re.test(m[1]))continue
    const affected=facts.filter(f=>f.id===id&&f.kind==='Required')
