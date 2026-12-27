@@ -21,7 +21,8 @@ const Drafts = (() => {
    const count=['Website','App','Design'].includes(id)&&constraints.find(f=>f.id==='Pages'&&(f.scope===id||!f.scope&&id==='Website')&&(!f.quantity||f.quantity.operator==='exact'))
    if(!Object.prototype.hasOwnProperty.call(verbs,id))return id+' — '+values.join(', ')
    const label=id==='Website'&&/\b(?:redesign|revamp|rebuild)\b/i.test(r.requestAction||'')?r.requestAction:verbs[id]
-   const quantity=count?' ('+count.quote.replace(/[- ]page$/i,' pages')+')':''
+   const countPhrase=count?.quote?.match(/\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|zero|single)[ -]pages?\b/i)?.[0]
+   const quantity=count?' ('+(countPhrase||count.quote).replace(/[- ]page$/i,' pages').replace(/-pages$/i,' pages')+')':''
    if(id==='Website'&&values.length===1&&/^(?:web\s?site|site)$/i.test(values[0]))return label+' the website'+quantity
    if(values.length===1&&r.facts.some(f=>f.id==='Task dependency'&&f.quote===values[0]))return verbs[id]+' '+id.toLowerCase()+' after its prerequisite is available'
    if(id==='Export'&&values.every(x=>/\b(?:can|may|allow|allowed to)\b.*\bexport\b/i.test(x)))return 'Apply export permissions — '+values.join(' / ')

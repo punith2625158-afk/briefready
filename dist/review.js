@@ -760,9 +760,36 @@ function review(source,held=new Set()) {
  }
  const possiblePageScopes=[...new Set(facts.filter(f=>f.kind==='Required'&&['Website','Design','App','Store'].includes(f.id)).map(f=>f.id))]
  const pageFacts=facts.filter(f=>f.id==='Pages')
+ // For a coordinated clause, bind only a grammatical quantity phrase to
+ // its directly named noun, never to whichever deliverable happens to be nearest.
+ // Extend the source span so that the classification can be verified in-place.
+ const pageObject='(?:mobile app(?:lication)?|web app(?:lication)?|website|web site|landing page|site|app(?:lication)?|brochure|poster|leaflet|flyer|(?:online )?store|catalogue|catalog)'
+ const adjacentPageObject=(f,c)=>{
+  const offset=f.at-c.at,end=offset+f.quote.length
+  const before=c.quote.slice(0,offset),after=c.quote.slice(end)
+  if(offset<0||c.quote.slice(offset,end)!==f.quote)return null
+  let left=null,right=null
+  if(/-pages?$/i.test(f.quote)){
+   const m=new RegExp('^\\s+('+pageObject+')\\b','i').exec(after)
+   if(m)right={scope:pageScope(m[1]),start:offset,end:end+m[0].length}
+  }else{
+   const m=new RegExp('^\\s+for\\s+(?:(?:the|a|an)\\s+)?('+pageObject+')\\b','i').exec(after)
+   if(m&&!new RegExp('^\\s+(?:and|or)\\s+(?:(?:the|a|an)\\s+)?'+pageObject+'\\b','i').test(after.slice(m[0].length)))right={scope:pageScope(m[1]),start:offset,end:end+m[0].length}
+  }
+  const m=new RegExp('\\b('+pageObject+')\\s+with\\s*$','i').exec(before)
+  if(m&&!/\b(?:and|or)\s*$/i.test(before.slice(0,m.index)))left={scope:pageScope(m[1]),start:m.index,end}
+  if(left&&right&&left.scope!==right.scope)return null
+  return right||left
+ }
  for(const f of pageFacts){
   const c=clauseOf(f),explicit=pageScope(c.quote)
-  f.scope=explicit||(possiblePageScopes.length===1?possiblePageScopes[0]:'')
+  // Compound clauses with mixed bound language need explicit clarification;
+  // the existing clause-wide bound parser cannot safely assign two operators.
+  const compoundBounds=/\b(?:at least|at most|maximum|minimum|max|min|up to|no more than|no fewer than|must not exceed|shall not exceed|cannot exceed|more than|less than|fewer than)\b/i
+  const local=!explicit&&!compoundBounds.test(c.quote)?adjacentPageObject(f,c):null
+  if(local?.scope){
+   f.scope=local.scope;f.at=c.at+local.start;f.quote=c.quote.slice(local.start,local.end)
+  }else f.scope=explicit||(possiblePageScopes.length===1?possiblePageScopes[0]:'')
  }
  const launchTargets=()=>{const ids=['Website','App','Store'].filter(id=>facts.some(f=>f.id===id&&f.kind==='Required'));return ids.length===1?ids:[]}
  // Compare only equivalent launch milestones with comparable dates.
