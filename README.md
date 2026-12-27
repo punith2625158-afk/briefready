@@ -13,6 +13,7 @@ BriefReady turns a pasted English client request into an editable, evidence-link
 | Judges | [Round 3 product report](docs/BriefReady_Round3.pdf) | Version-pinned product narrative and competition deliverables |
 | Judges and reviewers | [Round 3 release evidence](docs/ROUND3_RELEASE.md) | Implementation evidence, known limitations and roadmap |
 | QA and maintainers | [Module audit](docs/ROUND3_MODULE_AUDIT.md) | Subsequent fixes, test evidence and release qualification |
+| Judges and reviewers | [Verification index](docs/ROUND3_VERIFICATION_INDEX.md) | Version-pinned evidence, test commands and qualification limits |
 | Engineers | [Elite defect register](docs/ROUND3_ELITE_DEFECT_REGISTER.md) | Adversarial findings and defect tracking |
 | Historical reviewers | [Round 2 report](docs/BriefReady_Round2.pdf) | Archived commitments and earlier submission |
 
