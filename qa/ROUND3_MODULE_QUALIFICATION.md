@@ -63,3 +63,25 @@ The separate [browser quality report](https://github.com/punith2625158-afk/brief
 - **M17 (still PARTIAL):** [performance-only rerun](https://github.com/punith2625158-afk/briefready/actions/runs/52112005777) collected 24 local navigation and click-to-second-frame samples. Median FCP fresh/reload: 56/32ms (360px), 76/40ms (1280px). Median trusted Review click to second animation frame fresh/reload: 50.6/28.7ms and 50.4/27.95ms respectively. Small controlled sample only; one 1280px reload FCP was 208ms. No field, public Internet, LCP/INP or physical-device performance claim. First timing-harness CSP evaluation error and approved test-side correction are preserved in the linked report.
 
 No module status or numerical baseline is automatically upgraded by these supplemental results. The controlled local/automated evidence narrows uncertainty without substituting for independent validation.
+
+
+## Latest release qualification addendum — 2026-12-27
+
+Latest production release: [`b51f160b410b080ca0122ce117e16c5d0b52c707`](https://github.com/punith2625158-afk/briefready/commit/b51f160b410b080ca0122ce117e16c5d0b52c707), canonical Vercel URL READY. All four post-merge gates completed successfully: [logic](https://github.com/punith2625158-afk/briefready/actions/runs/52112287581), [security](https://github.com/punith2625158-afk/briefready/actions/runs/52112287493), [public browser](https://github.com/punith2625158-afk/briefready/actions/runs/52112287522), [asset/header parity](https://github.com/punith2625158-afk/briefready/actions/runs/52112287485). M01 remains PASS within direct verified deployment synchronization scope. Its qualified candidate registered **1,595/1,595** tests passing. This records the latest confirmed release while preserving the pinned historical evidence above.
+
+**Strict provisional assessment: 91.5/100.** Product completeness 23.5/25; three committed improvements 18/20; reliability 17.5/20; usability and real-world fit 17.5/20; documentation and roadmap 15/15. This is an internal reviewer assessment, not official marks, not a guarantee of placing in the top three, and not inferred from a count of generated tests. The 90/100 historical baseline remains recorded above. There are still **9 scoped PASS / 11 PARTIAL** modules, pending independent evidence.
+
+### Frozen 6052725 fresh bank, development replay and targeted fixes
+
+[Raw frozen result at exact commit 6525e01](https://github.com/punith2625158-afk/briefready/blob/6525e012580d627664c283f91296f8823400a4bc/qa/round3-fresh-semantic-audit-6052725.json). The ten briefs were personally authored synthetic labels frozen before engine execution on `6052725`; not independently human-reviewed.
+
+| Evaluation | Targeted states | Required TP / FP / FN | Precision / recall | Expected blocker hits | Additional frozen blocker labels | Ambiguity hits | Exact refs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fresh ten-brief bank (6052725 pre-fix) | 30/32 | 16 / 0 / 2 | 100% / 88.89% | 4/4 | 3 | 8/8 | 55/55 |
+| Original 18-brief development replay (6052725) | 53/54 | 29 / 1 / 0 | 96.67% / 100% | 11/11 | 1 | 16/16 | 96/96 |
+
+Metrics are over frozen targeted labels only, not every possible or emitted requirement. The three extra fresh blocker labels comprise two actionable false deliverable holds and a Data storage retention decision-level conflict; the original-bank extra blocker is a Budget decision-level mismatch. Exact refs include repeated references. The original 18 briefs were reused as development regressions, not fresh independent evidence.
+
+[PR #60](https://github.com/punith2625158-afk/briefready/pull/60) fixed the two reproduced false holds involving an independently requested booking website with email reminders excluded, and an independently requested store with order-history storage excluded. These fixtures are now development cases. Passing their regression checks and the full release gates does not establish broad post-fix blind accuracy or change the partial status of M03–M06.
+
+The ten-million generated audit remains pinned to `fbd319e`; axe and controlled local browser timings remain pinned to `6052725`; neither was re-run against `b51f160`. No new independent penetration testing, physical-device/assistive technology, external competitor head-to-head, field performance, human task-completion study or organizer form receipt is established by this addendum.
