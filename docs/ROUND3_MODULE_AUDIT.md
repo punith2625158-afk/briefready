@@ -29,3 +29,12 @@ The separate Chromium/WebKit browser suites cover app.js and HTML/CSS presentati
 4. An explicit website/app release prohibition until content approval is a launch gate, not a prohibition on building. Independent app scope stays active. Actual build exclusions are not overridden. An isolated legacy graph blocker is cleared only when all conflict evidence was reconciled and no explicit related edge, cycle or scoped block exists.
 
 Limits: natural language is open-ended. Unrecognized variants, mixed scopes and inferred prerequisites need clarification; no claim of zero defects or general precision beyond executed fixtures.
+
+
+## Follow-up quantity-scope repair — 27 Dec 2026
+
+A separately reproduced fault in a mixed deliverable sentence assigned neither count when the request explicitly named a three-page website and a five-page brochure. The repair associates an adjacent quantity and noun phrase with its local deliverable, records the exact expanded source span and formats only the quantity in the editable brief. Unassigned follow-ups and complex compound bounds stay unresolved instead of guessing. Same-deliverable contradictory counts still block; conditional wording is not promoted.
+
+- Qualified runtime: [c2df79b](https://github.com/punith2625158-afk/briefready/commit/c2df79b7c1477149204f31e466093185325f9676), merged via [PR 30](https://github.com/punith2625158-afk/briefready/pull/30).
+- 1,525/1,525 Node regression entries passed; six new tests and five browser handoff cases, including the mixed website/app example. Semantic and domain diagnostics, disclosed replay and ranking experiment completed successfully. Both [push CI](https://github.com/punith2625158-afk/briefready/actions/runs/52073939159) and [PR CI](https://github.com/punith2625158-afk/briefready/actions/runs/52073951923) passed, including browser tests.
+- Fresh generated audit: **1,000,000/1,000,000** passes, 50 base scenarios, zero invariant failures, 371.993 seconds. Local command `node million-audit.cjs 'page-scope final candidate on ffc6456'`; tested `dist/review.js` Git blob d86021e14bc5c3cf148e7b40482031e6be7715fd, byte-identical to qualified runtime c2df79b. The original command label refers to the base and working candidate. This is a repeated generated classifier corpus, not one million unique briefs, browser actions or human assessments. It is not additive evidence of accuracy.
