@@ -57,7 +57,7 @@ const terms = [
  ['Dashboard',/\b(?:(?:sales|revenue|admin|analytics|inventory) )?dashboards?\b/i],
  ['Contact form',/\b(?:newsletter )?(?:contact |feedback |enquiry |inquiry |lead |signup |registration |sign-up )forms?\b|\bforms?\b/i],
  ['Blog',/\bblogs?\b/i],
- ['Payments',/\b(?:payments?|check[ -]?out|stripe|paypal|upi|payment gateway|online pay|razorpay)\b/i],
+ ['Payments',/\b(?:payment processing|payments?|check[ -]?out|stripe|paypal|upi|payment gateway|online pay|razorpay)\b/i],
  ['Login',/\b(?:log[ -]?in|sign[ -]?(?:in|up)|authentication|accounts?|registration)\b(?! (?:forms?|page fields?)\b)/i],
  ['Booking',/\b(?:(?:booking|appointment|reservation) (?:calendar|page|form)|bookings?|appointments?|scheduling|reservations?|book (?:a |an )?(?:slot|session|table|room)s?)\b/i],
  ['Store',/\b(?:online shop|online store|shop|store|e-?commerce|shopping cart|cart|product (?:catalog(?:ue)?|listings?))\b/i],
@@ -1014,8 +1014,8 @@ function review(source,held=new Set()) {
  if(approvalClauses.length&&approvalClauses.every(f=>linkedApprovalOffsets.has(f.at)))questions.delete('Approval dependency')
  // Explicit uncertainty about the exact same standalone feature can
  // invalidate a previously requested task, in either clause order.
- for(const f of facts.filter(f=>f.kind==='Unclear'&&!f.conflict&&!f.field&&(/^(?:maybe|possibly|perhaps)\s+(?:add|include|enable|implement|build)\s+/i.test(f.quote)||/^(?:the )?[^,.!?]{1,70}\s+(?:is|are)\s+optional$/i.test(f.quote)))){
-  const target=f.quote.replace(/^(?:maybe|possibly|perhaps)\s+(?:add|include|enable|implement|build)\s+(?:an? |the )?/i,'').replace(/^(?:the )?([^,.!?]{1,70})\s+(?:is|are)\s+optional$/i,'$1')
+ for(const f of facts.filter(f=>f.kind==='Unclear'&&!f.conflict&&!f.field&&(/^(?:maybe|possibly|perhaps)\s+(?:add|include|enable|implement|build)\s+/i.test(f.quote)||/^(?:the )?[^,.!?]{1,70}\s+(?:is|are|will be)\s+optional$/i.test(f.quote)))){
+  const target=f.quote.replace(/^(?:maybe|possibly|perhaps)\s+(?:add|include|enable|implement|build)\s+(?:an? |the )?/i,'').replace(/^(?:the )?([^,.!?]{1,70})\s+(?:is|are|will be)\s+optional$/i,'$1')
   const earlier=facts.filter(g=>g.kind==='Required'&&g.id===f.id&&!g.field&&g.quote.toLowerCase()===target.toLowerCase())
   if(!earlier.length)continue
   recordConflict('Optional or required',[...earlier,f],[f.id],'The same feature is both requested and marked optional.')
