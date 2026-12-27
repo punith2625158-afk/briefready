@@ -294,7 +294,11 @@
       }
       if(!question&&(m=/^(?:the\s+)?(.+?)\s+(?:requires?|depends? on|needs?)\s+(?:the\s+)?(.+)$/i.exec(s))){
         const task=taskId(m[1]),requires=taskId(m[2])
-        if(task&&requires&&known.has(task)&&known.has(requires))edge(task,requires,[e])
+        // Keep the legacy graph's specialized questions for incidental/excluded scope;
+        // retain explicit edges here when both deliverables are independently requested.
+        const independentlyScoped=[task,requires].every(id=>facts.some(f=>f.id===id&&f.kind==='Required'&&!(f.at>=e.at&&f.at+f.quote.length<=e.at+e.quote.length)))
+        const legacyEdge=(base.graph?.edges||[]).some(g=>g.task===task&&g.requires===requires)
+        if(task&&requires&&known.has(task)&&known.has(requires)&&(!legacyEdge||independentlyScoped))edge(task,requires,[e])
       }
       if((m=/^(?:please\s+)?(?:add|build|enable|implement|create)\s+(?:an?\s+|the\s+)?(.+?)\s+(?:(?:only\s+)?after|not\s+until|pending|subject\s+to|conditional\s+on)\s+([a-z][a-z -]{0,50}\s+approval)(?:\s+is\s+granted)?$/i.exec(s))){
         const task=taskId(m[1])
