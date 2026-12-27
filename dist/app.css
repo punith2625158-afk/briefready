@@ -216,6 +216,12 @@ dialog::backdrop{background:#17163766}
 .first-action h3{margin:0 0 .5rem}
 .first-action-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;overflow-wrap:anywhere}
 .first-action-grid p{margin:.25rem 0}
+/* Keep short confirmed-scope evidence chips on compact wrapping rows. */
+@media screen{
+ .first-action-grid>div:first-child{display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:.5rem}
+ .first-action-grid>div:first-child>b,.first-action-grid>div:first-child>p{flex:0 0 100%;max-width:100%;min-width:0}
+ .first-action-grid>div:first-child>button.first-action-link{margin:0;min-width:0;max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+}
 .first-action-link{display:block;text-align:left;text-decoration:underline;max-width:100%;white-space:normal;overflow-wrap:anywhere;margin:.25rem 0;min-height:44px}
 .first-action-link.chosen{outline:2px solid currentColor}
 @media(max-width:810px){.first-action-grid{grid-template-columns:1fr}}
