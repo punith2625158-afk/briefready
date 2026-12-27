@@ -103,3 +103,31 @@ test('owner and acceptance metadata are source-bound and do not commission new t
  assert.match(D.make(r)[2],/marketing team.*reply-1/)
  assert(state(W.undo(s)).readiness.every(t=>!t.owners.length&&!t.criteria.length))
 })
+
+test('live audit: direct channel reply settles the decision and undo restores it',()=>{
+ const original='Build a simple appointment page. Collect name and email. Send reminders, but never send email.'
+ for(const reply of ['Send SMS reminders.','Send WhatsApp reminders.','Send text message reminders.','Send push notification reminders.','Send reminders via SMS.']){
+  let s=W.create(original)
+  const p=W.preview(s,reply,{questionId:'Reminder channel'})
+  assert(!p.after.questions.some(q=>q.id==='Reminder channel'),reply)
+  assert(p.after.facts.some(f=>f.id==='Reminders'&&f.kind==='Required'&&f.evidence.messageId==='reply-1'),reply)
+  s=W.commit(s,p)
+  assert(state(s).answers.some(a=>a.id==='Reminder channel'))
+  assert(state(s).facts.some(f=>f.id==='Outbound email'&&f.kind==='Excluded'))
+  assert(state(W.undo(s)).questions.some(q=>q.id==='Reminder channel'))
+ }
+})
+test('live audit: prohibited email reminder phrasing cannot activate the affected task',()=>{
+ for(const reply of ['Send email reminders.','Send reminders via email.','Send reminders over email.']){
+  const r=require('./dist/review')('Build a website. '+reply+' Never send email.')
+  assert(!r.tasks.includes('Reminders'),reply)
+  assert(r.tasks.includes('Website'))
+  assert(r.questions.some(q=>q.id==='Reminder channel'))
+ }
+})
+test('live audit: optional or prohibited channels do not resolve the decision',()=>{
+ for(const reply of ['Maybe send SMS reminders.','Send SMS reminders or email reminders.','Do not send SMS reminders.']){
+  const r=require('./dist/review')('Send reminders. '+reply)
+  assert(!r.tasks.includes('Reminders')||r.questions.some(q=>q.id==='Reminder channel'),reply)
+ }
+})

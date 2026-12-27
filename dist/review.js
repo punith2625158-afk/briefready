@@ -89,6 +89,9 @@ const negative = /\b(?:no|without|exclude[sd]?|excluding|avoid|never|not|don’t
 // A global outbound SMS prohibition is distinct from collecting a phone field.
 const smsProhibition = /^(?:please\s+)?(?:never|do not|don['’]t|must not)\s+send\s+(?:SMS|text messages?)$/i
 const smsReminderChannel = /\b(?:(?:via|by|over)\s+(?:SMS|text messages?)|(?:SMS|text message)\s+reminders?)\b/i
+// Recognize channel-before-reminder and reminder-before-channel forms consistently.
+const emailReminderChannel = /\b(?:e-?mail\s+reminders?|reminders?\s+(?:via|by|over)\s+e-?mail)\b/i
+const explicitReminderChannel = /\b(?:(?:e-?mail|SMS|text messages?|WhatsApp|push notifications?)\s+reminders?|reminders?\s+(?:via|by|over)\s+(?:e-?mail|SMS|text messages?|WhatsApp|push notifications?))\b/i
 const postNegative = /^\s*(?:(?:is|are|will be|must be|shall be|should be)\s+)?(?:explicitly\s+)?(?:not (?:needed|required|allowed|included)|excluded|disabled|isn['’]t (?:needed|required)|aren['’]t (?:needed|required)|out of scope)\b/i
 const route = /\b(?:(?:send|forward|route|deliver|email)\s+(?:all\s+)?(?:form\s+)?(?:submissions|entries|responses|leads|enquir(?:y|ies))|(?:form\s+)?(?:submissions|entries|responses|leads)\s+(?:(?:should|must|will)\s+)?(?:go|are sent))\s+(?:to|into)\s+(?!(?:there|somewhere|TBD|an? inbox|the usual|someone|our email address)\b)\S+/i
 const windowRule = /\b(?:book\w*|slots?|available|appointments?|hours)\b/i
@@ -570,9 +573,10 @@ function review(source,held=new Set()) {
   fieldContext=!!names.length
   const paymentEmail=/\bpayment\s+(?:(?:confirmation|notification)\s+)?e-?mails?\b/i.exec(words)
   const emailSend=/\b(?:send|deliver|sending)\s+(?:(?:confirmation|notification|reminder|marketing|payment(?:\s+(?:confirmation|notification))?)\s+)?(?:e-?mails?|(?:notifications?|reminders?)\s+(?:by|via)\s+e-?mail)\b/i
-  if(emailSend.test(words)||negative.test(words)&&/\b(?:use|via|by|over)\s+e-?mail\b/i.test(words))add('Outbound email',role,s,at)
+  const reminderAction=/\b(?:send|provide|schedule|set up|enable|add)\b[^.!?]*\breminders?\b/i.test(words)
+  if(emailSend.test(words)||reminderAction&&emailReminderChannel.test(words)||negative.test(words)&&/\b(?:use|via|by|over)\s+e-?mail\b/i.test(words))add('Outbound email',role,s,at)
   if(smsProhibition.test(words))add('Outbound SMS','Excluded',s,at)
-  if(/\b(?:send|provide|schedule|set up|enable|add)\b[^.!?]*\breminders?\b/i.test(words))add('Reminders',role,s,at)
+  if(reminderAction)add('Reminders',role,s,at)
   for(const [id,re] of terms) {
    if(owner&&['Report','Design'].includes(id))continue
    if(retention&&['Timing','Store'].includes(id))continue
@@ -676,10 +680,10 @@ function review(source,held=new Set()) {
   }
  }
  const emailProhibited=present('Outbound email','Excluded')
- const conflictChannel=emailProhibited&&facts.some(f=>f.id==='Reminders'&&f.kind==='Required'&&/\b(?:via|by|over)\s+e-?mail\b/i.test(f.quote))
- const reminderOnlyEmailConflict=conflictChannel&&facts.filter(f=>f.id==='Outbound email'&&f.kind==='Required').every(f=>/\breminders?\s+(?:via|by|over)\s+e-?mail\b/i.test(f.quote))
+ const conflictChannel=emailProhibited&&facts.some(f=>f.id==='Reminders'&&f.kind==='Required'&&emailReminderChannel.test(f.quote))
+ const reminderOnlyEmailConflict=conflictChannel&&facts.filter(f=>f.id==='Outbound email'&&f.kind==='Required').every(f=>emailReminderChannel.test(f.quote))
  if(conflictChannel){
-  for(const f of facts)if(f.id==='Reminders'&&f.kind==='Required'&&/\b(?:via|by|over)\s+e-?mail\b/i.test(f.quote))f.kind='Unclear'
+  for(const f of facts)if(f.id==='Reminders'&&f.kind==='Required'&&emailReminderChannel.test(f.quote))f.kind='Unclear'
   missing('Reminder channel','The request specifies and prohibits email reminders. Which channel is permitted?',11,'One channel is both requested and excluded.')
  }
  // Compare only explicitly stated total budgets in the same currency.
@@ -1102,7 +1106,7 @@ function review(source,held=new Set()) {
   const times=present('Availability','Constraint'),person=present('Booking approval','Constraint')
   if(!times||!person)missing('Booking flow',times?'Who confirms a booking?':person?'Which time slots should be available?':'Which time slots are available, and who confirms a booking?',7,'A reservation needs an available slot and an approval rule.')
  }
- if(active('Reminders')&&!gaps.includes('Reminder channel')&&!facts.some(f=>f.id==='Reminders'&&f.kind==='Required'&&/\b(?:via|by|over)\s+(?:e-?mail|SMS|text message|WhatsApp|push notification)/i.test(f.quote)))missing('Reminder channel','Which channel is allowed for reminders?',10,'A contact field does not give permission to send messages.')
+ if(active('Reminders')&&!gaps.includes('Reminder channel')&&!facts.some(f=>f.id==='Reminders'&&f.kind==='Required'&&explicitReminderChannel.test(f.quote)))missing('Reminder channel','Which channel is allowed for reminders?',10,'A contact field does not give permission to send messages.')
  if(active('Dashboard')){
   const metric=decisions.some(c=>c.eligible&&/\b(?:dashboard|show|display|track|report|metrics?)\b/i.test(c.words)&&metrics.test(c.words)),data=present('Data source','Constraint')
   if(!metric||!data)missing('Dashboard data',metric?'Which data sources should the dashboard use?':data?'Which metrics should the dashboard display?':'Which metrics and data sources should the dashboard use?',7,'Metrics and source data define what can be shown.')
