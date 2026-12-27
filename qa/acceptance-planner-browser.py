@@ -3,19 +3,24 @@ from playwright.sync_api import sync_playwright, expect
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
 from functools import partial
-import re
-server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory='dist'))
-Thread(target=server.serve_forever,daemon=True).start()
+import re, os
+server=None
+url=os.environ.get('BRIEFREADY_TEST_URL')
+if not url:
+ server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory='dist'))
+ Thread(target=server.serve_forever,daemon=True).start()
+ url=f'http://127.0.0.1:{server.server_port}'
 try:
  with sync_playwright() as w:
   for engine in (w.chromium,w.webkit):
    browser=engine.launch()
    for width in (360,1280):
-    context=browser.new_context(viewport={'width':width,'height':850})
+    context=browser.new_context(viewport={'width':width,'height':850},accept_downloads=True)
     page=context.new_page()
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
-    page.goto(f'http://127.0.0.1:{server.server_port}')
+    response=page.goto(url)
+    assert response and response.ok
     page.locator('#raw').fill('Build a dashboard. Dashboard owner: Alice. Dashboard acceptance: display at least 20 rows.')
     page.locator('#run').click()
     group=page.locator('details.workflow-deliverables').filter(has=page.locator('summary',has_text=re.compile(r'^Dashboard ·')))
@@ -33,13 +38,43 @@ try:
     actual.fill('20')
     row.get_by_role('button',name='Record observation',exact=True).click()
     expect(row.get_by_role('status')).to_contain_text('meets numerical threshold')
+    with page.expect_download() as download:
+     page.locator('#save-session').click()
+    saved=download.value.path()
+    page.reload()
+    expect(page.locator('#raw')).to_have_value('')
+    page.locator('#load-session').set_input_files(saved)
+    expect(group).to_be_visible()
+    group.locator(':scope > summary').click()
+    planner.locator(':scope > summary').click()
+    expect(actual).to_have_value('20')
+    expect(evidence).to_have_value('Example observation entered by tester')
+    expect(row.get_by_role('status')).to_contain_text('meets numerical threshold')
     row.get_by_role('button',name='Remove recorded observation',exact=True).click()
     expect(row.get_by_role('status')).to_have_text('Not tested')
     expect(actual).to_have_value('')
     expect(evidence).to_have_value('')
+    actual.fill('20')
+    evidence.fill('Prior observation; must become stale')
+    row.get_by_role('button',name='Record observation',exact=True).click()
+    page.get_by_role('button',name='Record a client reply',exact=True).click()
+    page.locator('#reply-mode').select_option('clause')
+    select=page.locator('#replace-clause')
+    choices=select.locator('option').all()
+    match=[o for o in choices if 'Dashboard acceptance: display at least 20 rows' in o.inner_text()]
+    assert len(match)==1
+    select.select_option(value=match[0].get_attribute('value'))
+    page.locator('#reply-text').fill('Dashboard acceptance: display at least 30 rows.')
+    page.locator('#preview-reply').click()
+    page.get_by_role('button',name='Accept reply',exact=True).click()
+    if group.get_attribute('open') is None: group.locator(':scope > summary').click()
+    if planner.get_attribute('open') is None: planner.locator(':scope > summary').click()
+    expect(row).to_contain_text('Expected: >= 30 rows')
+    expect(row.get_by_role('status')).to_have_text('Not tested')
+    expect(actual).to_have_value('')
     assert not errors,errors
     context.close()
     print(f'PASS acceptance observation lifecycle {engine.name} {width}px')
    browser.close()
 finally:
- server.shutdown()
+ if server: server.shutdown()
