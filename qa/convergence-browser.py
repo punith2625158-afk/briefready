@@ -85,7 +85,12 @@ with sync_playwright() as w:
    expect(p.locator('#reply-preview')).to_contain_text('New detected scope issue: Approved content is still required')
    p.get_by_role('button',name='Accept reply',exact=True).click()
    expect(p.locator('#raw')).to_have_value(original)
-   expect(p.get_by_role('region',name='Implementation readiness',exact=True)).to_contain_text('2 / 10 readiness checks met')
+   # The date revision leaves only the release blocked. Website development
+   # must retain its independent prerequisite check as met.
+   readiness=p.get_by_role('region',name='Implementation readiness',exact=True)
+   expect(readiness).to_contain_text('3 / 10 readiness checks met')
+   expect(readiness).to_contain_text('Launch · Blocked · 0/5')
+   expect(readiness).to_contain_text('Website · Needs clarification · 3/5')
    p.get_by_role('radio',name='Brief',exact=True).click()
    text=p.locator('#out').input_value()
    assert 'five pages' in text and 'January 10, 2027' in text and 'January 4, 2027' not in text and 'Approved content is still required' in text,text
