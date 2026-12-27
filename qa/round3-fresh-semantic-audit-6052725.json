@@ -1,0 +1,2401 @@
+{
+  "version": "2026-12-27-6052725-pre-fix",
+  "source_commit": "6052725f9f5cb87e9d84eb2dfdb0eb67f398b82f",
+  "protocol": {
+    "description": "10 new personally authored synthetic briefs and exact state labels frozen before any engine calls; no external independent human annotation, no universal accuracy claim. The original 18-case bank was replayed separately as a development regression after two known failures were corrected. N01/N02 informed the targeted corrections and now become development cases; subsequent replay is not independent.",
+    "scoring": "Identical to qa/round3-fresh-semantic-audit-fbd319e.json. Required-label precision and recall are over the targeted state labels only; explicit exact source references include repeated references. H03 parent payment portal vs optional gateway remains ambiguous taxonomy and intentionally untuned. H12 Budget decision-blocker and N04 Data storage retention conflict are extra decision-level blocks, not false deliverable holds; raw labels and observations retained.",
+    "minimal_reproductions": [
+      "Build a booking website. Do not send appointment reminders by email.",
+      "Build an online store. Do not store order histories."
+    ]
+  },
+  "original_development_replay": {
+    "bank": "qa/round3-fresh-semantic-audit-fbd319e.json",
+    "cases": [
+      {
+        "id": "H01",
+        "domain": "Healthcare",
+        "rows": [
+          {
+            "label": "Website",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "website"
+              ]
+            ]
+          },
+          {
+            "label": "Booking",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "booking"
+              ]
+            ]
+          },
+          {
+            "label": "Reminders",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "Send SMS reminders"
+              ]
+            ]
+          },
+          {
+            "label": "Outbound email",
+            "expect": "excluded",
+            "actual": "excluded",
+            "pass": true,
+            "fs": [
+              [
+                "Excluded",
+                "Do not send emails"
+              ]
+            ]
+          },
+          {
+            "label": "Chat",
+            "expect": "optional",
+            "actual": "optional",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "A patient chat feature is optional"
+              ]
+            ]
+          }
+        ],
+        "blocked": [],
+        "expectedBlock": [],
+        "ambMiss": [],
+        "issues": [],
+        "tasks": [
+          "Website",
+          "Booking",
+          "Reminders"
+        ],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Page names",
+            "How many pages do you need, and what should each cover?"
+          ],
+          [
+            "Booking flow",
+            "Which time slots are available, and who confirms a booking?"
+          ],
+          [
+            "Chat",
+            "Could you clarify “A patient chat feature is optional”?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ],
+          [
+            "Content owner",
+            "Who will provide the text, images and other content?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      },
+      {
+        "id": "H02",
+        "domain": "Education",
+        "rows": [
+          {
+            "label": "Dashboard",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "dashboard"
+              ]
+            ]
+          },
+          {
+            "label": "Export",
+            "expect": "conflict",
+            "actual": "conflict",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "CSV export"
+              ],
+              [
+                "Unclear",
+                "Do not add CSV export"
+              ]
+            ]
+          }
+        ],
+        "blocked": [
+          "Export"
+        ],
+        "expectedBlock": [
+          "Export"
+        ],
+        "ambMiss": [],
+        "issues": [],
+        "tasks": [
+          "Dashboard"
+        ],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Export",
+            "The request conflicts on export. Which version applies?"
+          ],
+          [
+            "Dashboard data",
+            "Which metrics and data sources should the dashboard use?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      },
+      {
+        "id": "H03",
+        "domain": "Finance",
+        "rows": [
+          {
+            "label": "App",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "portal"
+              ]
+            ]
+          },
+          {
+            "label": "Payments",
+            "expect": "optional",
+            "actual": "required",
+            "pass": false,
+            "fs": [
+              [
+                "Required",
+                "payment"
+              ],
+              [
+                "Unclear",
+                "Payment gateway is optional"
+              ]
+            ]
+          }
+        ],
+        "blocked": [],
+        "expectedBlock": [],
+        "ambMiss": [],
+        "issues": [],
+        "tasks": [
+          "App",
+          "Payments"
+        ],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Payments",
+            "Could you clarify “Payment gateway is optional”?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ],
+          [
+            "Payment flow",
+            "How should payments be collected and confirmed?"
+          ],
+          [
+            "Content owner",
+            "Who will provide the text, images and other content?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      },
+      {
+        "id": "H04",
+        "domain": "Retail",
+        "rows": [
+          {
+            "label": "Website",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "website"
+              ]
+            ]
+          },
+          {
+            "label": "Store",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "ecommerce"
+              ]
+            ]
+          },
+          {
+            "label": "Data storage · order history",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "Store order history"
+              ]
+            ]
+          },
+          {
+            "label": "Data storage · card numbers",
+            "expect": "excluded",
+            "actual": "excluded",
+            "pass": true,
+            "fs": [
+              [
+                "Excluded",
+                "Never store credit card numbers"
+              ]
+            ]
+          },
+          {
+            "label": "Wishlist",
+            "expect": "optional",
+            "actual": "optional",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "Add a wishlist if the client approves"
+              ]
+            ]
+          }
+        ],
+        "blocked": [],
+        "expectedBlock": [],
+        "ambMiss": [],
+        "issues": [],
+        "tasks": [
+          "Website",
+          "Store",
+          "Data storage"
+        ],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Page names",
+            "How many pages do you need, and what should each cover?"
+          ],
+          [
+            "Wishlist",
+            "Could you clarify “Add a wishlist if the client approves”?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ],
+          [
+            "Content owner",
+            "Who will provide the text, images and other content?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      },
+      {
+        "id": "H05",
+        "domain": "Logistics",
+        "rows": [
+          {
+            "label": "App",
+            "expect": "held",
+            "actual": "held",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "mobile app"
+              ]
+            ]
+          },
+          {
+            "label": "Dashboard",
+            "expect": "conflict",
+            "actual": "conflict",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "dashboard"
+              ],
+              [
+                "Unclear",
+                "Do not build the dashboard"
+              ]
+            ]
+          }
+        ],
+        "blocked": [
+          "App",
+          "Dashboard"
+        ],
+        "expectedBlock": [
+          "App",
+          "Dashboard"
+        ],
+        "ambMiss": [],
+        "issues": [],
+        "tasks": [],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Dashboard",
+            "The request conflicts on dashboard. Which version applies?"
+          ],
+          [
+            "App",
+            "Can app proceed before dashboard is resolved?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ]
+        ]
+      },
+      {
+        "id": "H06",
+        "domain": "Nonprofit",
+        "rows": [
+          {
+            "label": "Website",
+            "expect": "conflict",
+            "actual": "conflict",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "website"
+              ]
+            ]
+          },
+          {
+            "label": "Contact form",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "contact form"
+              ]
+            ]
+          }
+        ],
+        "blocked": [
+          "Website"
+        ],
+        "expectedBlock": [
+          "Website"
+        ],
+        "ambMiss": [],
+        "issues": [],
+        "tasks": [
+          "Contact form"
+        ],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Pages",
+            "The request conflicts on pages for website. Which count applies?"
+          ],
+          [
+            "Form routing",
+            "Which fields should the form collect, and where should submissions go?"
+          ],
+          [
+            "Website",
+            "Could you clarify “website”?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      },
+      {
+        "id": "H07",
+        "domain": "Law",
+        "rows": [
+          {
+            "label": "Website",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "website"
+              ]
+            ]
+          },
+          {
+            "label": "Launch",
+            "expect": "held",
+            "actual": "held",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "Launch must wait until the partner approves final copy"
+              ]
+            ]
+          }
+        ],
+        "blocked": [
+          "Launch"
+        ],
+        "expectedBlock": [
+          "Launch"
+        ],
+        "ambMiss": [],
+        "issues": [
+          [
+            "approval-pending",
+            [
+              "Launch",
+              "Website"
+            ]
+          ]
+        ],
+        "tasks": [
+          "Website"
+        ],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Scope · approval-pending-17-0",
+            "How will approval of copy by the partner be verified before launch?"
+          ],
+          [
+            "Visitor actions",
+            "What should visitors be able to do on the site?"
+          ],
+          [
+            "Page names",
+            "How many pages do you need, and what should each cover?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ],
+          [
+            "Content owner",
+            "Who will provide the text, images and other content?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      },
+      {
+        "id": "H08",
+        "domain": "Hospitality",
+        "rows": [
+          {
+            "label": "App",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "app"
+              ]
+            ]
+          },
+          {
+            "label": "Booking",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "booking"
+              ]
+            ]
+          },
+          {
+            "label": "Outbound email",
+            "expect": "conflict",
+            "actual": "conflict",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "Send emails"
+              ],
+              [
+                "Unclear",
+                "never send emails"
+              ]
+            ]
+          }
+        ],
+        "blocked": [
+          "Outbound email"
+        ],
+        "expectedBlock": [
+          "Outbound email"
+        ],
+        "ambMiss": [],
+        "issues": [],
+        "tasks": [
+          "App",
+          "Booking"
+        ],
+        "otherUnclear": [
+          "The booking confirmation should work independently"
+        ],
+        "q": [
+          [
+            "Outbound email",
+            "The request conflicts on outbound email. Which version applies?"
+          ],
+          [
+            "Booking flow",
+            "Which time slots are available, and who confirms a booking?"
+          ],
+          [
+            "Review wording · 57",
+            "Could you clarify “The booking confirmation should work independently”?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ],
+          [
+            "Content owner",
+            "Who will provide the text, images and other content?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      },
+      {
+        "id": "H09",
+        "domain": "Manufacturing",
+        "rows": [
+          {
+            "label": "Dashboard",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "dashboard"
+              ]
+            ]
+          },
+          {
+            "label": "Inventory tracking",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "inventory tracking"
+              ]
+            ]
+          },
+          {
+            "label": "Barcode scanning",
+            "expect": "optional",
+            "actual": "optional",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "Add barcode scanning if the pilot succeeds"
+              ]
+            ]
+          },
+          {
+            "label": "Export",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "Export"
+              ]
+            ]
+          }
+        ],
+        "blocked": [],
+        "expectedBlock": [],
+        "ambMiss": [],
+        "issues": [],
+        "tasks": [
+          "Inventory tracking",
+          "Dashboard",
+          "Export"
+        ],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Dashboard data",
+            "Which data sources should the dashboard use?"
+          ],
+          [
+            "Barcode scanning",
+            "Could you clarify “Add barcode scanning if the pilot succeeds”?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      },
+      {
+        "id": "H10",
+        "domain": "Public services",
+        "rows": [
+          {
+            "label": "Website",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "website"
+              ]
+            ]
+          },
+          {
+            "label": "Login",
+            "expect": "optional",
+            "actual": "optional",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "Include login only if the department approves it"
+              ]
+            ]
+          },
+          {
+            "label": "Contact fields · phone number",
+            "expect": "excluded",
+            "actual": "excluded",
+            "pass": true,
+            "fs": [
+              [
+                "Excluded",
+                "Do not collect phone numbers"
+              ]
+            ]
+          },
+          {
+            "label": "Contact fields · email address",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "Collect email addresses"
+              ]
+            ]
+          }
+        ],
+        "blocked": [],
+        "expectedBlock": [],
+        "ambMiss": [],
+        "issues": [],
+        "tasks": [
+          "Website",
+          "Contact fields"
+        ],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Login",
+            "What is the exact scope or exception for “Include login only if the department approves it”?"
+          ],
+          [
+            "Page names",
+            "How many pages do you need, and what should each cover?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ],
+          [
+            "Content owner",
+            "Who will provide the text, images and other content?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      },
+      {
+        "id": "H11",
+        "domain": "Events",
+        "rows": [
+          {
+            "label": "Website",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "website"
+              ]
+            ]
+          },
+          {
+            "label": "Payments",
+            "expect": "excluded",
+            "actual": "excluded",
+            "pass": true,
+            "fs": [
+              [
+                "Excluded",
+                "Payment processing must not be enabled"
+              ]
+            ]
+          },
+          {
+            "label": "Contact form",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "contact form"
+              ]
+            ]
+          }
+        ],
+        "blocked": [],
+        "expectedBlock": [],
+        "ambMiss": [],
+        "issues": [],
+        "tasks": [
+          "Website",
+          "Contact form"
+        ],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Page names",
+            "How many pages do you need, and what should each cover?"
+          ],
+          [
+            "Form routing",
+            "Which fields should the form collect, and where should submissions go?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ],
+          [
+            "Content owner",
+            "Who will provide the text, images and other content?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      },
+      {
+        "id": "H12",
+        "domain": "Consulting",
+        "rows": [
+          {
+            "label": "Website",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "website"
+              ]
+            ]
+          },
+          {
+            "label": "Dashboard",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "dashboard"
+              ]
+            ]
+          },
+          {
+            "label": "Budget",
+            "expect": "conflict",
+            "actual": "conflict",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "Budget up to ₹25,000"
+              ],
+              [
+                "Unclear",
+                "Budget at least ₹35,000"
+              ]
+            ]
+          }
+        ],
+        "blocked": [
+          "Budget"
+        ],
+        "expectedBlock": [],
+        "ambMiss": [],
+        "issues": [
+          [
+            "budget-conflict",
+            [
+              "Budget"
+            ]
+          ]
+        ],
+        "tasks": [
+          "Website",
+          "Dashboard"
+        ],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Budget",
+            "Which total budget or compatible limits should apply?"
+          ],
+          [
+            "Page names",
+            "How many pages do you need, and what should each cover?"
+          ],
+          [
+            "Dashboard data",
+            "Which metrics and data sources should the dashboard use?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ],
+          [
+            "Content owner",
+            "Who will provide the text, images and other content?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      },
+      {
+        "id": "H13",
+        "domain": "Fitness",
+        "rows": [
+          {
+            "label": "App",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "app"
+              ]
+            ]
+          },
+          {
+            "label": "Booking",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "booking"
+              ]
+            ]
+          },
+          {
+            "label": "Contact fields · name",
+            "expect": "conflict",
+            "actual": "conflict",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "Names must not be collected"
+              ],
+              [
+                "Unclear",
+                "Collect names and phone numbers"
+              ]
+            ]
+          },
+          {
+            "label": "Contact fields · phone number",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "Collect names and phone numbers"
+              ]
+            ]
+          }
+        ],
+        "blocked": [],
+        "expectedBlock": [],
+        "ambMiss": [],
+        "issues": [],
+        "tasks": [
+          "App",
+          "Booking",
+          "Contact fields"
+        ],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Contact fields · name",
+            "The request conflicts on name. Which fields should be collected?"
+          ],
+          [
+            "Booking flow",
+            "Which time slots are available, and who confirms a booking?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ],
+          [
+            "Content owner",
+            "Who will provide the text, images and other content?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      },
+      {
+        "id": "H14",
+        "domain": "SaaS",
+        "rows": [
+          {
+            "label": "Dashboard",
+            "expect": "held",
+            "actual": "held",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "dashboard"
+              ]
+            ]
+          },
+          {
+            "label": "Export",
+            "expect": "held",
+            "actual": "held",
+            "pass": true,
+            "fs": []
+          }
+        ],
+        "blocked": [
+          "Dashboard",
+          "Export"
+        ],
+        "expectedBlock": [
+          "Dashboard",
+          "Export"
+        ],
+        "ambMiss": [],
+        "issues": [
+          [
+            "dependency-scope-unconfirmed",
+            [
+              "Dashboard",
+              "Export"
+            ]
+          ],
+          [
+            "dependency-scope-unconfirmed",
+            [
+              "Export",
+              "Dashboard"
+            ]
+          ],
+          [
+            "dependency-cycle",
+            [
+              "Dashboard",
+              "Export"
+            ]
+          ]
+        ],
+        "tasks": [],
+        "otherUnclear": [
+          "Add CSV export"
+        ],
+        "q": [
+          [
+            "Scope · dependency-scope-unconfirmed-19-0",
+            "Confirm whether export belong in this release."
+          ],
+          [
+            "Scope · dependency-scope-unconfirmed-54-1",
+            "Confirm whether export belong in this release."
+          ],
+          [
+            "Scope · dependency-cycle-19-2",
+            "Which prerequisite should change to break the cycle?"
+          ],
+          [
+            "Dashboard data",
+            "Which metrics and data sources should the dashboard use?"
+          ],
+          [
+            "Review wording · 89",
+            "Could you clarify “Add CSV export”?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      },
+      {
+        "id": "H15",
+        "domain": "Travel",
+        "rows": [
+          {
+            "label": "Website",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "website"
+              ]
+            ]
+          },
+          {
+            "label": "Login",
+            "expect": "excluded",
+            "actual": "excluded",
+            "pass": true,
+            "fs": [
+              [
+                "Excluded",
+                "Do not add login"
+              ],
+              [
+                "Unclear",
+                "Login is optional in phase two"
+              ]
+            ]
+          }
+        ],
+        "blocked": [],
+        "expectedBlock": [],
+        "ambMiss": [],
+        "issues": [],
+        "tasks": [
+          "Website"
+        ],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Login",
+            "What is the exact scope or exception for “Login is optional in phase two”?"
+          ],
+          [
+            "Visitor actions",
+            "What should visitors be able to do on the site?"
+          ],
+          [
+            "Page names",
+            "How many pages do you need, and what should each cover?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ],
+          [
+            "Content owner",
+            "Who will provide the text, images and other content?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      },
+      {
+        "id": "H16",
+        "domain": "Publishing",
+        "rows": [
+          {
+            "label": "Website",
+            "expect": "held",
+            "actual": "held",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "website"
+              ]
+            ]
+          },
+          {
+            "label": "Blog",
+            "expect": "optional",
+            "actual": "optional",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "A blog is optional"
+              ]
+            ]
+          },
+          {
+            "label": "Gallery",
+            "expect": "conflict",
+            "actual": "conflict",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "gallery"
+              ],
+              [
+                "Unclear",
+                "Do not build the gallery"
+              ]
+            ]
+          }
+        ],
+        "blocked": [
+          "Gallery",
+          "Website"
+        ],
+        "expectedBlock": [
+          "Website",
+          "Gallery"
+        ],
+        "ambMiss": [],
+        "issues": [],
+        "tasks": [],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Gallery",
+            "The request conflicts on gallery. Which version applies?"
+          ],
+          [
+            "Website",
+            "Can website proceed before gallery is resolved?"
+          ],
+          [
+            "Blog",
+            "Should the blog be included in this release or deferred?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ]
+        ]
+      },
+      {
+        "id": "H17",
+        "domain": "Property management",
+        "rows": [
+          {
+            "label": "App",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "portal"
+              ]
+            ]
+          },
+          {
+            "label": "Chat",
+            "expect": "optional",
+            "actual": "optional",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "The tenant messaging feature may be added if approved"
+              ]
+            ]
+          },
+          {
+            "label": "Reminders",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "Send reminders via SMS"
+              ]
+            ]
+          }
+        ],
+        "blocked": [],
+        "expectedBlock": [],
+        "ambMiss": [],
+        "issues": [],
+        "tasks": [
+          "App",
+          "Reminders"
+        ],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Chat",
+            "Could you clarify “The tenant messaging feature may be added if approved”?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ],
+          [
+            "Content owner",
+            "Who will provide the text, images and other content?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      },
+      {
+        "id": "H18",
+        "domain": "Professional services",
+        "rows": [
+          {
+            "label": "Website",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "website"
+              ]
+            ]
+          },
+          {
+            "label": "Design",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "brochure"
+              ]
+            ]
+          },
+          {
+            "label": "Launch",
+            "expect": "held",
+            "actual": "held",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "Do not launch the website until the copy is approved"
+              ]
+            ]
+          }
+        ],
+        "blocked": [
+          "Launch"
+        ],
+        "expectedBlock": [
+          "Launch"
+        ],
+        "ambMiss": [],
+        "issues": [
+          [
+            "approval-pending",
+            [
+              "Launch",
+              "Website"
+            ]
+          ]
+        ],
+        "tasks": [
+          "Design",
+          "Website"
+        ],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Scope · approval-pending-92-0",
+            "Who confirms approved copy before the website launches?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ],
+          [
+            "Content owner",
+            "Who will provide the text, images and other content?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      }
+    ],
+    "total": {
+      "labels": 54,
+      "correct": 53,
+      "TP": 29,
+      "FP": 1,
+      "FN": 0,
+      "blockTP": 11,
+      "blockFP": 1,
+      "blockFN": 0,
+      "ambTP": 16,
+      "ambFN": 0,
+      "quotes": 96,
+      "bad": 0
+    }
+  },
+  "fresh_frozen_bank": [
+    {
+      "id": "N01",
+      "domain": "Healthcare",
+      "s": "Build a booking website. Live chat feature is required. Do not send appointment reminders by email. Send SMS reminders.",
+      "labels": {
+        "Website": "required",
+        "Booking": "required",
+        "Chat": "required",
+        "Outbound email": "excluded",
+        "Reminders": "required"
+      },
+      "block": [],
+      "ambiguity": []
+    },
+    {
+      "id": "N02",
+      "domain": "Retail",
+      "s": "Build an online store. Do not store order histories. Store order identifiers. Payment processing is optional.",
+      "labels": {
+        "Store": "required",
+        "Data storage · order history": "excluded",
+        "Data storage · order identifiers": "required",
+        "Payments": "optional"
+      },
+      "block": [],
+      "ambiguity": [
+        "Payments"
+      ]
+    },
+    {
+      "id": "N03",
+      "domain": "Tourism",
+      "s": "Build a website. A live chat feature will be optional. Add a map.",
+      "labels": {
+        "Website": "required",
+        "Chat": "optional",
+        "Map": "required"
+      },
+      "block": [],
+      "ambiguity": [
+        "Chat"
+      ]
+    },
+    {
+      "id": "N04",
+      "domain": "Utilities",
+      "s": "Create a dashboard. Retain order history for 60 days. Delete order history after 30 days.",
+      "labels": {
+        "Dashboard": "required",
+        "Retention · order history": "conflict"
+      },
+      "block": [],
+      "ambiguity": [
+        "Retention · order history"
+      ]
+    },
+    {
+      "id": "N05",
+      "domain": "Education",
+      "s": "Build an app. Add chat feature. Chat feature is optional. Add a gallery.",
+      "labels": {
+        "App": "required",
+        "Chat": "conflict",
+        "Gallery": "required"
+      },
+      "block": [
+        "Chat"
+      ],
+      "ambiguity": [
+        "Chat"
+      ]
+    },
+    {
+      "id": "N06",
+      "domain": "Insurance",
+      "s": "Build a dashboard. Store transaction history. Do not store order history. Do not store card numbers.",
+      "labels": {
+        "Dashboard": "required",
+        "Data storage · transaction history": "required",
+        "Data storage · order history": "excluded",
+        "Data storage · card numbers": "excluded"
+      },
+      "block": [],
+      "ambiguity": []
+    },
+    {
+      "id": "N07",
+      "domain": "Professional services",
+      "s": "Build a website. Store order history if approved. Login is optional.",
+      "labels": {
+        "Website": "required",
+        "Login": "optional"
+      },
+      "block": [],
+      "ambiguity": [
+        "Login"
+      ]
+    },
+    {
+      "id": "N08",
+      "domain": "Charity",
+      "s": "Build a website. Launch must wait until the board approves final content. Do not add payment gateway.",
+      "labels": {
+        "Website": "required",
+        "Launch": "held",
+        "Payments": "excluded"
+      },
+      "block": [
+        "Launch"
+      ],
+      "ambiguity": [
+        "Launch"
+      ]
+    },
+    {
+      "id": "N09",
+      "domain": "Logistics",
+      "s": "Build a dashboard. Add notifications. The notifications depend on the dashboard. Dashboard is optional.",
+      "labels": {
+        "Dashboard": "conflict",
+        "Notifications": "held"
+      },
+      "block": [
+        "Dashboard",
+        "Notifications"
+      ],
+      "ambiguity": [
+        "Dashboard"
+      ]
+    },
+    {
+      "id": "N10",
+      "domain": "Property",
+      "s": "Create a booking app. Collect phone numbers. Phone numbers must not be collected. Collect emails.",
+      "labels": {
+        "App": "required",
+        "Booking": "required",
+        "Contact fields · phone number": "conflict",
+        "Contact fields · email address": "required"
+      },
+      "block": [],
+      "ambiguity": [
+        "Contact fields · phone number"
+      ]
+    }
+  ],
+  "fresh_observed": {
+    "cases": [
+      {
+        "id": "N01",
+        "domain": "Healthcare",
+        "rows": [
+          {
+            "label": "Website",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "website"
+              ]
+            ]
+          },
+          {
+            "label": "Booking",
+            "expect": "required",
+            "actual": "conflict",
+            "pass": false,
+            "fs": [
+              [
+                "Unclear",
+                "booking"
+              ],
+              [
+                "Unclear",
+                "Do not send appointment reminders by email"
+              ]
+            ]
+          },
+          {
+            "label": "Chat",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "Live chat feature"
+              ]
+            ]
+          },
+          {
+            "label": "Outbound email",
+            "expect": "excluded",
+            "actual": "excluded",
+            "pass": true,
+            "fs": [
+              [
+                "Excluded",
+                "Do not send appointment reminders by email"
+              ]
+            ]
+          },
+          {
+            "label": "Reminders",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Constraint",
+                "Do not send appointment reminders by email"
+              ],
+              [
+                "Required",
+                "Send SMS reminders"
+              ]
+            ]
+          }
+        ],
+        "blocked": [
+          "Booking"
+        ],
+        "expectedBlock": [],
+        "ambMiss": [],
+        "issues": [],
+        "tasks": [
+          "Website",
+          "Chat",
+          "Reminders"
+        ],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Booking",
+            "The request conflicts on booking. Which version applies?"
+          ],
+          [
+            "Page names",
+            "How many pages do you need, and what should each cover?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ],
+          [
+            "Content owner",
+            "Who will provide the text, images and other content?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      },
+      {
+        "id": "N02",
+        "domain": "Retail",
+        "rows": [
+          {
+            "label": "Store",
+            "expect": "required",
+            "actual": "conflict",
+            "pass": false,
+            "fs": [
+              [
+                "Unclear",
+                "online store"
+              ]
+            ]
+          },
+          {
+            "label": "Data storage · order history",
+            "expect": "excluded",
+            "actual": "excluded",
+            "pass": true,
+            "fs": [
+              [
+                "Excluded",
+                "Do not store order histories"
+              ]
+            ]
+          },
+          {
+            "label": "Data storage · order identifiers",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "Store order identifiers"
+              ]
+            ]
+          },
+          {
+            "label": "Payments",
+            "expect": "optional",
+            "actual": "optional",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "Payment processing is optional"
+              ]
+            ]
+          }
+        ],
+        "blocked": [
+          "Store"
+        ],
+        "expectedBlock": [],
+        "ambMiss": [],
+        "issues": [],
+        "tasks": [
+          "Data storage"
+        ],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Store",
+            "The request conflicts on store. Which version applies?"
+          ],
+          [
+            "Payments",
+            "Could you clarify “Payment processing is optional”?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ]
+        ]
+      },
+      {
+        "id": "N03",
+        "domain": "Tourism",
+        "rows": [
+          {
+            "label": "Website",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "website"
+              ]
+            ]
+          },
+          {
+            "label": "Chat",
+            "expect": "optional",
+            "actual": "optional",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "A live chat feature will be optional"
+              ]
+            ]
+          },
+          {
+            "label": "Map",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "map"
+              ]
+            ]
+          }
+        ],
+        "blocked": [],
+        "expectedBlock": [],
+        "ambMiss": [],
+        "issues": [],
+        "tasks": [
+          "Website",
+          "Map"
+        ],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Page names",
+            "How many pages do you need, and what should each cover?"
+          ],
+          [
+            "Chat",
+            "Could you clarify “A live chat feature will be optional”?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ],
+          [
+            "Content owner",
+            "Who will provide the text, images and other content?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      },
+      {
+        "id": "N04",
+        "domain": "Utilities",
+        "rows": [
+          {
+            "label": "Dashboard",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "dashboard"
+              ]
+            ]
+          },
+          {
+            "label": "Retention · order history",
+            "expect": "conflict",
+            "actual": "conflict",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "Retain order history for 60 days"
+              ],
+              [
+                "Unclear",
+                "Delete order history after 30 days"
+              ]
+            ]
+          }
+        ],
+        "blocked": [
+          "Data storage"
+        ],
+        "expectedBlock": [],
+        "ambMiss": [],
+        "issues": [
+          [
+            "retention-conflict",
+            [
+              "Data storage"
+            ]
+          ]
+        ],
+        "tasks": [
+          "Dashboard"
+        ],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Scope · retention-conflict-20-0",
+            "Which retention and deletion deadlines govern this data, and are there defined exceptions?"
+          ],
+          [
+            "Dashboard data",
+            "Which metrics and data sources should the dashboard use?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      },
+      {
+        "id": "N05",
+        "domain": "Education",
+        "rows": [
+          {
+            "label": "App",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "app"
+              ]
+            ]
+          },
+          {
+            "label": "Chat",
+            "expect": "conflict",
+            "actual": "conflict",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "Add chat feature"
+              ],
+              [
+                "Unclear",
+                "Chat feature is optional"
+              ]
+            ]
+          },
+          {
+            "label": "Gallery",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "gallery"
+              ]
+            ]
+          }
+        ],
+        "blocked": [
+          "Chat"
+        ],
+        "expectedBlock": [
+          "Chat"
+        ],
+        "ambMiss": [],
+        "issues": [],
+        "tasks": [
+          "App",
+          "Gallery"
+        ],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Chat",
+            "Is Chat feature required for this release or still optional?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ],
+          [
+            "Content owner",
+            "Who will provide the text, images and other content?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      },
+      {
+        "id": "N06",
+        "domain": "Insurance",
+        "rows": [
+          {
+            "label": "Dashboard",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "dashboard"
+              ]
+            ]
+          },
+          {
+            "label": "Data storage · transaction history",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "Store transaction history"
+              ]
+            ]
+          },
+          {
+            "label": "Data storage · order history",
+            "expect": "excluded",
+            "actual": "excluded",
+            "pass": true,
+            "fs": [
+              [
+                "Excluded",
+                "Do not store order history"
+              ]
+            ]
+          },
+          {
+            "label": "Data storage · card numbers",
+            "expect": "excluded",
+            "actual": "excluded",
+            "pass": true,
+            "fs": [
+              [
+                "Excluded",
+                "Do not store card numbers"
+              ]
+            ]
+          }
+        ],
+        "blocked": [],
+        "expectedBlock": [],
+        "ambMiss": [],
+        "issues": [],
+        "tasks": [
+          "Dashboard",
+          "Data storage"
+        ],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Dashboard data",
+            "Which metrics and data sources should the dashboard use?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      },
+      {
+        "id": "N07",
+        "domain": "Professional services",
+        "rows": [
+          {
+            "label": "Website",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "website"
+              ]
+            ]
+          },
+          {
+            "label": "Login",
+            "expect": "optional",
+            "actual": "optional",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "Login is optional"
+              ]
+            ]
+          }
+        ],
+        "blocked": [],
+        "expectedBlock": [],
+        "ambMiss": [],
+        "issues": [],
+        "tasks": [
+          "Website"
+        ],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Visitor actions",
+            "What should visitors be able to do on the site?"
+          ],
+          [
+            "Page names",
+            "How many pages do you need, and what should each cover?"
+          ],
+          [
+            "Store",
+            "Could you clarify “Store order history if approved”?"
+          ],
+          [
+            "Login",
+            "Could you clarify “Login is optional”?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ],
+          [
+            "Content owner",
+            "Who will provide the text, images and other content?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      },
+      {
+        "id": "N08",
+        "domain": "Charity",
+        "rows": [
+          {
+            "label": "Website",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "website"
+              ]
+            ]
+          },
+          {
+            "label": "Launch",
+            "expect": "held",
+            "actual": "held",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "Launch must wait until the board approves final content"
+              ]
+            ]
+          },
+          {
+            "label": "Payments",
+            "expect": "excluded",
+            "actual": "excluded",
+            "pass": true,
+            "fs": [
+              [
+                "Excluded",
+                "Do not add payment gateway"
+              ]
+            ]
+          }
+        ],
+        "blocked": [
+          "Launch"
+        ],
+        "expectedBlock": [
+          "Launch"
+        ],
+        "ambMiss": [],
+        "issues": [
+          [
+            "approval-pending",
+            [
+              "Launch",
+              "Website"
+            ]
+          ]
+        ],
+        "tasks": [
+          "Website"
+        ],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Scope · approval-pending-17-0",
+            "How will approval of content by the board be verified before launch?"
+          ],
+          [
+            "Visitor actions",
+            "What should visitors be able to do on the site?"
+          ],
+          [
+            "Page names",
+            "How many pages do you need, and what should each cover?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ],
+          [
+            "Content owner",
+            "Who will provide the text, images and other content?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      },
+      {
+        "id": "N09",
+        "domain": "Logistics",
+        "rows": [
+          {
+            "label": "Dashboard",
+            "expect": "conflict",
+            "actual": "conflict",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "Build a dashboard"
+              ],
+              [
+                "Unclear",
+                "Dashboard is optional"
+              ]
+            ]
+          },
+          {
+            "label": "Notifications",
+            "expect": "held",
+            "actual": "held",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "notifications"
+              ]
+            ]
+          }
+        ],
+        "blocked": [
+          "Dashboard",
+          "Notifications"
+        ],
+        "expectedBlock": [
+          "Dashboard",
+          "Notifications"
+        ],
+        "ambMiss": [],
+        "issues": [],
+        "tasks": [],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Dashboard",
+            "Is Dashboard required for this release or still optional?"
+          ],
+          [
+            "Notifications",
+            "Can notifications proceed before dashboard is resolved?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ]
+        ]
+      },
+      {
+        "id": "N10",
+        "domain": "Property",
+        "rows": [
+          {
+            "label": "App",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "app"
+              ]
+            ]
+          },
+          {
+            "label": "Booking",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "booking"
+              ]
+            ]
+          },
+          {
+            "label": "Contact fields · phone number",
+            "expect": "conflict",
+            "actual": "conflict",
+            "pass": true,
+            "fs": [
+              [
+                "Unclear",
+                "Collect phone numbers"
+              ],
+              [
+                "Unclear",
+                "Phone numbers must not be collected"
+              ]
+            ]
+          },
+          {
+            "label": "Contact fields · email address",
+            "expect": "required",
+            "actual": "required",
+            "pass": true,
+            "fs": [
+              [
+                "Required",
+                "Collect emails"
+              ]
+            ]
+          }
+        ],
+        "blocked": [],
+        "expectedBlock": [],
+        "ambMiss": [],
+        "issues": [],
+        "tasks": [
+          "App",
+          "Booking",
+          "Contact fields"
+        ],
+        "otherUnclear": [],
+        "q": [
+          [
+            "Contact fields · phone number",
+            "The request conflicts on phone number. Which fields should be collected?"
+          ],
+          [
+            "Booking flow",
+            "Which time slots are available, and who confirms a booking?"
+          ],
+          [
+            "Deadline",
+            "What is the target delivery date?"
+          ],
+          [
+            "Content owner",
+            "Who will provide the text, images and other content?"
+          ],
+          [
+            "Acceptance",
+            "What must pass before you approve delivery?"
+          ]
+        ]
+      }
+    ],
+    "total": {
+      "labels": 32,
+      "correct": 30,
+      "TP": 16,
+      "FP": 0,
+      "FN": 2,
+      "blockTP": 4,
+      "blockFP": 3,
+      "blockFN": 0,
+      "ambTP": 8,
+      "ambFN": 0,
+      "quotes": 55,
+      "bad": 0
+    }
+  }
+}
