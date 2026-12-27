@@ -1,0 +1,10 @@
+# Opt-in pinned browser quality pilot (M15/M17)
+
+This branch never modifies main or deploys. A pin JSON commit triggers one public Ubuntu runner (10-minute limit). Local static server uses the checked-out release only; no production requests. Development tools only: release's Playwright pin 1.62.0 and axe-core 4.10.3 installed into a runner-temp directory, no runtime dependency.
+
+- [axe-core 4.10.3 release](https://github.com/dequelabs/axe-core/releases/tag/v4.10.3) and [tagged API](https://github.com/dequelabs/axe-core/blob/v4.10.3/doc/API.md). Calls axe.run in the browser with WCAG 2.0/2.1 A/AA and 2.2 AA tags. Reports violations, node targets, incomplete rules and reflow; not a full WCAG audit. [Playwright limitations](https://playwright.dev/docs/accessibility-testing).
+- Six actual interface states per 360px/1280px viewport: empty, generated, conflict, reply preview, edited Checklist, restored editable JSON. Axe loaded via browser test evaluation, not deployed or sent to a third-party analysis server. If install/injection fails, accessible-control/reflow evidence remains and the scan limitation is reported.
+- Six first navigations in fresh contexts and six same-context reloads per viewport, identical source and runner. Browser Navigation Timing, first paint/FCP ([MDN](https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/Navigation_and_resource_timings)), actual trusted Review click to second animation frame; report individual samples and min/median/nearest-rank p95/max. Context-first versus same-context reload is not a separate cold-boot process; click-to-frame is not INP or field data. Measurements include loopback network/render scheduling, not public Internet/CDN latency.
+- No real physical device or screen-reader test, independent human usability, field performance or certification claim. Findings are diagnostic; no automatic product change.
+
+Logs carry ENV, A11Y, STATE_CHECK, PERF and SUMMARY JSON; STATE_ERROR/PERF_ERROR and missing summaries record incomplete execution rather than passing missing states. Original and edited local fixture are synthetic.
