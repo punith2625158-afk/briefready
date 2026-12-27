@@ -98,7 +98,7 @@ with sync_playwright() as w:
    print(f'PASS disclosure {engine.name} {width}px: visible words {collapsed[0]} vs {expanded[0]}, height {collapsed[1]} vs {expanded[1]}px')
    original_readiness=ready.inner_text()
    simulation=p.locator('details').filter(has=p.get_by_text('Simulate a scope change',exact=True)).first
-   simulation.locator('summary').focus();p.keyboard.press('Enter')
+   simulation.locator(':scope > summary').focus();p.keyboard.press('Enter')
    manual=p.locator('details.manual-estimates')
    manual.locator('summary').focus();p.keyboard.press('Enter')
    calculate=manual.get_by_role('button',name='Calculate estimate difference',exact=True)
