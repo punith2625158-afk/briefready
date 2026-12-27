@@ -53,7 +53,7 @@
  const conditionalApproval=/\b(?:if|unless|once|when)\s+(?:(?:the\s+)?(?:client|customer|owner|manager|team)\s+)?(?:approved|approval|approves|confirmed|confirmation|confirms|accepted|accepts)|\b(?:subject to|pending|awaiting|requires?)\s+(?:\w+\s+){0,2}(?:approval|confirmation|sign[- ]?off)\b/i;
  const inspectionOnly=/\b(?:test|review|inspect|check|evaluate|assess|verify)\s+(?:exactly\s+|at least\s+|at most\s+)?\d/i;
  const vague=/\b(?:modern|simple|nice|beautiful|professional|good|great|best|fast|quick|soon|easy|user[- ]friendly|intuitive|premium|scalable|secure|high quality|look(?:s)? good|affordable|acceptable)\b/i;
- const measurable=/\b(?:exactly|at least|at most|no more than|no fewer than|within|under|less than|more than|maximum|minimum)\s+\d|\b\d+(?:\.\d+)?\s*(?:ms|seconds?|minutes?|hours?|days?|MB|GB|KB|pages?|rows?|columns?|users?|characters?|records?|pixels?|px|items?|attempts?|requests?)\b|\b\d+(?:\.\d+)?%|\b(?:unique|distinct)\s+(?:titles?|names?|IDs?|identifiers?|addresses?|keys?|labels?)\b|\b(?:HTTP|status code|error code)\s+[1-5]\d{2}\b/i;
+ const measurable=/\b(?:exactly|at least|at most|no more than|no fewer than|within|under|less than|fewer than|more than|maximum|minimum)\s+\d|\b\d+(?:\.\d+)?\s*(?:ms|seconds?|minutes?|hours?|days?|MB|GB|KB|pages?|rows?|columns?|users?|characters?|records?|pixels?|px|items?|attempts?|requests?)\b|\b\d+(?:\.\d+)?%|\b(?:unique|distinct)\s+(?:titles?|names?|IDs?|identifiers?|addresses?|keys?|labels?)\b|\b(?:HTTP|status code|error code)\s+[1-5]\d{2}\b/i;
  const observable=/\b(?:returns?|displays?|shows?|includes?|contains?|exports?|downloads?|redirects?|rejects?|prevents?|requires?|sends?|stores?|lists?|deletes?|validates?)\s+(?:an? |the |all |no )?(?:\w+[ -]){0,4}(?:CSV|PDF|JSON|XML|XLSX|error message|confirmation message|receipt|success message|status code|unique title|title|date|timestamp|email address|file|record|row|column|user name|identifier|ID)\b/i;
  const vagueReview=/\b(?:pass(?:es)?|passes? the)\s+(?:the\s+)?(?:mobile|accessibility|visual|performance|security|manual|client)\s+(?:review|test|check|inspection)\b/i;
  const ownerMarker=/\b(?:owns?|owned by|responsible for|assigned to)\b|\bowner\s*:/i;
@@ -159,21 +159,22 @@
    // Compare only identical surrounding wording and units. Do not infer
    // equivalence across different metrics, alternatives or conditional clauses.
    if(/\b(?:if|unless|either|or|except|depending|not)\b/i.test(c.quote))continue;
-   const matches=[...c.quote.matchAll(/\b(exactly|at least|at most|no more than|no fewer than)\s+(\d[\d,]*(?:\.\d+)?)\s+(pages?|rows?|columns?|users?|records?|characters?|items?|requests?|seconds?|minutes?|hours?|days?|MB|GB|KB|pixels?|px)\b/gi)];
+   const matches=[...c.quote.matchAll(/\b(exactly|at least|at most|no more than|no fewer than|no greater than|no less than|more than|greater than|over|less than|fewer than|under)\s+(\d[\d,]*(?:\.\d+)?)\s+(pages?|rows?|columns?|users?|records?|characters?|items?|requests?|seconds?|minutes?|hours?|days?|ms|MB|GB|KB|pixels?|px)\b/gi)];
    if(matches.length!==1)continue;
    const m=matches[0],n=Number(m[2].replace(/,/g,''));
    if(!Number.isFinite(n))continue;
-   const op=m[1].toLowerCase(),unit=m[3].toLowerCase();
+   const op=m[1].toLowerCase(),unit=m[3].toLowerCase().replace(/^(page|row|column|user|record|character|item|request|second|minute|hour|day|pixel)s$/i,'$1');
    const key=(c.quote.slice(0,m.index)+'# '+unit+c.quote.slice(m.index+m[0].length)).toLowerCase().replace(/\s+/g,' ').trim();
-   const lo=/^(exactly|at least|no fewer than)$/.test(op)?n:-Infinity;
-   const hi=/^(exactly|at most|no more than)$/.test(op)?n:Infinity;
+   const strictLo=/^(more than|greater than|over)$/.test(op),strictHi=/^(less than|fewer than|under)$/.test(op);
+   const lo=strictLo||/^(exactly|at least|no fewer than|no less than)$/.test(op)?n:-Infinity;
+   const hi=strictHi||/^(exactly|at most|no more than|no greater than)$/.test(op)?n:Infinity;
    const previous=bounds.get(key)||[];
-   for(const p of previous)if(lo>p.hi||hi<p.lo){
+   for(const p of previous)if(lo>p.hi||hi<p.lo||lo===p.hi&&(strictLo||p.strictHi)||hi===p.lo&&(strictHi||p.strictLo)){
     // Preserve a real disagreeing pair first, even when earlier limits agree.
     collisions.set(p.c,{at:p.c.at,quote:p.c.quote,limit:p.limit});
     collisions.set(c,{at:c.at,quote:c.quote,limit:m[0]});
    }
-   previous.push({lo,hi,c,limit:m[0]});bounds.set(key,previous);
+   previous.push({lo,hi,strictLo,strictHi,c,limit:m[0]});bounds.set(key,previous);
   }
   return [...collisions.values()];
  }

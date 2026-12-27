@@ -21,7 +21,7 @@ const edited=()=>drafts.some((s,i)=>s!==originals[i])
 const workspaceChanges=()=>edited()||held.size||session?.events.length||draftArchive.length||$('reply-text').value.trim()
 // Register the navigation guard only while user-created work is at risk.
 function warnBeforeLeave(event){event.preventDefault();event.returnValue=''}
-let exportedSnapshot=null
+let exportedSnapshot=null, restoreSequence=0
 function pendingChoice(){
  return {mode:$('reply-mode').value,question:$('reply-question').value,clause:$('reply-mode').value==='clause'?$('replace-clause').value:''}
 }
@@ -270,7 +270,7 @@ function renderFirstAction(root){
    const topic=questions.find(q=>q.issueId===primaryScope.id||q.q===primaryScope.question)
    if(clause)el('button','Revise launch date',pause,'primary resolve-action').onclick=()=>beginReply(topic?.id,'clause',JSON.stringify(clause))
   }
- }else el('p','No specific blocker detected.',pause)
+ }else el('p',ask?.w>=9?'Resolve the critical decision before proceeding.':'No specific blocker detected.',pause)
  const next=el('div','',grid)
  el('b','Ask next',next)
  el('p',ask?.q||'No clarification question generated.',next)
@@ -291,6 +291,15 @@ function renderFirstAction(root){
   out.focus()
   const start=out.value.indexOf(ask.q)
   if(start>=0)out.setSelectionRange(start,start+ask.q.length)
+ }
+ const handoff=el('div','',strip,'handoff-action')
+ const share=el('button','Preview client handoff',handoff,'plain')
+ share.id='client-handoff';share.type='button';share.setAttribute('aria-haspopup','dialog')
+ share.onclick=()=>{
+  $('handoff-text').value=Drafts.clientHandoff(report)
+  $('handoff-edits').hidden=!edited()
+  $('handoff-status').textContent=''
+  $('handoff-dialog').showModal()
  }
  if(report.scopeIntelligence?.issues.length){
   const section=el('details','',strip,'dependency-graph')
@@ -694,10 +703,11 @@ function generate(prepared=null,moveFocus=true){
  if(moveFocus)focusPanel()
  return true
 }
-async function copy(text){
+async function copy(text,previewField=null){
  // Plain-text copying is not a restorable workspace backup.
  // Only an editable review export may clear the navigation guard.
- try{await navigator.clipboard.writeText(text);note('Copied to clipboard');return}catch{}
+ try{await navigator.clipboard.writeText(text);note('Copied to clipboard');if(previewField)$('handoff-status').textContent='Copied to clipboard.';return}catch{}
+ if(previewField){previewField.focus();previewField.select();$('handoff-status').textContent='Clipboard access unavailable. The text is selected for you to copy manually.';return}
  const temp=el('textarea','',document.body,'clipboard')
  temp.value=text;temp.select()
  let copied=false
@@ -713,6 +723,9 @@ $('help-btn').onclick=()=>$('how').showModal()
 $('close-help').onclick=()=>$('how').close()
 $('manual-close').onclick=()=>$('manual-copy').close()
 $('manual-copy').onclose=()=>$('manual-text').value=''
+$('handoff-close').onclick=()=>$('handoff-dialog').close()
+$('handoff-dialog').onclose=()=>{$('handoff-text').value='';$('handoff-status').textContent=''}
+$('handoff-copy').onclick=()=>copy($('handoff-text').value,$('handoff-text'))
 function returnToEvidence(){
  $('facts').querySelectorAll('.chosen').forEach(x=>x.classList.remove('chosen'))
  if(evidenceTrigger?.isConnected&&selected===0)evidenceTrigger.focus()
@@ -745,7 +758,7 @@ $('copy').onclick=()=>copy(Drafts.section(selected,drafts[selected],originals[se
 $('shortlist').onclick=()=>copy(Drafts.shortlist(drafts[3],originals[3]))
 $('all').onclick=()=>copy(full())
 $('download').onclick=()=>{
- try{downloadFile('BriefReady-review.txt',full(),'text/plain;charset=utf-8')}
+ try{downloadFile('BriefReady-review.txt',full(),'text/plain;charset=utf-8');note('Download requested. Check that the text file is saved.')}
  catch{note('Could not download the review. Your work is unchanged. Try copying the review or downloading again.')}
 }
 $('print-review').onclick=()=>window.print()
@@ -769,12 +782,8 @@ if(legacyCopy()!==null){
  download.onclick=()=>{
   const data=legacyCopy()
   if(data===null){legacy.remove();return note('The previously saved copy is no longer available.')}
-  const a=document.createElement('a')
-  a.href=URL.createObjectURL(new Blob([data],{type:'application/json;charset=utf-8'}))
-  a.download='BriefReady-saved-copy.json'
-  document.body.append(a);a.click();a.remove()
-  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
-  note('Saved copy downloaded. The browser copy has not been deleted.')
+  try{downloadFile('BriefReady-saved-copy.json',data,'application/json;charset=utf-8');note('Download requested. The browser copy has not been deleted.')}
+  catch{note('Could not download the saved copy. The browser copy is unchanged. Try again.')}
  }
  discard.onclick=()=>{
   if(!confirm('Delete the previously saved copy from this browser?'))return
@@ -798,11 +807,8 @@ safeExport.onclick=async()=>{
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(clean));
  const hex=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
  const body=clean+'\n\nSHA-256 of redacted review (UTF-8): '+hex+'\n';
- const a=document.createElement('a');
- a.href=URL.createObjectURL(new Blob([body],{type:'text/plain;charset=utf-8'}));
- a.download='BriefReady-redacted-review.txt';document.body.append(a);a.click();a.remove();
- setTimeout(()=>URL.revokeObjectURL(a.href),30000);
- note('Redacted review exported. Check for remaining sensitive details before sharing.');
+ downloadFile('BriefReady-redacted-review.txt',body,'text/plain;charset=utf-8');
+ note('Redacted download requested. Check for remaining sensitive details before sharing.');
  }catch{note('Secure export failed. No unredacted fallback was generated.');}finally{safeExport.disabled=false;}
 };
 
@@ -986,9 +992,13 @@ $('undo-reply').onclick=()=>{
  }catch(error){session=prior;draftArchive.length=archiveCount;$('reply-error').textContent=error.message}
 }
 function downloadFile(name,text,mime){
- const url=URL.createObjectURL(new Blob([text],{type:mime}));let a
- try{a=el('a','',document.body);a.href=url;a.download=name;a.click()}
- finally{if(a)a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+ const url=URL.createObjectURL(new Blob([text],{type:mime}));let a,requested=false
+ try{a=el('a','',document.body);a.href=url;a.download=name;a.click();requested=true}
+ finally{
+  if(a)a.remove()
+  if(requested)setTimeout(()=>URL.revokeObjectURL(url),30000)
+  else URL.revokeObjectURL(url)
+ }
 }
 $('save-session').onclick=()=>{
  if(!session)return
@@ -996,15 +1006,19 @@ $('save-session').onclick=()=>{
  const serialized=JSON.stringify({format:'briefready-review-v1',session,held:[...held],drafts,draftArchive,pendingText:$('reply-text').value,pendingChoice:pendingChoice()},null,2)
  if(new Blob([serialized]).size>BriefWorkflow.MAX_REVIEW_BYTES){fileError('Editable review exceeds the 2 MB restore limit. Save the full text to preserve the work, then reduce draft size.');return}
  try{downloadFile('BriefReady-editable-review.json',serialized,'application/json')}catch{fileError('Could not download the editable review. Your workspace is unchanged.');return}
- exportedSnapshot=snapshot();syncLeaveGuard();note('Editable review downloaded. Keep it private.')
+ exportedSnapshot=snapshot();syncLeaveGuard();note('Editable review download requested. Check that the file is saved before closing. Keep it private.')
 }
 $('save-session-editor').onclick=$('save-session').onclick
 $('load-session').onchange=async e=>{
  const file=e.target.files?.[0];e.target.value='';if(!file)return
+ const sequence=++restoreSequence, before=snapshot()
  try{
   fileError()
   if(file.size>BriefWorkflow.MAX_REVIEW_BYTES)throw Error('Review file is too large.')
-  const data=JSON.parse(await file.text())
+  const contents=await file.text()
+  if(sequence!==restoreSequence)return
+  if(snapshot()!==before){fileError('Your workspace changed while reading the file. Nothing was replaced. Select the file again to restore it.');return}
+  const data=JSON.parse(contents)
   if(data?.format!=='briefready-review-v1'||(data.pendingText!==undefined&&(typeof data.pendingText!=='string'||data.pendingText.length>3000))||!Array.isArray(data.drafts)||data.drafts.length!==4||!data.drafts.every(x=>typeof x==='string'&&x.length<=Drafts.MAX_DRAFT_LENGTH)||!Array.isArray(data.held)||data.held.length>140||!data.held.every(x=>typeof x==='string'&&x.length<=200)||!Array.isArray(data.draftArchive)||data.draftArchive.length>24||!data.draftArchive.every(x=>typeof x==='string'&&x.length<=BriefWorkflow.MAX_REVIEW_BYTES))throw Error('Invalid editable review file.')
   const next=BriefWorkflow.deserialize(JSON.stringify(data.session)),nextHeld=new Set(data.held)
   const restored=BriefWorkflow.audit(next,nextHeld)
@@ -1016,11 +1030,13 @@ $('load-session').onchange=async e=>{
   const retired=choice.question&&!restored.report.questions.some(q=>q.id===choice.question)
   if(retired)choice.question=''
   if((raw.value.trim()||session)&&!confirm('Open this saved review and replace the current workspace?'))return
+  if($('handoff-dialog').open)$('handoff-dialog').close()
+  if($('manual-copy').open)$('manual-copy').close()
   clearComposer();session=next;held=nextHeld;raw.value=next.original;raw.readOnly=false;draftArchive=data.draftArchive;filter='All'
   if(!generate(prepared))throw Error('Could not restore review.')
   const drift=data.drafts.some((draft,i)=>draft!==originals[i])
   drafts=data.drafts.slice();$('reply-text').value=data.pendingText||'';invalidateReply();render(0)
   $('reply-mode').value=choice.mode;$('reply-question').value=choice.question;$('replace-clause').value=choice.clause
   updateGuidance();$('client-workflow').open=!!data.pendingText;syncLeaveGuard();note(retired||next.events.some(e=>e.historicalDecision)?'Editable review restored. Some older decision links are no longer eligible; review the history and pending reply.':drift?'Editable review restored. Saved drafts differ from regenerated scope; review findings before sharing.':'Editable review restored.')
- }catch(error){fileError(error.message||'The selected file could not be restored.')}
+ }catch(error){if(sequence===restoreSequence)fileError(error.message||'The selected file could not be restored.')}
 }

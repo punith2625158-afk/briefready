@@ -113,6 +113,31 @@ const Drafts = (() => {
   if(drafts.some(text=>text.length>MAX_DRAFT_LENGTH))throw Error('This request is too dense to produce a safely editable review. Split it into shorter requests or reduce repeated/conflicting rules. Your previous review is unchanged.')
   return drafts
  }
+ // A current-scope handoff is intentionally separate from internal history,
+ // archived edits, pending replies and the full original request.
+ function clientHandoff(r){
+  const facts=r.facts||[],assessment=r.acceptanceReadiness
+  const questions=r.questions||[],waiting=r.blockedQuestions||[]
+  const critical=questions.filter(q=>q.w>=9)
+  const blocked=assessment?.items.filter(i=>i.status==='blocked')||[]
+  const pending=facts.filter(f=>f.kind==='Unclear')
+  return combine([
+   'Client confirmation requested — draft only, not approval or authorization to start work.',
+   assessment?.summary.reviewLimited?'Assessment limited. Review smaller, complete scopes before agreeing to a quote.':'Please review the requested work, exclusions and outstanding decisions before agreeing to a quote.',
+   block('Requested scope (subject to confirmation)',scopeItems(r).map(s=>'- '+s).concat(r.tasks.length?[]:['- No clear builder tasks identified.'])),
+   block('Excluded from scope',facts.some(f=>f.kind==='Excluded')?unique(facts.filter(f=>f.kind==='Excluded').map(bullet)):['- No explicit exclusions detected; confirm boundaries.']),
+   block('Resolve before proceeding',unique([
+    ...critical.map(q=>'- '+q.q),
+    ...blocked.map(i=>'- '+i.label+': '+i.checks.filter(c=>c.state==='blocked').map(c=>c.reason).join(' ')),
+    ...(r.scopeIntelligence?.issues||[]).filter(i=>i.blocking).map(i=>'- '+i.title+' — '+i.detail),
+    ...(r.dependencies||[]).map(d=>'- '+d.task+' depends on “'+d.prerequisite+'”.')
+   ])),
+   block('Unresolved wording and held scope',unique(pending.map(bullet))),
+   block('Recorded constraints and responsibilities',unique(facts.filter(f=>f.kind==='Constraint'||f.kind==='Owner').map(bullet))),
+   block('Open decisions',questions.filter(q=>q.w<9).map(q=>'- '+q.q).concat(waiting.map(q=>'- Waiting: '+q.q+' — first resolve '+q.blockedBy.join(', ')))),
+   'Before quoting: agree price, scope, exclusions, dates and revision limits. Before starting: confirm accountability and prerequisites. Before delivery: agree measurable acceptance conditions and verify the actual work.'
+  ])
+ }
  // Preserve line structure because a new line can introduce a task.
  const splitLines=text=>text.split(/\r\n|[\r\n\u2028\u2029\u0085\v\f]/)
  const lineKey=line=>line.trim().replace(/[ \t]+/g,' ')
@@ -167,6 +192,6 @@ const Drafts = (() => {
  .replace(/\bBearer[ \t]+[A-Za-z0-9._~+\/-]{12,}={0,2}/gi,'Bearer [TOKEN REDACTED]')
  .replace(/\b(password|passphrase|api[_ -]?key|secret|client[_ -]?secret|access[_ -]?token|refresh[_ -]?token)([ \t]*[:=][ \t]*)(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\r\n\u2028\u2029]+)/gi,'$1$2[SECRET REDACTED]');
 }
- return {titles,MAX_DRAFT_LENGTH,label,make,previewDelta,blockingIssueCount,section,full,changed,shortlist,redactExport}
+ return {titles,MAX_DRAFT_LENGTH,label,make,previewDelta,blockingIssueCount,section,full,changed,shortlist,redactExport,clientHandoff}
 })()
 if(typeof module!=='undefined')module.exports=Drafts
