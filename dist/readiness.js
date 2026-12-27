@@ -201,6 +201,13 @@
     ...facts.filter(f=>f.kind==='Owner'&&!f.conflict&&!f.held&&f.role!=='input'&&deliveryOwner(id,f.quote)).map(f=>evidence(source,f)),
     ...owners.filter(c=>deliveryOwner(id,c.quote)).map(c=>evidence(source,c))
    ].filter(Boolean));
+   // Conflicting explicit owner labels require a decision, not a guessed owner.
+   // Restrict to matching deliverable labels and simple named assignments.
+   const namedOwners=new Set(ownerEvidence.map(e=>{
+    const m=/^(.{1,70}?)\s+owner\s*:\s*([A-Za-z][A-Za-z0-9 ._-]{0,59})$/i.exec(e.quote.trim());
+    return m&&matches(id,m[1])?m[2].trim().toLowerCase().replace(/\s+/g,' '):null;
+   }).filter(Boolean));
+   const ownerConflict=namedOwners.size>1;
    const blockers=safeBlockers.filter(b=>b.tasks.includes(id));
    const inherited=array(analysis.inference).filter(t=>t.task===id).flatMap(t=>array(t.evidence)).map(e=>evidence(source,e)).filter(Boolean);
    const oldGates=array(analysis.dependencies).filter(d=>d.task===id).map(d=>evidence(source,{at:d.at,quote:d.prerequisite})).filter(Boolean);
@@ -210,7 +217,7 @@
     makeCheck('scope',sealed?'pass':open.length?'blocked':'open',sealed?'Explicit deliverable detected without a conflicting or held finding.':open.length?'Scope remains unresolved or held for clarification.':linkedGaps.length?'Unresolved scope decisions: '+linkedGaps.join(', ')+'.':'Confirm this deliverable before committing work.',scoped.map(f=>evidence(source,f))),
     makeCheck('criteria',criterionConflicts.length?'blocked':specified.length>0&&unresolved.length===0?'pass':'open',criterionConflicts.length?'Contradictory exact acceptance counts must be reconciled.':specified.length>0&&unresolved.length===0?'Explicit acceptance wording supplied for this deliverable.':unresolved.length?'Acceptance wording is incomplete or conditional.':'No explicit acceptance criterion mapped to this deliverable.',scopedCriteria.map(c=>evidence(source,c))),
     makeCheck('testability',!criterionConflicts.length&&specified.length>0&&unresolved.length===0&&specified.every(c=>c.testable)?'pass':'open',!criterionConflicts.length&&specified.length>0&&unresolved.length===0&&specified.every(c=>c.testable)?'Every detected criterion has an observable or measurable pass condition.':'Specify measurable pass conditions; this is not proof that tests passed.',scopedCriteria.map(c=>evidence(source,c))),
-    makeCheck('owner',ownerEvidence.length?'pass':'open',ownerEvidence.length?'Explicit accountability wording links an owner to this deliverable.':'Name who owns this deliverable; content ownership alone does not prove accountability.',ownerEvidence),
+    makeCheck('owner',ownerConflict?'open':ownerEvidence.length?'pass':'open',ownerConflict?'Different explicit owner assignments need clarification.':ownerEvidence.length?'Explicit accountability wording links an owner to this deliverable.':'Name who owns this deliverable; content ownership alone does not prove accountability.',ownerEvidence),
     makeCheck('dependencies',blocked?'blocked':'pass',blocked?(blockers.map(b=>b.reason).filter(Boolean).join(' · ')||'An explicit dependency or prerequisite is unresolved.'):'No unresolved prerequisite detected in the supplied request; unknown dependencies are not ruled out.',[...blockers.flatMap(b=>b.evidence),...inherited,...oldGates])
    ];
    const n=checks.filter(c=>c.state==='pass').length;
