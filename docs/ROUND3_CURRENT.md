@@ -76,6 +76,12 @@ These are measurable targets, **not achieved results**.
 
 Milestones depend on evidence from the preceding phase. The numerical targets above are aspirations, not guarantees; publish actual outcomes including failures.
 
+## Judge evaluation protocol
+
+Use the canonical product in a fresh browser session; do not rely on the developer's saved state. Suggested time budget: 30 seconds for the problem and original request, 60 seconds for conflicting evidence and a reviewed reply, 60 seconds for deliverable readiness and editable handoff, 30 seconds for release evidence and limitations.
+
+Record whether the judge can independently locate the original evidence, distinguish a pending decision from confirmed scope, preview a correction before accepting it, identify a blocked deliverable, and export an editable review. Record task completion, elapsed time and errors separately. The three-minute budget is a proposed walkthrough, not a measured independent usability result. Use the qualified release only; candidate planner features are optional and must not be represented as shipped.
+
 ## Submission checklist
 
 | Official item | Where to find it |
