@@ -23,6 +23,9 @@ jobs:
           PIN=$(node -p "require('./harness/qa/browser-quality-pin.json').commit")
           [[ "$PIN" =~ ^[a-f0-9]{40}$ ]]
           echo "sha=$PIN" >> "$GITHUB_OUTPUT"
+          MODE=$(node -p "require('./harness/qa/browser-quality-pin.json').mode || 'all'")
+          [[ "$MODE" == "all" || "$MODE" == "perf-only" ]]
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ steps.pin.outputs.sha }}
@@ -32,6 +35,7 @@ jobs:
         with:
           node-version: '22'
       - name: Install axe-core 4.10.3 in test-only temporary directory
+        if: steps.pin.outputs.mode == 'all'
         continue-on-error: true
         shell: bash
         run: npm install --prefix "$RUNNER_TEMP/briefready-axe" --ignore-scripts --no-audit --no-fund axe-core@4.10.3
@@ -45,7 +49,8 @@ jobs:
       - name: Run local browser audit and timings
         env:
           PIN: ${{ steps.pin.outputs.sha }}
+          MODE: ${{ steps.pin.outputs.mode }}
         shell: bash
         run: |
           test "$(git -C target rev-parse HEAD)" = "$PIN"
-          python harness/qa/pinned-browser-quality.py target "$PIN" "$RUNNER_TEMP/briefready-axe/node_modules/axe-core/axe.min.js"
+          python harness/qa/pinned-browser-quality.py target "$PIN" "$RUNNER_TEMP/briefready-axe/node_modules/axe-core/axe.min.js" "$MODE"
