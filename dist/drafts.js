@@ -98,6 +98,7 @@ const Drafts = (() => {
   ]))
   const brief=combine([
    block('Confirmed requirements',scope.length?scope.map(s=>'- '+s):['No agreed builder tasks identified.']),
+   'Client review requested: Please confirm the scope and exclusions and resolve any open decisions. This draft does not establish client approval.',
    readiness,assessment,dependencies,conflicts,scopeIssues,deliveryDetails,recordedAnswers,stale,constraints,owners,exclusions,unclear,missing
   ])
   const pending=open.filter(f=>!['Timing','Quality','Review wording','Check input'].includes(f.id))

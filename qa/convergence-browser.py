@@ -96,6 +96,32 @@ with sync_playwright() as w:
    assert actual.rstrip('.')==quote,actual
    expect(ready).to_contain_text(quote)
    print(f'PASS disclosure {engine.name} {width}px: visible words {collapsed[0]} vs {expanded[0]}, height {collapsed[1]} vs {expanded[1]}px')
+   original_readiness=ready.inner_text()
+   simulation=p.locator('details').filter(has=p.get_by_text('Simulate a scope change',exact=True)).first
+   simulation.locator(':scope > summary').focus();p.keyboard.press('Enter')
+   manual=p.locator('details.manual-estimates')
+   manual.locator('summary').focus();p.keyboard.press('Enter')
+   calculate=manual.get_by_role('button',name='Calculate estimate difference',exact=True)
+   result=manual.get_by_role('status')
+   calculate.focus();p.keyboard.press('Enter')
+   expect(result).to_contain_text('Enter at least one complete')
+   cases=[
+    (('0.01','0.02','7','12'),('+0.01 currency units','+5 days')),
+    (('4.22','4.12','8','2'),('−0.10 currency units','−6 days')),
+    (('1','1','4','4'),('0.00 currency units','0 days')),
+    (('999999999.99','0','36500','0'),('−999999999.99 currency units','−36500 days')),
+    (('1000000000','2','0','36501'),('Use nonnegative costs','Use a whole number')),
+    (('1.001','2','-1','5'),('Use nonnegative costs','Use a whole number')),
+    (('1','','',''),('Enter both estimates.',))
+   ]
+   for values,phrases in cases:
+    for field,value in zip(manual.locator('input').all(),values):field.fill(value)
+    calculate.click()
+    for phrase in phrases:expect(result).to_contain_text(phrase)
+   assert p.locator('#raw').input_value()==original
+   assert ready.inner_text()==original_readiness
+   assert p.evaluate('localStorage.length+sessionStorage.length')==0
+   assert p.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
    strip.get_by_role('button',name='Record a client reply',exact=True).click()
    p.locator('#reply-mode').select_option('pages')
    p.locator('#reply-text').fill('Make it five pages.')

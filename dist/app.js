@@ -164,6 +164,50 @@ function finding(f,root){
   hold.onclick=()=>toggleHold(key)
  }
 }
+function estimateDifference(before,after,kind){
+ const b=before.trim(),a=after.trim()
+ if(!b&&!a)return ''
+ if(!b||!a)return 'Enter both estimates.'
+ const parse=kind==='cost'?value=>{
+  if(!/^\d{1,9}(?:\.\d{1,2})?$/.test(value))return null
+  const [whole,fraction='']=value.split('.')
+  return Number(whole)*100+Number(fraction.padEnd(2,'0'))
+ }:value=>{
+  if(!/^\d{1,5}$/.test(value)||Number(value)>36500)return null
+  return Number(value)
+ }
+ const start=parse(b),end=parse(a)
+ if(start===null||end===null)return kind==='cost'?'Use nonnegative costs up to 999,999,999.99, with at most two decimals.':'Use a whole number of days from 0 to 36,500.'
+ const diff=end-start,n=Math.abs(diff)
+ const sign=diff>0?'+':diff<0?'−':''
+ const value=kind==='cost'?Math.floor(n/100)+'.'+String(n%100).padStart(2,'0'):String(n)
+ return sign+value+(kind==='cost'?' currency units':' days')
+}
+function renderManualEstimate(parent){
+ const details=el('details','',parent,'manual-estimates')
+ el('summary','Optional: compare your estimates',details)
+ el('p','Enter your own before and after values in the same currency and whole days. These differences are illustrative only, not prices, commitments or readiness decisions. They are not saved.',details,'tip')
+ const fields=el('div','',details,'estimate-fields')
+ function field(label,mode){
+  const wrapper=el('label',label,fields)
+  const input=el('input','',wrapper)
+  input.type='text';input.inputMode=mode;input.autocomplete='off'
+  return input
+ }
+ const costBefore=field('Cost before (same currency)','decimal'),costAfter=field('Cost after (same currency)','decimal')
+ const daysBefore=field('Days before','numeric'),daysAfter=field('Days after','numeric')
+ const button=el('button','Calculate estimate difference',details,'plain')
+ const output=el('div','',details);output.setAttribute('role','status')
+ for(const input of [costBefore,costAfter,daysBefore,daysAfter])input.oninput=()=>output.replaceChildren()
+ button.onclick=()=>{
+  output.replaceChildren()
+  const cost=estimateDifference(costBefore.value,costAfter.value,'cost')
+  const days=estimateDifference(daysBefore.value,daysAfter.value,'days')
+  if(cost)el('p','Cost difference: '+cost,output)
+  if(days)el('p','Duration difference: '+days,output)
+  if(!cost&&!days)el('p','Enter at least one complete before/after pair.',output)
+ }
+}
 function renderFirstAction(root){
  const {facts,tasks,questions}=report
  const channel=questions.find(q=>q.id==='Reminder channel')
@@ -390,6 +434,7 @@ function renderFirstAction(root){
  candidate.value=source;candidate.maxLength=8000;candidate.setAttribute('aria-label','Hypothetical client request')
  const compare=el('button','Compare scope',simulation,'plain')
  const delta=el('div','',simulation);delta.setAttribute('role','status')
+ renderManualEstimate(simulation)
  compare.onclick=()=>{
   delta.replaceChildren()
   try{
@@ -908,6 +953,7 @@ $('save-session').onclick=()=>{
  try{downloadFile('BriefReady-editable-review.json',serialized,'application/json')}catch{fileError('Could not download the editable review. Your workspace is unchanged.');return}
  exportedSnapshot=snapshot();syncLeaveGuard();note('Editable review downloaded. Keep it private.')
 }
+$('save-session-editor').onclick=$('save-session').onclick
 $('load-session').onchange=async e=>{
  const file=e.target.files?.[0];e.target.value='';if(!file)return
  try{
