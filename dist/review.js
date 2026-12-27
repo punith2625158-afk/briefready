@@ -35,6 +35,7 @@ function launchDateKey(clause){
  return {year:year||null,month,day}
 }
 const requiredContentDelivery=/^(?:(?:the|our|your)\s+)?(?:we|i|(?:[a-z][a-z'-]{0,30}\s+){0,4}(?:team|client|owner|customer|editor|manager))\s+(?:will|shall|must)\s+(?:provide|deliver|supply|send|share)\s+(?:(?:the|all)\s+)?required\s+(?:(?:website|site|page|launch)\s+)?(?:copy|content|text)\s+on\s+(.+)$/i
+const passiveRequiredContentDelivery=/^(?:the\s+)?required\s+(?:(?:website|site|page|launch)\s+)?(?:copy|content|text)\s+(?:will arrive|arrives?|will be delivered)\s+on\s+(.+)$/i
 const namedLaunchApproval=/^(?:(?:the|our|your)\s+)?(?:[a-z][a-z'-]{0,30}\s+){0,5}(?:lead|owner|manager|director|coordinator|supervisor|reviewer|approver|client|committee|team)\s+needs? to\s+approve\s+[^!?;]+?\s+before\s+(?:the\s+)?(?:launch|release|publication|go-live|(?:it|they|invoices?)\s+(?:is|are)\s+(?:sent|issued|published))$/i
 const reportMention=/\b(?:pdf|excel|sales|weekly|monthly|daily|scheduled|automated)\s+(?:[a-z]+\s+){0,3}reports?\b/i
 const reportDelivery=/^(?:please\s+)?(?:(do not|don't|don’t|never)\s+)?(?:send|email|deliver)\s+(it|(?:(?:the|a|an)\s+)?(?:(?:pdf|sales|weekly|monthly|daily|email)\s+){0,3}report)\b\s+(.+)$/i
@@ -88,10 +89,10 @@ const releaseCount = /\b(?:launch|release|ship|deliver|publish)\s+(?:only\s+)?(?
 const negative = /\b(?:no|without|exclude[sd]?|excluding|avoid|never|not|don’t|don't|cannot|won't|won’t|isn't|isn’t|mustn't|skip|remove|omit|except)\b/i
 // A global outbound SMS prohibition is distinct from collecting a phone field.
 const smsProhibition = /^(?:please\s+)?(?:never|do not|don['’]t|must not)\s+send\s+(?:SMS|text messages?)$/i
-const smsReminderChannel = /\b(?:(?:via|by|over)\s+(?:SMS|text messages?)|(?:SMS|text message)\s+reminders?)\b/i
-// Recognize channel-before-reminder and reminder-before-channel forms consistently.
-const emailReminderChannel = /\b(?:e-?mail\s+reminders?|reminders?\s+(?:via|by|over)\s+e-?mail)\b/i
-const explicitReminderChannel = /\b(?:(?:e-?mail|SMS|text messages?|WhatsApp|push notifications?)\s+reminders?|reminders?\s+(?:via|by|over)\s+(?:e-?mail|SMS|text messages?|WhatsApp|push notifications?))\b/i
+const reminderChannels=q=>/\breminders?\b/i.test(q)?[...new Set((q.match(/\b(?:e-?mail|SMS|text messages?|WhatsApp|push notifications?)\b/gi)||[]).map(x=>/^(?:sms|text)/i.test(x)?'sms':/^e-?mail/i.test(x)?'email':x.toLowerCase().replace(/s$/,'')))]:[]
+const smsReminderChannel={test:q=>reminderChannels(q).includes('sms')}
+const emailReminderChannel={test:q=>reminderChannels(q).includes('email')}
+const explicitReminderChannel = /\b(?:(?:e-?mail|SMS|text messages?|WhatsApp|push notifications?)\s+reminders?|reminders?\s+(?:via|by|over|using)\s+(?:e-?mail|SMS|text messages?|WhatsApp|push notifications?))\b/i
 const postNegative = /^\s*(?:(?:is|are|will be|must be|shall be|should be)\s+)?(?:explicitly\s+)?(?:not (?:needed|required|allowed|included)|excluded|disabled|isn['’]t (?:needed|required)|aren['’]t (?:needed|required)|out of scope)\b/i
 const route = /\b(?:(?:send|forward|route|deliver|email)\s+(?:all\s+)?(?:form\s+)?(?:submissions|entries|responses|leads|enquir(?:y|ies))|(?:form\s+)?(?:submissions|entries|responses|leads)\s+(?:(?:should|must|will)\s+)?(?:go|are sent))\s+(?:to|into)\s+(?!(?:there|somewhere|TBD|an? inbox|the usual|someone|our email address)\b)\S+/i
 const windowRule = /\b(?:book\w*|slots?|available|appointments?|hours)\b/i
@@ -447,10 +448,11 @@ function review(source,held=new Set()) {
    add('Launch date','Constraint',s,at)
    continue
   }
-  const deliveryDate=requiredContentDelivery.exec(words)
+  const namedDelivery=requiredContentDelivery.exec(words)
+  const deliveryDate=namedDelivery||passiveRequiredContentDelivery.exec(words)
   if(deliveryDate&&launchDateKey('Launch date is '+deliveryDate[1])?.year){
    add('Content delivery','Constraint',s,at)
-   add('Responsibility','Owner',s,at)
+   if(namedDelivery)add('Responsibility','Owner',s,at)
    continue
   }
   if(namedLaunchApproval.test(words)&&!negative.test(words)&&!uncertainWords.test(words)){
@@ -503,7 +505,7 @@ function review(source,held=new Set()) {
    continue
   }
   // Explicit prerequisites are constraints, not permission to execute immediately.
-  if(/\b(?:only after|not until|conditional on|subject to|depends on)\b/i.test(words)&&/\b(?:approval|approves?|sign[ -]?off|confirmation|confirms?|permission|consent)\b/i.test(words)){
+  if(/\b(?:(?:only )?after|not until|conditional on|subject to|depends on)\b/i.test(words)&&/\b(?:approval|approves?|sign[ -]?off|confirmation|confirms?|permission|consent)\b/i.test(words)){
    add('Approval dependency','Constraint',s,at)
    ask('Approval dependency','Who provides the required approval, and how will it be recorded?',9,'Execution is conditional on an explicit approval prerequisite.')
   }
@@ -574,7 +576,7 @@ function review(source,held=new Set()) {
   const paymentEmail=/\bpayment\s+(?:(?:confirmation|notification)\s+)?e-?mails?\b/i.exec(words)
   const emailSend=/\b(?:send|deliver|sending)\s+(?:(?:confirmation|notification|reminder|marketing|payment(?:\s+(?:confirmation|notification))?)\s+)?(?:e-?mails?|(?:notifications?|reminders?)\s+(?:by|via)\s+e-?mail)\b/i
   const reminderAction=/\b(?:send|provide|schedule|set up|enable|add)\b[^.!?]*\breminders?\b/i.test(words)
-  if(emailSend.test(words)||reminderAction&&emailReminderChannel.test(words)||negative.test(words)&&/\b(?:use|via|by|over)\s+e-?mail\b/i.test(words))add('Outbound email',role,s,at)
+  if(/^(?:no|without)\s+outbound\s+e-?mail$/i.test(words)||emailSend.test(words)||reminderAction&&emailReminderChannel.test(words)||negative.test(words)&&/\b(?:use|via|by|over|using)\s+e-?mail\b/i.test(words))add('Outbound email',role,s,at)
   if(smsProhibition.test(words))add('Outbound SMS','Excluded',s,at)
   if(reminderAction)add('Reminders',role,s,at)
   for(const [id,re] of terms) {
@@ -675,9 +677,15 @@ function review(source,held=new Set()) {
  if(present('Outbound SMS','Excluded')){
   const affected=facts.filter(f=>f.id==='Reminders'&&f.kind==='Required'&&smsReminderChannel.test(f.quote))
   if(affected.length){
-   affected.forEach(f=>{f.kind='Unclear';f.conflict=true})
+   affected.forEach(f=>{f.kind='Unclear';f.conflict=true;for(const g of facts)if(g.id==='Outbound email'&&g.kind==='Required'&&g.at===f.at&&g.quote===f.quote)g.kind='Unclear'})
    ask('Reminders','The request specifies and prohibits SMS reminders. Which channel is permitted?',11,'One channel is both requested and excluded.')
   }
+ }
+ // A channel-specific prohibition need not ban reminders using a different channel.
+ const reminderAllows=facts.filter(f=>f.id==='Reminders'&&f.kind==='Required')
+ for(const deny of facts.filter(f=>f.id==='Reminders'&&f.kind==='Excluded')){
+  const channels=reminderChannels(deny.quote)
+  if(channels.length&&reminderAllows.length&&reminderAllows.every(f=>!reminderChannels(f.quote).some(c=>channels.includes(c))))deny.kind='Constraint'
  }
  const emailProhibited=present('Outbound email','Excluded')
  const conflictChannel=emailProhibited&&facts.some(f=>f.id==='Reminders'&&f.kind==='Required'&&emailReminderChannel.test(f.quote))
@@ -813,7 +821,7 @@ function review(source,held=new Set()) {
   const launch=launches.find(f=>launchDateKey(f.quote)?.year)
   const launchDay=dayValue(launch&&launchDateKey(launch.quote))
   const late=facts.filter(f=>f.id==='Content delivery'&&f.kind==='Constraint').filter(f=>{
-   const date=requiredContentDelivery.exec(f.quote)?.[1]
+   const date=(requiredContentDelivery.exec(f.quote)||passiveRequiredContentDelivery.exec(f.quote))?.[1]
    return date&&dayValue(launchDateKey('Launch date is '+date))>launchDay
   })
   if(late.length){
@@ -951,7 +959,7 @@ function review(source,held=new Set()) {
  // Evidence-backed cross-clause dependency graph. A separately requested task
  // cannot remain confirmed when another clause explicitly gates that same task.
  const dependencyFacts=[]
- const dependencyPattern=/^(?:please\s+)?(.+?)\s+(?:only after|not until|subject to|conditional on|depends on|requires?|needs?)\s+(.+)$/i
+ const dependencyPattern=/^(?:please\s+)?(.+?)\s+(?:(?:only )?after|not until|subject to|conditional on|depends on|requires?|needs?)\s+(.+)$/i
  for(const c of decisions){
   const m=dependencyPattern.exec(c.words)
   if(!m||!/(?:approval|approves?|sign[ -]?off|confirmation|confirms?|permission|consent)/i.test(m[2]))continue
@@ -972,8 +980,8 @@ function review(source,held=new Set()) {
  if(approvalClauses.length&&approvalClauses.every(f=>linkedApprovalOffsets.has(f.at)))questions.delete('Approval dependency')
  // Explicit uncertainty about the exact same standalone feature can
  // invalidate a previously requested task, in either clause order.
- for(const f of facts.filter(f=>f.kind==='Unclear'&&!f.conflict&&!f.field&&/^(?:maybe|possibly|perhaps)\s+(?:add|include|enable|implement|build)\s+/i.test(f.quote))){
-  const target=f.quote.replace(/^(?:maybe|possibly|perhaps)\s+(?:add|include|enable|implement|build)\s+(?:an? |the )?/i,'')
+ for(const f of facts.filter(f=>f.kind==='Unclear'&&!f.conflict&&!f.field&&(/^(?:maybe|possibly|perhaps)\s+(?:add|include|enable|implement|build)\s+/i.test(f.quote)||/^(?:the )?[^,.!?]{1,70}\s+(?:is|are)\s+optional$/i.test(f.quote)))){
+  const target=f.quote.replace(/^(?:maybe|possibly|perhaps)\s+(?:add|include|enable|implement|build)\s+(?:an? |the )?/i,'').replace(/^(?:the )?([^,.!?]{1,70})\s+(?:is|are)\s+optional$/i,'$1')
   const earlier=facts.filter(g=>g.kind==='Required'&&g.id===f.id&&!g.field&&g.quote.toLowerCase()===target.toLowerCase())
   if(!earlier.length)continue
   recordConflict('Optional or required',[...earlier,f],[f.id],'The same feature is both requested and marked optional.')

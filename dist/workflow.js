@@ -5,7 +5,7 @@
  const review=typeof module!=='undefined'?require('./integrated-review.js'):(...args)=>root.reviewProject(...args)
  const draftOutput=typeof module!=='undefined'?require('./drafts.js'):Drafts
  const validPreviews=new WeakMap()
- const MAX_EVENTS=24, MAX_SOURCE=8000
+ const MAX_EVENTS=24, MAX_SOURCE=8000, MAX_REVIEW_BYTES=2000000
  const quantity=/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|single)[ -]pages?\b/gi
  const canon=s=>s.trim().replace(/\s+/g,' ').toLowerCase()
  const projectIds=new Set(['Website','App','Dashboard','Design','Store','Report','Documentation'])
@@ -250,13 +250,15 @@
  // Replay only validated operations. Never trust imported offsets, signatures,
  // executable content, prototypes or saved generated output.
  function deserialize(input){
-  if(typeof input!=='string'||input.length>200000)throw Error('Invalid or oversized review file.')
+  if(typeof input!=='string'||input.length>MAX_REVIEW_BYTES)throw Error('Invalid or oversized review file.')
   const data=JSON.parse(input)
   if(!data||data.schema!==1||!Array.isArray(data.events)||data.events.length>MAX_EVENTS)throw Error('Invalid review format.')
   let s=create(data.original)
   const timeline=[]
   for(const e of data.events){
    if(!e||!['accepted','rejected','undone'].includes(e.status)||!Number.isSafeInteger(e.createdVersion)||e.createdVersion<1||!Array.isArray(e.holds)||e.holds.length>140||!e.holds.every(x=>typeof x==='string'&&x.length<=200))throw Error('Invalid reply history.')
+   const validDecision=id=>typeof id==='string'&&id.length>0&&id.length<=200&&!/[\u0000-\u001f\u007f]/u.test(id)
+   if(e.question&&(!validDecision(e.question.id)||typeof e.question.signature!=='string')||e.historicalDecision!==undefined&&(!validDecision(e.historicalDecision)||e.question))throw Error('Invalid saved decision link.')
    timeline.push({version:e.createdVersion,action:'create',e})
    if(e.status==='undone'){
     if(!Number.isSafeInteger(e.undoneVersion)||e.undoneVersion<=e.createdVersion)throw Error('Invalid undo record.')
@@ -272,17 +274,22 @@
     s=undo(s);continue
    }
    if(e.id!=='reply-'+(s.events.length+1))throw Error('Invalid reply identity.')
-   const p=preview(s,e.text,{mode:e.mode,clause:e.mode==='clause'?e.replace?.[0]:null,questionId:e.question?.id||null},new Set(e.holds))
+   const held=new Set(e.holds), oldId=e.question?.id
+   // A rule update may retire a question. Replay exactly the same evidence,
+   // but retain the old decision as inert history, never as an answered fact.
+   const historical=e.historicalDecision||oldId&&!audit(s,held).report.questions.some(q=>q.id===oldId)&&oldId
+   const p=preview(s,e.text,{mode:e.mode,clause:e.mode==='clause'?e.replace?.[0]:null,questionId:historical?null:oldId||null},held)
    if(JSON.stringify(p.event.replace)!==JSON.stringify(e.replace))throw Error('Replacement evidence does not match the saved messages.')
    s=commit(s,p,e.status!=='rejected')
+   if(historical)s.events.at(-1).historicalDecision=historical
   }
   if(s.version!==data.version)throw Error('Saved version does not match the revision history.')
   audit(s)
   return s
  }
  function history(session){
-  return session.events.map(e=>e.id+' — '+e.status.toUpperCase()+'\n'+e.text+(e.question?'\nLinked decision: '+e.question.id:'')+(e.replace.length?(e.status==='accepted'?'\nSuperseded evidence: ':'\nProposed replacement (inactive): ')+e.replace.map(r=>r.messageId+' ['+r.start+', '+r.end+']: “'+r.quote+'”').join('; '):'')).join('\n\n')
+  return session.events.map(e=>e.id+' — '+e.status.toUpperCase()+'\n'+e.text+(e.question?'\nLinked decision: '+e.question.id:e.historicalDecision?'\nHistorical decision link (no longer eligible; not treated as answered): '+e.historicalDecision:'')+(e.replace.length?(e.status==='accepted'?'\nSuperseded evidence: ':'\nProposed replacement (inactive): ')+e.replace.map(r=>r.messageId+' ['+r.start+', '+r.end+']: “'+r.quote+'”').join('; '):'')).join('\n\n')
  }
- const api={create,effective,locate,clauses,audit,rankQuestions,preview,commit,undo,serialize,deserialize,history}
+ const api={MAX_REVIEW_BYTES,create,effective,locate,clauses,audit,rankQuestions,preview,commit,undo,serialize,deserialize,history}
  if(typeof module!=='undefined')module.exports=api;else root.BriefWorkflow=api
 })(globalThis)

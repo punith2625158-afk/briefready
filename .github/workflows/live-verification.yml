@@ -15,6 +15,9 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Wait for exact release bytes on main push
+        if: github.event_name == 'push'
+        run: bash qa/wait-for-production.sh
       - name: Verify deployed assets and headers
         shell: bash
         run: |

@@ -17,6 +17,7 @@ const examples=[
 let report,source='',originals=[],drafts=[],selected=0,timer,held=new Set(),filter='All'
 let session=null, effectiveView=null, pendingReply=null, draftArchive=[], projectedStates=[]
 const edited=()=>drafts.some((s,i)=>s!==originals[i])
+const workspaceChanges=()=>edited()||held.size||session?.events.length||draftArchive.length||$('reply-text').value.trim()
 // Register the navigation guard only while user-created work is at risk.
 function warnBeforeLeave(event){event.preventDefault();event.returnValue=''}
 let exportedSnapshot=null
@@ -53,6 +54,10 @@ function note(text){
  $('status').textContent=text
  timer=setTimeout(()=>$('status').textContent='',2700)
 }
+function fileError(message=''){
+ $('review-file-error').textContent=message
+ if(message)note(message)
+}
 function count(){
  const n=raw.value.length
  $('count').textContent=n.toLocaleString('en-US')+' / 8,000'
@@ -65,9 +70,10 @@ function count(){
  syncLeaveGuard()
 }
 function resetView(value){
- if(value===''&&raw.value.trim()&&!edited()&&!held.size&&!session?.events.length&&!$('reply-text').value.trim()&&!confirm('Clear the current request?'))return false
- if((edited()||held.size||session?.events.length||$('reply-text').value.trim())&&!confirm('Replace this review? Edits, holds and reply history will be cleared. Save an editable review file first.'))return false
+ if(value===''&&raw.value.trim()&&!workspaceChanges()&&!confirm('Clear the current request?'))return false
+ if(workspaceChanges()&&!confirm('Replace this review? Edits, archived drafts, holds and reply history will be cleared. Save an editable review file first.'))return false
  exportedSnapshot=null
+ fileError()
  source='';report=null;held.clear();filter='All';session=null;effectiveView=null;pendingReply=null;draftArchive=[]
  clearComposer();$('client-workflow').open=false;$('reply-history').open=false
  for(const id of ['reply-outcome','reply-preview','reply-history-list','reply-question','replace-clause'])$(id).replaceChildren()
@@ -88,7 +94,7 @@ function resetView(value){
 }
 function example(i,run){
  if(!i)return
- if(raw.value.trim()&&raw.value!==examples[i]&&!edited()&&!held.size&&!confirm('Replace the current request with this example?'))return
+ if(raw.value.trim()&&raw.value!==examples[i]&&!workspaceChanges()&&!confirm('Replace the current request with this example?'))return
  if(resetView(examples[i])&&run)generate()
 }
 function focusPanel(){
@@ -158,7 +164,7 @@ function renderFirstAction(root){
  const {facts,tasks,questions}=report
  const channel=questions.find(q=>q.id==='Reminder channel')
  const reminder=facts.filter(f=>f.id==='Reminders'&&!f.held)
- const followup=channel&&reminder.length
+ const hasPendingReminder=channel&&reminder.length
  const limited=facts.find(f=>f.id==='Launch date'&&f.conflict)||facts.find(f=>f.held||f.conflict)||facts.find(f=>f.dependency)
  const primaryConflict=report.conflicts?.[0]
  const primaryScope=report.scopeIntelligence?.issues.find(i=>i.blocking)||null
@@ -166,9 +172,10 @@ function renderFirstAction(root){
  const dependency=facts.find(f=>f.id==='Approval dependency'&&f.kind==='Constraint')||facts.find(f=>f.id==='Task dependency'&&report.graph?.blockedTasks?.length)
  const approvalQuestion=questions.find(q=>q.w>=9&&q.reason.startsWith('This feature cannot be committed'))
  const approvalFact=approvalQuestion&&facts.find(f=>f.kind==='Unclear'&&Drafts.label(f)===approvalQuestion.id)
+ const followup=hasPendingReminder&&!primaryScope&&!primaryConflict&&!limited&&!dependency&&!approvalFact
  const blocker=followup?'Reminder delivery':primaryScope?primaryScope.title:primaryConflict?primaryConflict.type:limited?Drafts.label(limited):dependency?dependency.id:approvalFact?Drafts.label(approvalFact):''
  const ask=questions[0]
- const confirmed=tasks.filter(id=>!followup||id!=='Reminders').map(id=>facts.find(f=>f.id===id&&f.kind==='Required')).filter(Boolean)
+ const confirmed=tasks.filter(id=>!hasPendingReminder||id!=='Reminders').map(id=>facts.find(f=>f.id===id&&f.kind==='Required')).filter(Boolean)
  const strip=el('section','',root,'first-action')
  strip.setAttribute('aria-labelledby','first-action-title')
  el('h3','Start here',strip).id='first-action-title'
@@ -538,7 +545,7 @@ function render(i){
  $('reasons').hidden=i!==3
  hint()
 }
-function generate(){
+function generate(prepared=null){
  count()
  if(raw.value.length>8000){raw.focus();return}
  if(!/[\p{L}\d]/u.test(raw.value)){
@@ -548,7 +555,7 @@ function generate(){
  let next,nextOriginals,view,nextStates
  try{
   if(!session)session=BriefWorkflow.create(raw.value)
-  view=BriefWorkflow.audit(session,held);next=view.report;nextOriginals=Drafts.make(next);nextStates=RequirementLifecycle.project(next,view.eff.text)
+  view=prepared?.view||BriefWorkflow.audit(session,held);next=view.report;nextOriginals=prepared?.drafts||Drafts.make(next);nextStates=prepared?.states||RequirementLifecycle.project(next,view.eff.text)
  }catch(error){
   $('msg').textContent=error.message||'Could not review this message. Check the text and try again.'
   if(!raw.readOnly)session=null
@@ -771,6 +778,7 @@ function refreshWorkflow(){
   const item=el('div','',history,'readiness-row')
   el('strong',event.id+' · '+event.status,item)
   el('p',event.text,item)
+  if(event.historicalDecision)el('p','Historical decision link: '+event.historicalDecision+' (not treated as answered).',item,'tip')
   const replaced=report.supersededAnswers.find(a=>a.messageId===event.id)
   if(replaced)el('p','Answer superseded by '+replaced.by+'. Kept for reference.',item,'tip')
   for(const r of event.replace)el('p',(event.status==='accepted'?'Superseded ':'Proposed change to ')+r.messageId+' ['+r.start+', '+r.end+'): “'+r.quote+'”',item,'tip')
@@ -890,30 +898,34 @@ function downloadFile(name,text,mime){
 }
 $('save-session').onclick=()=>{
  if(!session)return
+ fileError()
  const serialized=JSON.stringify({format:'briefready-review-v1',session,held:[...held],drafts,draftArchive,pendingText:$('reply-text').value,pendingChoice:pendingChoice()},null,2)
- if(new Blob([serialized]).size>2000000){note('Editable review exceeds the 2 MB restore limit. Save the full text to preserve the work, then reduce draft size.');return}
- downloadFile('BriefReady-editable-review.json',serialized,'application/json')
+ if(new Blob([serialized]).size>BriefWorkflow.MAX_REVIEW_BYTES){fileError('Editable review exceeds the 2 MB restore limit. Save the full text to preserve the work, then reduce draft size.');return}
+ try{downloadFile('BriefReady-editable-review.json',serialized,'application/json')}catch{fileError('Could not download the editable review. Your workspace is unchanged.');return}
  exportedSnapshot=snapshot();syncLeaveGuard();note('Editable review downloaded. Keep it private.')
 }
 $('load-session').onchange=async e=>{
  const file=e.target.files?.[0];e.target.value='';if(!file)return
  try{
-  if(file.size>2000000)throw Error('Review file is too large.')
+  fileError()
+  if(file.size>BriefWorkflow.MAX_REVIEW_BYTES)throw Error('Review file is too large.')
   const data=JSON.parse(await file.text())
-  if(data?.format!=='briefready-review-v1'||(data.pendingText!==undefined&&(typeof data.pendingText!=='string'||data.pendingText.length>3000))||!Array.isArray(data.drafts)||data.drafts.length!==4||!data.drafts.every(x=>typeof x==='string'&&x.length<=Drafts.MAX_DRAFT_LENGTH)||!Array.isArray(data.held)||data.held.length>140||!data.held.every(x=>typeof x==='string'&&x.length<=200)||!Array.isArray(data.draftArchive)||data.draftArchive.length>24||!data.draftArchive.every(x=>typeof x==='string'&&x.length<=800000))throw Error('Invalid editable review file.')
+  if(data?.format!=='briefready-review-v1'||(data.pendingText!==undefined&&(typeof data.pendingText!=='string'||data.pendingText.length>3000))||!Array.isArray(data.drafts)||data.drafts.length!==4||!data.drafts.every(x=>typeof x==='string'&&x.length<=Drafts.MAX_DRAFT_LENGTH)||!Array.isArray(data.held)||data.held.length>140||!data.held.every(x=>typeof x==='string'&&x.length<=200)||!Array.isArray(data.draftArchive)||data.draftArchive.length>24||!data.draftArchive.every(x=>typeof x==='string'&&x.length<=BriefWorkflow.MAX_REVIEW_BYTES))throw Error('Invalid editable review file.')
   const next=BriefWorkflow.deserialize(JSON.stringify(data.session)),nextHeld=new Set(data.held)
   const restored=BriefWorkflow.audit(next,nextHeld)
-  Drafts.make(restored.report)
-  const choice=data.pendingChoice||{question:'',clause:'',mode:'append'}
+  const prepared={view:restored,drafts:Drafts.make(restored.report),states:RequirementLifecycle.project(restored.report,restored.eff.text)}
+  const choice={...(data.pendingChoice||{question:'',clause:'',mode:'append'})}
   if(!['append','pages','clause'].includes(choice.mode)||typeof choice.question!=='string'||typeof choice.clause!=='string'||
-   choice.question&&!restored.report.questions.some(q=>q.id===choice.question)||
+   choice.question.length>200||/[\u0000-\u001f\u007f]/u.test(choice.question)||
    choice.clause&&(choice.mode!=='clause'||!BriefWorkflow.clauses(restored.eff).some(c=>JSON.stringify(c)===choice.clause)))throw Error('Invalid saved reply selection.')
+  const retired=choice.question&&!restored.report.questions.some(q=>q.id===choice.question)
+  if(retired)choice.question=''
   if((raw.value.trim()||session)&&!confirm('Open this saved review and replace the current workspace?'))return
   clearComposer();session=next;held=nextHeld;raw.value=next.original;raw.readOnly=false;draftArchive=data.draftArchive;filter='All'
-  if(!generate())throw Error('Could not restore review.')
+  if(!generate(prepared))throw Error('Could not restore review.')
   const drift=data.drafts.some((draft,i)=>draft!==originals[i])
   drafts=data.drafts.slice();$('reply-text').value=data.pendingText||'';invalidateReply();render(0)
   $('reply-mode').value=choice.mode;$('reply-question').value=choice.question;$('replace-clause').value=choice.clause
-  updateGuidance();$('client-workflow').open=!!data.pendingText;syncLeaveGuard();note(drift?'Editable review restored. Saved drafts differ from regenerated scope; review findings before sharing.':'Editable review restored.')
- }catch(error){note(error.message||'The selected file could not be restored.')}
+  updateGuidance();$('client-workflow').open=!!data.pendingText;syncLeaveGuard();note(retired||next.events.some(e=>e.historicalDecision)?'Editable review restored. Some older decision links are no longer eligible; review the history and pending reply.':drift?'Editable review restored. Saved drafts differ from regenerated scope; review findings before sharing.':'Editable review restored.')
+ }catch(error){fileError(error.message||'The selected file could not be restored.')}
 }

@@ -42,9 +42,10 @@
   <div><h1>Turn client requests into actionable briefs</h1>
   <p>Paste a client message. Review what is confirmed, resolve missing decisions, and share an editable project brief.</p></div>
   <div class="actions" id="exports" hidden>
+   <button id="save-session" class="primary">Save editable review file</button>
    <button class="plain" id="print-review"><svg aria-hidden="true" focusable="false"><use href="#print-icon"/></svg>Print</button>
    <button id="download"><svg aria-hidden="true" focusable="false"><use href="#doc"/></svg>Save as text</button>
-   <button id="all" class="primary" hidden><svg aria-hidden="true" focusable="false"><use href="#copy-icon"/></svg>Copy all</button>
+   <button id="all" hidden><svg aria-hidden="true" focusable="false"><use href="#copy-icon"/></svg>Copy all</button>
   </div>
  </div>
  <div class="grid">
@@ -68,7 +69,7 @@
    </div>
    <div id="msg" role="alert"></div>
    <button class="primary" id="run"><svg aria-hidden="true" focusable="false"><use href="#scan"/></svg><span>Review request</span><kbd aria-hidden="true">Ctrl ↵</kbd></button>
-   <div class="review-import"><label for="load-session">Restore an editable review file</label><input id="load-session" type="file" accept=".json,application/json"><p class="tip">Files contain client text. Nothing is automatically saved in this browser.</p></div>
+   <div class="review-import"><label for="load-session">Restore an editable review file</label><input id="load-session" type="file" accept=".json,application/json"><p class="tip">Files contain client text. Nothing is automatically saved in this browser.</p><p id="review-file-error" role="alert"></p></div>
    <p class="privacy" id="reminder"><svg aria-hidden="true" focusable="false"><use href="#shield"/></svg><span>Processed locally using rules, not a language model. Remove sensitive details before pasting.</span></p>
    <div id="source-info" hidden>
     <div class="bar"><strong id="evidence-label"></strong><button class="plain" id="back-result">Back to review</button></div>
@@ -92,7 +93,7 @@
     <button id="quick-demo"><svg aria-hidden="true" focusable="false"><use href="#book"/></svg>Try an interactive example</button>
    </div>
    <div id="result" hidden>
-    <p class="tip" id="review-guide">2. Check the findings against the original message. Resolve open questions, then edit and share your brief. Save your progress before closing this tab.</p>
+    <p class="tip" id="review-guide">2. Check the findings against the original message. Resolve open questions, then edit and share your brief. Use Save editable review file before closing this tab.</p>
     <details id="client-workflow" class="workflow-card">
      <summary><strong>Add client reply</strong><span id="history-count" class="tip"></span></summary>
      <p class="tip">Paste the client's answer to resolve a question or update a requirement. Preview what changes before accepting; the original request stays intact.</p>
@@ -109,7 +110,6 @@
      <p id="reply-error" role="status" class="tip"></p>
      <section id="reply-preview" aria-label="Reply preview" tabindex="-1" hidden></section>
      <details id="reply-history"><summary>Reply history</summary><div id="reply-history-list"></div></details>
-     <div class="actions"><button id="save-session" class="plain">Save editable review file</button></div>
     </details>
     <div id="tabs" role="radiogroup" aria-label="Review sections"></div>
     <div id="facts"></div>
@@ -140,7 +140,7 @@
  <h3>Start with a message</h3><p>Paste one English request, or try a sample. BriefReady uses local rules to find common website, app and design requirements. It can miss context or unfamiliar wording.</p>
  <h3>Check the evidence</h3><p>Choose any quoted finding to locate the original text. Use Hold if a task needs confirmation. It moves out of the generated checklist until you restore it. Exclusions stay separate.</p>
  <h3>Prepare the handoff</h3><p>Edit the brief, checklist or questions. Copy a section, copy the first five questions, or save the whole review with its source. Edits to one draft leave other sections unchanged. Use Add client reply to preview and accept changes without rewriting the original.</p>
- <p class="notice">The app keeps work in this tab. Save or copy your review before refreshing or closing the page. No client message goes to a model or server.</p>
+ <p class="notice">The app keeps work in this tab. Use Save editable review file before refreshing or closing the page. Text export and copying are for sharing, not restoring the workspace. No client message goes to a model or server.</p>
 </dialog>
 <script src="review.js"></script><script src="drafts.js"></script><script src="requirement-state.js"></script><script src="scope-intelligence.js"></script><script src="readiness.js"></script><script src="integrated-review.js"></script><script src="workflow.js"></script><script src="app.js"></script>
 </body></html>

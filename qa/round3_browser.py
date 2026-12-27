@@ -108,6 +108,57 @@ def channel_reply_checks(b,engine,width):
  c.close()
  print(f'PASS reminder channel answer and undo {engine.name} {width}px')
 
+def recovery_checks(b,engine,temp):
+ c=b.new_context(viewport={'width':1280,'height':850},accept_downloads=True)
+ p=c.new_page();p.goto(url)
+ guard=lambda: p.evaluate("!window.dispatchEvent(new Event('beforeunload',{cancelable:true}))")
+ p.locator('#raw').fill('Build a website. Add login.');p.locator('#run').click()
+ expect(p.locator('#save-session')).to_be_visible()
+ assert guard()
+ with p.expect_download() as dl:p.locator('#download').click()
+ assert guard(), 'plain text export is not an editable backup'
+ choices={'accept':True}
+ def dialog(d):
+  if choices['accept']:d.accept()
+  else:d.dismiss()
+ p.on('dialog',dialog)
+ for name in ('Brief','Checklist','Questions'):
+  p.get_by_role('radio',name=name,exact=True).click()
+  p.locator('#out').fill(('q\n'*17000)+name)
+ p.get_by_role('radio',name='Findings',exact=True).click()
+ p.get_by_role('button',name='Hold Website',exact=True).first.click()
+ p.get_by_role('button',name='Resume Website',exact=True).first.click()
+ choices['accept']=False
+ p.locator('#run').click()
+ assert p.locator('#raw').evaluate('(e)=>e.readOnly')
+ p.locator('#examples').select_option(label='Booking app')
+ expect(p.locator('#raw')).to_have_value('Build a website. Add login.')
+ with p.expect_download() as dl:p.locator('#save-session').click()
+ saved=Path(temp)/f'archive-{engine.name}.json';dl.value.save_as(saved)
+ data=json.loads(saved.read_text())
+ assert len(data['draftArchive'])>=1 and 'q\nq\n' in ''.join(data['draftArchive'])
+ assert not guard()
+ choices['accept']=True
+ p.reload()
+ p.locator('#load-session').set_input_files(saved)
+ expect(p.locator('#status')).to_contain_text('Editable review restored')
+ bad=Path(temp)/f'invalid-{engine.name}.json';bad.write_text('{}')
+ p.locator('#load-session').set_input_files(bad)
+ expect(p.locator('#review-file-error')).to_contain_text('Invalid editable review file')
+ expect(p.locator('#raw')).to_have_value('Build a website. Add login.')
+ with p.expect_download() as dl:p.locator('#save-session').click()
+ restored=Path(temp)/f'restored-{engine.name}.json';dl.value.save_as(restored)
+ assert json.loads(restored.read_text())['draftArchive']==data['draftArchive']
+ p.reload()
+ p.locator('#raw').fill('Build a three-page website. Build a five-page website. Send reminders.')
+ p.locator('#run').click()
+ expect(p.get_by_role('button',name='Resolve page count',exact=True)).to_be_visible()
+ for width in (320,390,768,1024,1440):
+  p.set_viewport_size({'width':width,'height':850})
+  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
+ c.close()
+ print(f'PASS recovery, durable error, copy guard, conflict priority and reflow {engine.name}')
+
 with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
  for engine in (w.chromium,w.webkit):
   b=engine.launch()
@@ -179,6 +230,7 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
    print(f'PASS {engine.name} {width}px: conflict, preview, accept, source, answer, duplicate, reject, undo, save/restore, invalid import, export, blocked storage, local traffic')
    revision_checks(b,engine,width,temp)
    channel_reply_checks(b,engine,width)
+  recovery_checks(b,engine,temp)
   b.close()
  # Verify public submission destinations from a fresh, unauthenticated session.
  if os.environ.get('BRIEFREADY_TEST_URL'):
