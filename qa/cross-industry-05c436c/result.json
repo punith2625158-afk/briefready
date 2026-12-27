@@ -1,0 +1,2274 @@
+{
+  "commit": "05c436c7e46c50cbc4e9192b59a0d28c74604735",
+  "bankSHA256": "77bff87c2fab43d043e906487c382f03bb2ac75fc43efb94e48db51090e12d0b",
+  "total": {
+    "cases": 30,
+    "labels": 98,
+    "correct": 90,
+    "TP": 65,
+    "FP": 2,
+    "FN": 1,
+    "blockTP": 6,
+    "blockFN": 4,
+    "unexpectedBlocks": 2,
+    "quotes": 444,
+    "invalid": 0,
+    "errors": 0
+  },
+  "rows": [
+    {
+      "id": "B01",
+      "domain": "Freelancing",
+      "checks": [
+        {
+          "label": "Website",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "website"
+            ]
+          ]
+        },
+        {
+          "label": "Blog",
+          "exp": "O",
+          "actual": "O",
+          "pass": true,
+          "facts": [
+            [
+              "Unclear",
+              "I might need a blog if my articles are ready"
+            ]
+          ]
+        },
+        {
+          "label": "Contact form",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "contact form"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "Website",
+        "Contact form"
+      ],
+      "blocked": [],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 12,
+      "invalid": [],
+      "questions": [
+        [
+          "Page names",
+          "Which pages should the website include, and is the blog part of this release?"
+        ],
+        [
+          "Form routing",
+          "Which fields should the form collect, and where should submissions go?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Content owner",
+          "Who will provide the text, images and other content?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B02",
+      "domain": "Freelancing",
+      "checks": [
+        {
+          "label": "Website",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "website"
+            ]
+          ]
+        },
+        {
+          "label": "Search",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "search"
+            ]
+          ]
+        },
+        {
+          "label": "Chat",
+          "exp": "X",
+          "actual": "X",
+          "pass": true,
+          "facts": [
+            [
+              "Excluded",
+              "We need search, not a live chat feature"
+            ]
+          ]
+        },
+        {
+          "label": "Login",
+          "exp": "X",
+          "actual": "X",
+          "pass": true,
+          "facts": [
+            [
+              "Excluded",
+              "No login"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "Website",
+        "Search"
+      ],
+      "blocked": [],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 14,
+      "invalid": [],
+      "questions": [
+        [
+          "Page names",
+          "How many pages do you need, and what should each cover?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Content owner",
+          "Who will provide the text, images and other content?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B03",
+      "domain": "Freelancing",
+      "checks": [
+        {
+          "label": "Website",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "website"
+            ]
+          ]
+        },
+        {
+          "label": "Gallery",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "gallery"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "Website",
+        "Gallery"
+      ],
+      "blocked": [],
+      "missingBlocks": [
+        "Launch"
+      ],
+      "extraBlocks": [],
+      "quotes": 10,
+      "invalid": [],
+      "questions": [
+        [
+          "Page names",
+          "How many pages do you need, and what should each cover?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Content owner",
+          "Who will provide the text, images and other content?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B04",
+      "domain": "Web development",
+      "checks": [
+        {
+          "label": "Dashboard",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "inventory dashboard"
+            ]
+          ]
+        },
+        {
+          "label": "Export",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "Export"
+            ]
+          ]
+        },
+        {
+          "label": "Filters",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "filters"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "Dashboard",
+        "Export",
+        "Filters"
+      ],
+      "blocked": [],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 12,
+      "invalid": [],
+      "questions": [
+        [
+          "Dashboard data",
+          "Which data sources should the dashboard use?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B05",
+      "domain": "Web development",
+      "checks": [
+        {
+          "label": "App",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "web app"
+            ]
+          ]
+        },
+        {
+          "label": "Map",
+          "exp": "X",
+          "actual": "R",
+          "pass": false,
+          "facts": [
+            [
+              "Required",
+              "map"
+            ]
+          ]
+        },
+        {
+          "label": "Profile",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "profile"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "App",
+        "Map",
+        "Profile"
+      ],
+      "blocked": [],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 12,
+      "invalid": [],
+      "questions": [
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Content owner",
+          "Who will provide the text, images and other content?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B06",
+      "domain": "Web development",
+      "checks": [
+        {
+          "label": "Website",
+          "exp": "R",
+          "actual": "O",
+          "pass": false,
+          "facts": [
+            [
+              "Unclear",
+              "website"
+            ]
+          ]
+        }
+      ],
+      "tasks": [],
+      "blocked": [
+        "Website"
+      ],
+      "missingBlocks": [
+        "Launch"
+      ],
+      "extraBlocks": [
+        "Website"
+      ],
+      "quotes": 10,
+      "invalid": [],
+      "questions": [
+        [
+          "Launch date",
+          "The stated launch dates differ. Which launch date applies?"
+        ],
+        [
+          "Website",
+          "Could you clarify “website”?"
+        ]
+      ]
+    },
+    {
+      "id": "B07",
+      "domain": "E-commerce",
+      "checks": [
+        {
+          "label": "Store",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "online store"
+            ]
+          ]
+        },
+        {
+          "label": "Reviews",
+          "exp": "O",
+          "actual": "R",
+          "pass": false,
+          "facts": [
+            [
+              "Required",
+              "Product reviews"
+            ]
+          ]
+        },
+        {
+          "label": "Wishlist",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "Add a wishlist"
+            ]
+          ]
+        },
+        {
+          "label": "Chat",
+          "exp": "X",
+          "actual": "X",
+          "pass": true,
+          "facts": [
+            [
+              "Excluded",
+              "Exclude live chat"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "Store",
+        "Reviews",
+        "Wishlist"
+      ],
+      "blocked": [],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 14,
+      "invalid": [],
+      "questions": [
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Content owner",
+          "Who will provide the text, images and other content?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B08",
+      "domain": "E-commerce",
+      "checks": [
+        {
+          "label": "Store",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "online store"
+            ]
+          ]
+        },
+        {
+          "label": "Payments",
+          "exp": "O",
+          "actual": "O",
+          "pass": true,
+          "facts": [
+            [
+              "Unclear",
+              "payment processing"
+            ],
+            [
+              "Unclear",
+              "Do not include payment processing"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "Store"
+      ],
+      "blocked": [
+        "Payments"
+      ],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 14,
+      "invalid": [],
+      "questions": [
+        [
+          "Payments",
+          "The request conflicts on payments. Which version applies?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Content owner",
+          "Who will provide the text, images and other content?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B09",
+      "domain": "E-commerce",
+      "checks": [
+        {
+          "label": "Store",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "online store"
+            ],
+            [
+              "Required",
+              "Product listings"
+            ]
+          ]
+        },
+        {
+          "label": "Filters",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "filters"
+            ]
+          ]
+        },
+        {
+          "label": "Payments",
+          "exp": "O",
+          "actual": "O",
+          "pass": true,
+          "facts": [
+            [
+              "Unclear",
+              "The checkout is permitted only after compliance approval"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "Store",
+        "Filters"
+      ],
+      "blocked": [],
+      "missingBlocks": [
+        "Payments"
+      ],
+      "extraBlocks": [],
+      "quotes": 18,
+      "invalid": [],
+      "questions": [
+        [
+          "Approval dependency",
+          "Who provides the required approval, and how will it be recorded?"
+        ],
+        [
+          "Payments",
+          "What is the exact scope or exception for “The checkout is permitted only after compliance approval”?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Content owner",
+          "Who will provide the text, images and other content?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B10",
+      "domain": "SaaS",
+      "checks": [
+        {
+          "label": "App",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "platform"
+            ]
+          ]
+        },
+        {
+          "label": "Audit log",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "audit logs"
+            ]
+          ]
+        },
+        {
+          "label": "File upload",
+          "exp": "O",
+          "actual": "O",
+          "pass": true,
+          "facts": [
+            [
+              "Unclear",
+              "Maybe add file uploads"
+            ]
+          ]
+        },
+        {
+          "label": "Password reset",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "Password reset is mandatory"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "App",
+        "Audit log",
+        "Password reset"
+      ],
+      "blocked": [],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 16,
+      "invalid": [],
+      "questions": [
+        [
+          "File upload",
+          "Could you clarify “Maybe add file uploads”?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Reset method",
+          "How should a user verify ownership before resetting a password?"
+        ],
+        [
+          "Content owner",
+          "Who will provide the text, images and other content?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B11",
+      "domain": "SaaS",
+      "checks": [
+        {
+          "label": "App",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "web app"
+            ]
+          ]
+        },
+        {
+          "label": "Login",
+          "exp": "O",
+          "actual": "O",
+          "pass": true,
+          "facts": [
+            [
+              "Unclear",
+              "Login must not be included"
+            ],
+            [
+              "Unclear",
+              "login"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "App"
+      ],
+      "blocked": [
+        "Login"
+      ],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 14,
+      "invalid": [],
+      "questions": [
+        [
+          "Login",
+          "The request conflicts on login. Which version applies?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Content owner",
+          "Who will provide the text, images and other content?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B12",
+      "domain": "SaaS",
+      "checks": [
+        {
+          "label": "Dashboard",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "dashboard"
+            ]
+          ]
+        },
+        {
+          "label": "Export",
+          "exp": "O",
+          "actual": "?",
+          "pass": false,
+          "facts": []
+        },
+        {
+          "label": "Login",
+          "exp": "O",
+          "actual": "?",
+          "pass": false,
+          "facts": []
+        }
+      ],
+      "tasks": [
+        "Dashboard"
+      ],
+      "blocked": [
+        "Export",
+        "Login"
+      ],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 16,
+      "invalid": [],
+      "questions": [
+        [
+          "Scope · dependency-scope-unconfirmed-19-0",
+          "Confirm whether export and login belong in this release."
+        ],
+        [
+          "Scope · dependency-scope-unconfirmed-42-1",
+          "Confirm whether login and export belong in this release."
+        ],
+        [
+          "Scope · dependency-cycle-19-2",
+          "Which prerequisite should change to break the cycle?"
+        ],
+        [
+          "Dashboard data",
+          "Which metrics and data sources should the dashboard use?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Access",
+          "Who can sign in and what can each role access?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B13",
+      "domain": "Mobile applications",
+      "checks": [
+        {
+          "label": "App",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "mobile app"
+            ]
+          ]
+        },
+        {
+          "label": "Map",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "map"
+            ]
+          ]
+        },
+        {
+          "label": "Chat",
+          "exp": "O",
+          "actual": "O",
+          "pass": true,
+          "facts": [
+            [
+              "Unclear",
+              "We'll decide whether to include chat later"
+            ]
+          ]
+        },
+        {
+          "label": "Notifications",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "notifications"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "App",
+        "Map",
+        "Notifications"
+      ],
+      "blocked": [],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 16,
+      "invalid": [],
+      "questions": [
+        [
+          "Chat",
+          "Could you clarify “We'll decide whether to include chat later”?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Content owner",
+          "Who will provide the text, images and other content?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B14",
+      "domain": "Mobile applications",
+      "checks": [
+        {
+          "label": "App",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "app"
+            ]
+          ]
+        },
+        {
+          "label": "File upload",
+          "exp": "X",
+          "actual": "X",
+          "pass": true,
+          "facts": [
+            [
+              "Excluded",
+              "Omit file uploads"
+            ]
+          ]
+        },
+        {
+          "label": "Map",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "map"
+            ]
+          ]
+        },
+        {
+          "label": "Search",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "search"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "App",
+        "Map",
+        "Search"
+      ],
+      "blocked": [],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 18,
+      "invalid": [],
+      "questions": [
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Content owner",
+          "Who will provide the text, images and other content?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B15",
+      "domain": "Mobile applications",
+      "checks": [
+        {
+          "label": "App",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "app"
+            ]
+          ]
+        },
+        {
+          "label": "Notifications",
+          "exp": "O",
+          "actual": "O",
+          "pass": true,
+          "facts": [
+            [
+              "Unclear",
+              "Add notifications only if the client confirms their consent"
+            ]
+          ]
+        },
+        {
+          "label": "Profile",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "profile"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "App",
+        "Profile"
+      ],
+      "blocked": [],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 12,
+      "invalid": [],
+      "questions": [
+        [
+          "Notifications",
+          "What is the exact scope or exception for “Add notifications only if the client confirms their consent”?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Content owner",
+          "Who will provide the text, images and other content?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B16",
+      "domain": "Design agencies",
+      "checks": [
+        {
+          "label": "Design",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "brand identity"
+            ],
+            [
+              "Unclear",
+              "We may need a brochure"
+            ]
+          ]
+        },
+        {
+          "label": "Gallery",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "gallery"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "Design",
+        "Gallery"
+      ],
+      "blocked": [],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 12,
+      "invalid": [],
+      "questions": [
+        [
+          "Design",
+          "Could you clarify “We may need a brochure”?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Content owner",
+          "Who will provide the text, images and other content?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B17",
+      "domain": "Design agencies",
+      "checks": [
+        {
+          "label": "Design",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "brochure"
+            ]
+          ]
+        },
+        {
+          "label": "Website",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "website"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "Design",
+        "Website"
+      ],
+      "blocked": [],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 10,
+      "invalid": [],
+      "questions": [
+        [
+          "Visitor actions",
+          "What should visitors be able to do on the site?"
+        ],
+        [
+          "Page names",
+          "How many pages do you need, and what should each cover?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Content owner",
+          "Who will provide the text, images and other content?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B18",
+      "domain": "Design agencies",
+      "checks": [
+        {
+          "label": "Design",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "brand identity"
+            ],
+            [
+              "Required",
+              "prototype"
+            ]
+          ]
+        },
+        {
+          "label": "Website",
+          "exp": "X",
+          "actual": "X",
+          "pass": true,
+          "facts": [
+            [
+              "Excluded",
+              "No website or blog work is included"
+            ]
+          ]
+        },
+        {
+          "label": "Blog",
+          "exp": "X",
+          "actual": "X",
+          "pass": true,
+          "facts": [
+            [
+              "Excluded",
+              "No website or blog work is included"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "Design"
+      ],
+      "blocked": [],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 12,
+      "invalid": [],
+      "questions": [
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Content owner",
+          "Who will provide the text, images and other content?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B19",
+      "domain": "Education",
+      "checks": [
+        {
+          "label": "App",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "platform"
+            ]
+          ]
+        },
+        {
+          "label": "Search",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "search"
+            ]
+          ]
+        },
+        {
+          "label": "Filters",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "filters"
+            ]
+          ]
+        },
+        {
+          "label": "Notifications",
+          "exp": "O",
+          "actual": "O",
+          "pass": true,
+          "facts": [
+            [
+              "Unclear",
+              "Notifications are optional"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "App",
+        "Search",
+        "Filters"
+      ],
+      "blocked": [],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 16,
+      "invalid": [],
+      "questions": [
+        [
+          "Notifications",
+          "Could you clarify “Notifications are optional”?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Content owner",
+          "Who will provide the text, images and other content?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B20",
+      "domain": "Education",
+      "checks": [
+        {
+          "label": "App",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "web app"
+            ]
+          ]
+        },
+        {
+          "label": "Booking",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "Booking"
+            ]
+          ]
+        },
+        {
+          "label": "Cancellation",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "Cancellation is required"
+            ]
+          ]
+        },
+        {
+          "label": "Payments",
+          "exp": "X",
+          "actual": "X",
+          "pass": true,
+          "facts": [
+            [
+              "Excluded",
+              "Do not include student payments"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "App",
+        "Booking",
+        "Cancellation"
+      ],
+      "blocked": [],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 14,
+      "invalid": [],
+      "questions": [
+        [
+          "Booking flow",
+          "Which time slots are available, and who confirms a booking?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Cancellation rules",
+          "When may a user cancel and are there any restrictions?"
+        ],
+        [
+          "Content owner",
+          "Who will provide the text, images and other content?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B21",
+      "domain": "Education",
+      "checks": [
+        {
+          "label": "Website",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "website"
+            ]
+          ]
+        },
+        {
+          "label": "Contact form",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "registration form"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "Website",
+        "Contact form"
+      ],
+      "blocked": [],
+      "missingBlocks": [
+        "Launch"
+      ],
+      "extraBlocks": [],
+      "quotes": 10,
+      "invalid": [],
+      "questions": [
+        [
+          "Page names",
+          "How many pages do you need, and what should each cover?"
+        ],
+        [
+          "Form routing",
+          "Which fields should the form collect, and where should submissions go?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Content owner",
+          "Who will provide the text, images and other content?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B22",
+      "domain": "Healthcare administration",
+      "checks": [
+        {
+          "label": "App",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "app"
+            ]
+          ]
+        },
+        {
+          "label": "Booking",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "appointment"
+            ],
+            [
+              "Required",
+              "booking"
+            ]
+          ]
+        },
+        {
+          "label": "Reminders",
+          "exp": "O",
+          "actual": "?",
+          "pass": false,
+          "facts": []
+        },
+        {
+          "label": "Cancellation",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "Add cancellation"
+            ]
+          ]
+        },
+        {
+          "label": "Payments",
+          "exp": "X",
+          "actual": "X",
+          "pass": true,
+          "facts": [
+            [
+              "Excluded",
+              "Exclude online payments"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "App",
+        "Booking",
+        "Cancellation"
+      ],
+      "blocked": [],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 20,
+      "invalid": [],
+      "questions": [
+        [
+          "Booking flow",
+          "Which time slots are available, and who confirms a booking?"
+        ],
+        [
+          "Review wording · 35",
+          "Could you clarify “Include reminders by SMS?”?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Cancellation rules",
+          "When may a user cancel and are there any restrictions?"
+        ],
+        [
+          "Content owner",
+          "Who will provide the text, images and other content?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B23",
+      "domain": "Healthcare administration",
+      "checks": [
+        {
+          "label": "Website",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "website"
+            ]
+          ]
+        },
+        {
+          "label": "Booking",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "booking"
+            ]
+          ]
+        },
+        {
+          "label": "Login",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "login"
+            ]
+          ]
+        },
+        {
+          "label": "Chat",
+          "exp": "X",
+          "actual": "X",
+          "pass": true,
+          "facts": [
+            [
+              "Excluded",
+              "Patient chat is out of scope"
+            ]
+          ]
+        },
+        {
+          "label": "File upload",
+          "exp": "O",
+          "actual": "O",
+          "pass": true,
+          "facts": [
+            [
+              "Unclear",
+              "File uploads are optional"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "Website",
+        "Booking",
+        "Login"
+      ],
+      "blocked": [],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 18,
+      "invalid": [],
+      "questions": [
+        [
+          "Page names",
+          "How many pages do you need, and what should each cover?"
+        ],
+        [
+          "Booking flow",
+          "Which time slots are available, and who confirms a booking?"
+        ],
+        [
+          "File upload",
+          "Could you clarify “File uploads are optional”?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Access",
+          "Who can sign in and what can each role access?"
+        ],
+        [
+          "Content owner",
+          "Who will provide the text, images and other content?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B24",
+      "domain": "Healthcare administration",
+      "checks": [
+        {
+          "label": "App",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "system"
+            ]
+          ]
+        },
+        {
+          "label": "Booking",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "appointment"
+            ],
+            [
+              "Required",
+              "booking system"
+            ],
+            [
+              "Required",
+              "Booking"
+            ]
+          ]
+        },
+        {
+          "label": "Cancellation",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "Include cancellation"
+            ],
+            [
+              "Required",
+              "Booking must work before cancellation"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "App",
+        "Booking",
+        "Cancellation"
+      ],
+      "blocked": [],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 24,
+      "invalid": [],
+      "questions": [
+        [
+          "Booking flow",
+          "Which time slots are available, and who confirms a booking?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Cancellation rules",
+          "When may a user cancel and are there any restrictions?"
+        ],
+        [
+          "Content owner",
+          "Who will provide the text, images and other content?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B25",
+      "domain": "Logistics",
+      "checks": [
+        {
+          "label": "App",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "platform"
+            ]
+          ]
+        },
+        {
+          "label": "Inventory tracking",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "inventory tracking"
+            ]
+          ]
+        },
+        {
+          "label": "Barcode scanning",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "barcode scanning"
+            ]
+          ]
+        },
+        {
+          "label": "Map",
+          "exp": "O",
+          "actual": "O",
+          "pass": true,
+          "facts": [
+            [
+              "Unclear",
+              "We might need a map"
+            ]
+          ]
+        },
+        {
+          "label": "Payments",
+          "exp": "X",
+          "actual": "X",
+          "pass": true,
+          "facts": [
+            [
+              "Excluded",
+              "No online payments"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "App",
+        "Inventory tracking",
+        "Barcode scanning"
+      ],
+      "blocked": [],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 18,
+      "invalid": [],
+      "questions": [
+        [
+          "Map",
+          "Could you clarify “We might need a map”?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Content owner",
+          "Who will provide the text, images and other content?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B26",
+      "domain": "Logistics",
+      "checks": [
+        {
+          "label": "Dashboard",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "dashboard"
+            ]
+          ]
+        },
+        {
+          "label": "Barcode scanning",
+          "exp": "X",
+          "actual": "X",
+          "pass": true,
+          "facts": [
+            [
+              "Excluded",
+              "Barcode scanning is explicitly excluded"
+            ]
+          ]
+        },
+        {
+          "label": "Export",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "CSV export"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "Dashboard",
+        "Export"
+      ],
+      "blocked": [],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 10,
+      "invalid": [],
+      "questions": [
+        [
+          "Dashboard data",
+          "Which metrics and data sources should the dashboard use?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B27",
+      "domain": "Logistics",
+      "checks": [
+        {
+          "label": "App",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "app"
+            ]
+          ]
+        },
+        {
+          "label": "Inventory tracking",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "inventory tracking"
+            ]
+          ]
+        },
+        {
+          "label": "Notifications",
+          "exp": "O",
+          "actual": "O",
+          "pass": true,
+          "facts": [
+            [
+              "Unclear",
+              "notifications"
+            ]
+          ]
+        },
+        {
+          "label": "Login",
+          "exp": "X",
+          "actual": "O",
+          "pass": false,
+          "facts": [
+            [
+              "Unclear",
+              "Login is excluded"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "App",
+        "Inventory tracking"
+      ],
+      "blocked": [
+        "Login",
+        "Notifications"
+      ],
+      "missingBlocks": [],
+      "extraBlocks": [
+        "Login"
+      ],
+      "quotes": 28,
+      "invalid": [],
+      "questions": [
+        [
+          "Scope · blocked-prerequisite-53-0",
+          "Can notifications proceed before login is resolved?"
+        ],
+        [
+          "Login",
+          "The request conflicts on login. Which version applies?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Content owner",
+          "Who will provide the text, images and other content?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B28",
+      "domain": "Data analytics",
+      "checks": [
+        {
+          "label": "Data pipeline",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "data pipeline"
+            ]
+          ]
+        },
+        {
+          "label": "Dashboard",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "dashboard"
+            ]
+          ]
+        },
+        {
+          "label": "Report",
+          "exp": "O",
+          "actual": "?",
+          "pass": false,
+          "facts": []
+        },
+        {
+          "label": "Data migration",
+          "exp": "X",
+          "actual": "X",
+          "pass": true,
+          "facts": [
+            [
+              "Excluded",
+              "Exclude data migration"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "Data pipeline",
+        "Dashboard"
+      ],
+      "blocked": [],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 12,
+      "invalid": [],
+      "questions": [
+        [
+          "Dashboard data",
+          "Which metrics and data sources should the dashboard use?"
+        ],
+        [
+          "Pipeline",
+          "Which inputs, outputs and refresh schedule should the pipeline support?"
+        ],
+        [
+          "Review wording · 43",
+          "Could you clarify “We may need automated reports”?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B29",
+      "domain": "Data analytics",
+      "checks": [
+        {
+          "label": "Dashboard",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "sales dashboard"
+            ]
+          ]
+        },
+        {
+          "label": "Filters",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "filters"
+            ]
+          ]
+        },
+        {
+          "label": "Export",
+          "exp": "O",
+          "actual": "O",
+          "pass": true,
+          "facts": [
+            [
+              "Unclear",
+              "CSV export"
+            ],
+            [
+              "Unclear",
+              "CSV export is not required"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "Dashboard",
+        "Filters"
+      ],
+      "blocked": [
+        "Export"
+      ],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 18,
+      "invalid": [],
+      "questions": [
+        [
+          "Export",
+          "The request conflicts on export. Which version applies?"
+        ],
+        [
+          "Dashboard data",
+          "Which data sources should the dashboard use?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    },
+    {
+      "id": "B30",
+      "domain": "Data analytics",
+      "checks": [
+        {
+          "label": "Dashboard",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "dashboard"
+            ]
+          ]
+        },
+        {
+          "label": "Data migration",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "data migration"
+            ]
+          ]
+        },
+        {
+          "label": "Data pipeline",
+          "exp": "X",
+          "actual": "X",
+          "pass": true,
+          "facts": [
+            [
+              "Excluded",
+              "not a data pipeline"
+            ]
+          ]
+        },
+        {
+          "label": "Search",
+          "exp": "R",
+          "actual": "R",
+          "pass": true,
+          "facts": [
+            [
+              "Required",
+              "search"
+            ]
+          ]
+        }
+      ],
+      "tasks": [
+        "Dashboard",
+        "Data migration",
+        "Search"
+      ],
+      "blocked": [],
+      "missingBlocks": [],
+      "extraBlocks": [],
+      "quotes": 14,
+      "invalid": [],
+      "questions": [
+        [
+          "Dashboard data",
+          "Which metrics and data sources should the dashboard use?"
+        ],
+        [
+          "Migration",
+          "Which source and destination systems are involved, and what must be transferred?"
+        ],
+        [
+          "Deadline",
+          "What is the target delivery date?"
+        ],
+        [
+          "Acceptance",
+          "What must pass before you approve delivery?"
+        ]
+      ]
+    }
+  ]
+}
