@@ -289,6 +289,10 @@ function review(source,held=new Set()) {
  const facts=[],gaps=[],questions=new Map(),seen=new Set(),decisions=[]
  const taskTerms=terms.filter(([id])=>!constraintIds.has(id)),termCache=new Map()
  const taskIds=part=>{if(!termCache.has(part))termCache.set(part,taskTerms.filter(([,re])=>re.test(part)).map(([id])=>id));return termCache.get(part)}
+ // Bare "uploads" is a feature alias only in an exact dependency operand
+ // or an explicit standalone instruction, never in arbitrary contextual prose.
+ const bareUploadOperand=/^(?:(?:add|build|implement|create|include|support|set up|enable)\s+)?(?:the\s+)?uploads$/i
+ const dependencyIds=part=>bareUploadOperand.test(part.trim())?['File upload']:taskIds(part)
  const gatePattern=/^(?:please\s+)?(?:the\s+)?(.+?)\s+(?:depends? on|requires? completion of|can only start after)\s+(.+)$/i
  const allClauses=[];const conflictPairs=[];const gatedTasks=new Set()
  const clauseOf=f=>allClauses.find(c=>f.at>=c.at&&f.at+f.quote.length<=c.at+c.quote.length)||{at:f.at,quote:f.quote}
@@ -562,10 +566,10 @@ function review(source,held=new Set()) {
   // A direct build command followed by a single named prerequisite is a
   // sequencing gate, not authorization to implement the prerequisite.
   const shortAfter=/^(?:please\s+)?((?:add|build|implement|create|include|support|set up|enable)\s+.{1,60}?)\s+(?:only\s+)?after\s+(?:the\s+)?(.{1,50})$/i.exec(words)
-  const shortTask=shortAfter&&taskTerms.some(([,re])=>new RegExp('^(?:'+re.source+')$','i').test(shortAfter[2]))
+  const shortTask=shortAfter&&(bareUploadOperand.test(shortAfter[2])||taskTerms.some(([,re])=>new RegExp('^(?:'+re.source+')$','i').test(shortAfter[2])))
   const gate=gatePattern.exec(words)||(shortTask?shortAfter:null)
   if(gate&&!/\b(?:not|never|without|unless|maybe|optional|or)\b/i.test(words)){
-   const left=taskIds(gate[1]),right=taskIds(gate[2])
+   const left=dependencyIds(gate[1]),right=dependencyIds(gate[2])
    if(left.length===1&&right.length===1&&left[0]!==right[0]){
     entry.gate={task:left[0],requires:right[0]}
     add('Task dependency','Constraint',s,at)
@@ -574,6 +578,11 @@ function review(source,held=new Set()) {
     if(/^(?:add|build|implement|create|include|support|set up|enable)\b/i.test(gate[1]))add(left[0],'Required',s,at)
     continue
    }
+  }
+  const bareUploadCommand=/^(?:please\s+)?(?:(no|without|(?:do not|don['’]t|never|must not)\s+(?:add|include|enable|support|implement|allow))|(?:add|include|enable|support|implement|allow))\s+(?:the\s+)?uploads$/i.exec(words)
+  if(bareUploadCommand){
+   add('File upload',source[at+s.length]==='?'?'Unclear':bareUploadCommand[1]?'Excluded':'Required',s,at)
+   continue
   }
   const context=(id)=>add(id,eligible?'Constraint':role==='Required'?'Unclear':role,s,at)
   if(owner)add('Responsibility',role==='Required'?'Owner':'Unclear',s,at)
