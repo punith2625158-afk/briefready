@@ -38,3 +38,25 @@ A separately reproduced fault in a mixed deliverable sentence assigned neither c
 - Qualified runtime: [c2df79b](https://github.com/punith2625158-afk/briefready/commit/c2df79b7c1477149204f31e466093185325f9676), merged via [PR 30](https://github.com/punith2625158-afk/briefready/pull/30).
 - 1,525/1,525 Node regression entries passed; six new tests and five browser handoff cases, including the mixed website/app example. Semantic and domain diagnostics, disclosed replay and ranking experiment completed successfully. Both [push CI](https://github.com/punith2625158-afk/briefready/actions/runs/52073939159) and [PR CI](https://github.com/punith2625158-afk/briefready/actions/runs/52073951923) passed, including browser tests.
 - Fresh generated audit: **1,000,000/1,000,000** passes, 50 base scenarios, zero invariant failures, 371.993 seconds. Local command `node million-audit.cjs 'page-scope final candidate on ffc6456'`; tested `dist/review.js` Git blob d86021e14bc5c3cf148e7b40482031e6be7715fd, byte-identical to qualified runtime c2df79b. The original command label refers to the base and working candidate. This is a repeated generated classifier corpus, not one million unique briefs, browser actions or human assessments. It is not additive evidence of accuracy.
+
+## Independent judge replay — 27 Dec 2026, afternoon
+
+A fresh, anonymous browser reviewer exercised a dental booking request, SMS
+clarification preview/apply, editing, Copy all (clipboard independently read),
+empty input, refresh and a separate brochure request. It detected a release-only
+approval being incorrectly treated as a development blocker. Independent
+semantic replay also uncovered an incompatible "up to" budget bound and a bare
+passive field prohibition not recognized as negative evidence.
+
+The candidate fixes exact clause-level release scope, separates associated
+requirements from actually blocked requirements in readiness, compares explicit
+upper/lower budget limits in common currencies, and recognizes unconditional
+unscoped passive field exclusions. Actor-scoped/conditional passive clauses
+remain unresolved rather than asserting global prohibitions. No general
+natural-language comprehension or human usability study is claimed.
+
+Six new regression entries; two of the launch checks verify explicit
+build remains actionable and the release remains blocked. Full candidate
+suite: 1,531/1,531 Node entries passed. Three new end-to-end cases are
+included in the existing Chromium/WebKit convergence test. The version-pinned
+PDF remains unchanged; this audit records subsequent engineering work.
