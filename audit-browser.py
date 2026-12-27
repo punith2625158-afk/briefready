@@ -30,6 +30,31 @@ def assert_compact_confirmed_scope(browser):
       noOverflow:document.documentElement.scrollWidth<=innerWidth};
   }""")
   print(f'Confirmed-scope geometry {width}px: {measured}',flush=True)
+
+  # WCAG contrast pilot: computed colors, not screenshots or an AA certificate.
+  # Reduced motion removes transitions so both sampled states are settled.
+  p.emulate_media(reduced_motion='reduce')
+  p.mouse.move(0,0)
+  def ratio_sample():
+   return chips.first.evaluate("""el=>{
+     const style=getComputedStyle(el), parent=getComputedStyle(el.parentElement);
+     const lightness=color=>{
+       const rgb=color.match(/\\d+(?:\\.\\d+)?/g).slice(0,3).map(Number).map(x=>x/255)
+         .map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+       return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+     };
+     const ratio=(x,y)=>(Math.max(lightness(x),lightness(y))+.05)/(Math.min(lightness(x),lightness(y))+.05);
+     return {text:style.color,fill:style.backgroundColor,border:style.borderTopColor,surface:parent.backgroundColor,
+       borderFill:ratio(style.borderTopColor,style.backgroundColor),borderSurface:ratio(style.borderTopColor,parent.backgroundColor),
+       textFill:ratio(style.color,style.backgroundColor)};
+   }""")
+  normal=ratio_sample()
+  chips.first.hover()
+  assert chips.first.evaluate("(el)=>el.matches(':hover')")
+  hover=ratio_sample()
+  p.mouse.move(0,0)
+  print(f'Confirmed-scope computed contrast {width}px: normal={normal}; hover={hover}',flush=True)
+  measured['contrastPass']=all(x['borderFill']>=3 and x['borderSurface']>=3 and x['textFill']>=4.5 for x in (normal,hover))
   assert measured['fits'] and measured['moreBelow'] and measured['noOverflow'],(width,measured)
   chips.first.focus()
   assert chips.first.evaluate('(el)=>el===document.activeElement')
@@ -39,6 +64,7 @@ def assert_compact_confirmed_scope(browser):
   con.close()
  # Three short evidence chips must use fewer than three stacked rows.
  assert all(m['rows']<=2 for m in metrics),metrics
+ assert all(m['contrastPass'] for m in metrics),metrics
 
 with sync_playwright() as w:
  b=w.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox'])
