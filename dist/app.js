@@ -745,11 +745,8 @@ $('copy').onclick=()=>copy(Drafts.section(selected,drafts[selected],originals[se
 $('shortlist').onclick=()=>copy(Drafts.shortlist(drafts[3],originals[3]))
 $('all').onclick=()=>copy(full())
 $('download').onclick=()=>{
- const file=new Blob([full()],{type:'text/plain;charset=utf-8'})
- const a=document.createElement('a')
- a.href=URL.createObjectURL(file);a.download='BriefReady-review.txt'
- document.body.append(a);a.click();a.remove()
- setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ try{downloadFile('BriefReady-review.txt',full(),'text/plain;charset=utf-8')}
+ catch{note('Could not download the review. Your work is unchanged. Try copying the review or downloading again.')}
 }
 $('print-review').onclick=()=>window.print()
 window.onbeforeprint=()=>$('printout').textContent=report?full():raw.value
@@ -989,8 +986,9 @@ $('undo-reply').onclick=()=>{
  }catch(error){session=prior;draftArchive.length=archiveCount;$('reply-error').textContent=error.message}
 }
 function downloadFile(name,text,mime){
- const a=el('a','',document.body);a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name
- a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ const url=URL.createObjectURL(new Blob([text],{type:mime}));let a
+ try{a=el('a','',document.body);a.href=url;a.download=name;a.click()}
+ finally{if(a)a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 }
 $('save-session').onclick=()=>{
  if(!session)return
