@@ -87,6 +87,7 @@ Review every result with the client. Deterministic English rules do not infer ar
 
 ## Documentation
 
+- [Advanced product intelligence](docs/ADVANCED_PRODUCT_INTELLIGENCE.md) — eight capabilities, reproduced examples, scoped regression evidence and limitations.
 - [Adversarial release qualification](docs/ADVERSARIAL_RELEASE.md) — reproduced risks, recovery and current-scope sharing acceptance gates.
 - [Current release, test evidence, roadmap and submission checklist](docs/ROUND3_CURRENT.md) — authoritative, version-pinned.
 - [Final product PDF](docs/BriefReady_Round3.pdf) — judge-facing report.
