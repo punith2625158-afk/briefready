@@ -51,3 +51,15 @@ The [frozen 18-brief raw result](https://github.com/punith2625158-afk/briefready
 The [competitive capability matrix](./ROUND3_COMPETITIVE_EVIDENCE.md) compares official documented features and unverified specifics only. The pinned internal adaptive comparison covered 48/53 versus 47/53 decisions, at 68 versus 63 estimated effort units and one extra turn; neither this nor the synthetic tests is an external head-to-head. M18 remains **PARTIAL**.
 
 The assessment remains 9 PASS / 11 PARTIAL, conservative 90/100 internal baseline, not official marks. Nothing in this addendum changes the assessed release or production.
+
+
+## Supplemental M15/M17 evidence — 2026-12-27
+
+The latest merged release is [`b51f160b410b080ca0122ce117e16c5d0b52c707`](https://github.com/punith2625158-afk/briefready/commit/b51f160b410b080ca0122ce117e16c5d0b52c707), Vercel READY; its qualified candidate had **1,595/1,595** registered tests. The prior one-crore property audit remains pinned to `fbd319e`; it is not a claim that every later release was re-audited.
+
+The separate [browser quality report](https://github.com/punith2625158-afk/briefready/blob/audit/pinned-browser-quality/qa/PINNED_BROWSER_QUALITY_RESULTS.md) and [raw results](https://github.com/punith2625158-afk/briefready/blob/audit/pinned-browser-quality/qa/PINNED_BROWSER_QUALITY_RESULTS.json) were actually run on [`6052725f9f5cb87e9d84eb2dfdb0eb67f398b82f`](https://github.com/punith2625158-afk/briefready/commit/6052725f9f5cb87e9d84eb2dfdb0eb67f398b82f), not on `b51f160`. The subsequent change was a Review classifier lexical guard, not UI/CSS, but these measurements are not a fresh later-release qualification.
+
+- **M15 (still PARTIAL):** [axe-core 4.10.3 Chromium run](https://github.com/punith2625158-afk/briefready/actions/runs/52111660804), 12/12 actual states at 360px and 1280px, zero automatically detected violations, seven incomplete contrast-rule instances affecting nine node instances requiring human review. Reflow and edited JSON recovery passed at both widths; no recorded page errors. No manual physical-device/assistive-technology certification.
+- **M17 (still PARTIAL):** [performance-only rerun](https://github.com/punith2625158-afk/briefready/actions/runs/52112005777) collected 24 local navigation and click-to-second-frame samples. Median FCP fresh/reload: 56/32ms (360px), 76/40ms (1280px). Median trusted Review click to second animation frame fresh/reload: 50.6/28.7ms and 50.4/27.95ms respectively. Small controlled sample only; one 1280px reload FCP was 208ms. No field, public Internet, LCP/INP or physical-device performance claim. First timing-harness CSP evaluation error and approved test-side correction are preserved in the linked report.
+
+No module status or numerical baseline is automatically upgraded by these supplemental results. The controlled local/automated evidence narrows uncertainty without substituting for independent validation.
