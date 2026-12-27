@@ -217,24 +217,41 @@
    ].filter(Boolean));
    // Conflicting explicit owner labels require a decision, not a guessed owner.
    // Restrict to matching deliverable labels and simple named assignments.
-   const ownerGroups=new Map();
+   const ownerGroups=new Map(),pendingGroups=new Map();
+   // Use the same exact subject for a labelled owner and a direct delivery
+   // assignment. Do not conflate different artifacts in a broad category.
+   const subjectKey=s=>s.trim().toLowerCase().replace(/\s+/g,' ').replace(/^the /,'').replace(/^(?:web site|site)$/,'website');
+   const nameKey=s=>s.trim().toLowerCase().replace(/\s+/g,' ');
    for(const e of ownerEvidence){
-    const m=/^(.{1,70}?)\s+owner\s*:\s*([A-Za-z][A-Za-z0-9 ._-]{0,59})$/i.exec(e.quote.trim());
-    if(!m||!matches(id,m[1]))continue;
-    // Several artifacts can share a category (e.g. a brochure and a poster).
-    const subject=m[1].trim().toLowerCase().replace(/\s+/g,' ').replace(/^the /,'').replace(/^(?:web site|site)$/,'website');
+    const label=/^(.{1,70}?)\s+owner\s*:\s*([A-Za-z][A-Za-z0-9 ._-]{0,59})$/i.exec(e.quote.trim());
+    const direct=/^([A-Za-z][A-Za-z0-9 ._-]{0,59}?)\s+(?:is\s+responsible\s+for|owns?)\s+(.{1,80}?)\s+delivery$/i.exec(e.quote.trim());
+    const subject=subjectKey(label?.[1]||direct?.[2]||'');
+    const name=nameKey(label?.[2]||direct?.[1]||'');
+    if(!subject||!name||!matches(id,subject))continue;
     const group=ownerGroups.get(subject)||new Map();
-    const name=m[2].trim().toLowerCase().replace(/\s+/g,' ');
     if(!group.has(name))group.set(name,[]);
     group.get(name).push(e);
     ownerGroups.set(subject,group);
    }
-   const assignments=[];
-   for(const group of ownerGroups.values())if(group.size>1){
-    const lists=[...group.values()];
-    assignments.push(...lists.map(entries=>entries[0]),...lists.flatMap(entries=>entries.slice(1)));
+   // An explicitly uncertain owner for this deliverable must not disappear
+   // just because another clause names an owner. Input providers are separate.
+   for(const f of facts){
+    if(f.id!=='Responsibility'||f.kind!=='Unclear'||f.role!=='delivery'||f.forTask!==id)continue;
+    const label=/^(.{1,70}?)\s+owner\s*:/i.exec(f.quote.trim());
+    if(!label||!matches(id,label[1]))continue;
+    const subject=subjectKey(label[1]),group=pendingGroups.get(subject)||[];
+    group.push(evidence(source,f));pendingGroups.set(subject,group);
    }
-   const ownerConflict=assignments.length>0;
+   const assignments=[],pendingAssignments=[];
+   for(const [subject,group] of ownerGroups){
+    const pending=pendingGroups.get(subject)||[];
+    if(group.size>1||pending.length){
+     const lists=[...group.values()];
+     assignments.push(...lists.map(entries=>entries[0]),...pending,...lists.flatMap(entries=>entries.slice(1)));
+     pendingAssignments.push(...pending);
+    }
+   }
+   const ownerConflict=assignments.length>0,ownerPending=pendingGroups.size>0;
    const blockers=safeBlockers.filter(b=>b.tasks.includes(id));
    const inherited=array(analysis.inference).filter(t=>t.task===id).flatMap(t=>array(t.evidence)).map(e=>evidence(source,e)).filter(Boolean);
    const oldGates=array(analysis.dependencies).filter(d=>d.task===id).map(d=>evidence(source,{at:d.at,quote:d.prerequisite})).filter(Boolean);
@@ -244,11 +261,11 @@
     makeCheck('scope',sealed?'pass':open.length?'blocked':'open',sealed?'Explicit deliverable detected without a conflicting or held finding.':open.length?'Scope remains unresolved or held for clarification.':linkedGaps.length?'Unresolved scope decisions: '+linkedGaps.join(', ')+'.':'Confirm this deliverable before committing work.',scoped.map(f=>evidence(source,f))),
     makeCheck('criteria',criterionConflicts.length?'blocked':specified.length>0&&unresolved.length===0?'pass':'open',criterionConflicts.length?'Contradictory numerical acceptance bounds must be reconciled.':specified.length>0&&unresolved.length===0?'Explicit acceptance wording supplied for this deliverable.':unresolved.length?'Acceptance wording is incomplete or conditional.':'No explicit acceptance criterion mapped to this deliverable.',scopedCriteria.map(c=>evidence(source,c))),
     makeCheck('testability',!criterionConflicts.length&&specified.length>0&&unresolved.length===0&&specified.every(c=>c.testable)?'pass':'open',!criterionConflicts.length&&specified.length>0&&unresolved.length===0&&specified.every(c=>c.testable)?'Every detected criterion has an observable or measurable pass condition.':'Specify measurable pass conditions; this is not proof that tests passed.',scopedCriteria.map(c=>evidence(source,c))),
-    makeCheck('owner',ownerConflict?'open':ownerEvidence.length?'pass':'open',ownerConflict?'Different explicit owner assignments need clarification.':ownerEvidence.length?'Explicit accountability wording links an owner to this deliverable.':'Name who owns this deliverable; content ownership alone does not prove accountability.',ownerEvidence),
+    makeCheck('owner',ownerConflict||ownerPending?'open':ownerEvidence.length?'pass':'open',ownerPending?'Explicit delivery-owner wording remains unresolved.':ownerConflict?'Different explicit owner assignments need clarification.':ownerEvidence.length?'Explicit accountability wording links an owner to this deliverable.':'Name who owns this deliverable; content ownership alone does not prove accountability.',[...ownerEvidence,...[...pendingGroups.values()].flat()]),
     makeCheck('dependencies',blocked?'blocked':'pass',blocked?(blockers.map(b=>b.reason).filter(Boolean).join(' · ')||'An explicit dependency or prerequisite is unresolved.'):'No unresolved prerequisite detected in the supplied request; unknown dependencies are not ruled out.',[...blockers.flatMap(b=>b.evidence),...inherited,...oldGates])
    ];
    if(criterionConflicts.length)checks.find(c=>c.id==='criteria').conflictEvidence=criterionConflicts;
-   if(ownerConflict)checks.find(c=>c.id==='owner').conflictEvidence=assignments;
+   if(ownerConflict)Object.assign(checks.find(c=>c.id==='owner'),{conflictEvidence:dedupe(assignments),pendingOwnerEvidence:dedupe(pendingAssignments)});
    const n=checks.filter(c=>c.state==='pass').length;
    items.push({id,label:id,status:checks.some(c=>c.state==='blocked')?'blocked':n===checks.length?'ready-to-review':'needs-clarification',checks,criteria:scopedCriteria,evidence:dedupe(scoped.map(f=>evidence(source,f)).filter(Boolean))});
   }
