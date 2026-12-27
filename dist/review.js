@@ -170,6 +170,7 @@ function optionalFeatureList(words){
 // Bound indirect uncertainty to the feature being discussed. A feature awaiting
 // a decision is neither confirmed work nor explicitly prohibited scope.
 const undecidedFeaturePrefix=/\b(?:(?:haven['’]t|hasn['’]t|have not|has not)\s+(?:yet\s+)?(?:decided|agreed|determined)|(?:don['’]t|doesn['’]t|do not|does not)\s+know)\s+whether\s+to\s+(?:add|include|enable|implement|build|create|offer|support)\s+(?:(?:a|an|the)\s+)?$/i
+const undecidedAboutFeaturePrefix=/\b(?:haven['’]t|hasn['’]t|have not|has not)\s+(?:yet\s+)?decided\s+about\s+(?:(?:a|an|the)\s+)?$/i
 const unapprovedFeaturePrefix=/\b(?:has|have)\s+not\s+(?:yet\s+)?approved\s+(?:adding|including|enabling|implementing|building|creating|offering|supporting)\s+(?:(?:a|an|the)\s+)?$/i
 const undecidedFeatureSuffix=/^\s*(?:feature\s+)?(?:(?:is|are|will be)\s+(?:a possibility|under consideration|tentative)|remains\s+under consideration)\s*$/i
 const onceApprovalSuffix=/^\s*(?:feature\s+)?once\s+(?:(?:the\s+)?(?:client|customer|owner|stakeholder|manager|team)\s+(?:approves?|signs? off|confirms?)|(?:(?:the|written|prior|final|formal|client)\s+){0,3}approval\s+is\s+(?:received|granted|given|confirmed))\s*$/i
@@ -182,7 +183,7 @@ function kindFor(id,hit,words,owner){
  // Prohibiting removal preserves a feature; it does not request its exclusion.
  const preserve=/\b(?:do not|don't|don’t|never|must not)\s+(?:disable|remove|delete|turn off|deactivate|drop)\s+(?:(?:the|a|an|existing)\s+)*$/i.test(left)
  if(/^\s+(?:is|are)\s+not part of (?:this|the) (?:project|scope|release)\s*$/i.test(after))return 'Excluded'
- if(undecidedFeaturePrefix.test(left)||unapprovedFeaturePrefix.test(left)||undecidedFeatureSuffix.test(after)||onceApprovalSuffix.test(after))return 'Unclear'
+ if(undecidedFeaturePrefix.test(left)||undecidedAboutFeaturePrefix.test(left)||unapprovedFeaturePrefix.test(left)||undecidedFeatureSuffix.test(after)||onceApprovalSuffix.test(after))return 'Unclear'
  const neg=(!preserve&&negative.test(left))||postNegative.test(after)||/^\s*(?:must|shall|should|may|will)\s+not\s+be\s+(?:added|built|created|implemented|enabled|included|developed|introduced|supported|offered|provided)\b/i.test(after)
  if(restricted.test(after)&&(!/^(?:\s+with|\s+and|\s*,)/i.test(after)||negative.test(left)))return 'Unclear'
  const possibly=uncertainWords.test(left)||/\b(?:pending|subject to|awaiting)\s+(?:(?:client|budget|management|legal|security|stakeholder|final|written)\s+){0,3}(?:approval|sign[ -]?off|confirmation)\b/i.test(words)||/^\s*(?:(?:are|is|will be)\s+)?(?:if|unless|optional|later|depending|would be nice|might|may|nice to have|only if|in phase (?:2|two))\b/i.test(after)
@@ -1044,15 +1045,23 @@ function review(source,held=new Set()) {
  const linkedApprovalOffsets=new Set(dependencyFacts.map(d=>d.at))
  const approvalClauses=facts.filter(f=>f.id==='Approval dependency'&&f.kind==='Constraint')
  if(approvalClauses.length&&approvalClauses.every(f=>linkedApprovalOffsets.has(f.at)))questions.delete('Approval dependency')
+ // A matching standalone, undecided feature contradicts a separate explicit
+ // commitment. Validate the exact category name; no co-occurrence inference.
+ const unsettledTarget=f=>{
+  const m=/^(?:(?:the|a|an)\s+)?(.{1,72}?)\s+(?:(?:is|are|will be)\s+(?:a possibility|under consideration|tentative)|remains\s+under consideration)$/i.exec(f.quote)
+  if(!m)return ''
+  return terms.some(([id,re])=>id===f.id&&!constraintIds.has(id)&&new RegExp('^(?:'+re.source+')$','i').test(m[1]))?m[1]:''
+ }
  // Explicit uncertainty about the exact same standalone feature can
  // invalidate a previously requested task, in either clause order.
- for(const f of facts.filter(f=>f.kind==='Unclear'&&!f.conflict&&!f.field&&(/^(?:maybe|possibly|perhaps)\s+(?:add|include|enable|implement|build)\s+/i.test(f.quote)||/^(?:the )?[^,.!?]{1,70}\s+(?:is|are|will be)\s+optional$/i.test(f.quote)||optionalFeatureList(f.quote).has(f.id)))){
-  const target=optionalFeatureList(f.quote).get(f.id)||f.quote.replace(/^(?:maybe|possibly|perhaps)\s+(?:add|include|enable|implement|build)\s+(?:an? |the )?/i,'').replace(/^(?:the )?([^,.!?]{1,70})\s+(?:is|are|will be)\s+optional$/i,'$1')
+ for(const f of facts.filter(f=>f.kind==='Unclear'&&!f.conflict&&!f.field&&(/^(?:maybe|possibly|perhaps)\s+(?:add|include|enable|implement|build)\s+/i.test(f.quote)||/^(?:the )?[^,.!?]{1,70}\s+(?:is|are|will be)\s+optional$/i.test(f.quote)||optionalFeatureList(f.quote).has(f.id)||unsettledTarget(f)))){
+  const unsettled=unsettledTarget(f)
+  const target=unsettled||optionalFeatureList(f.quote).get(f.id)||f.quote.replace(/^(?:maybe|possibly|perhaps)\s+(?:add|include|enable|implement|build)\s+(?:an? |the )?/i,'').replace(/^(?:the )?([^,.!?]{1,70})\s+(?:is|are|will be)\s+optional$/i,'$1')
   const earlier=facts.filter(g=>g.kind==='Required'&&g.id===f.id&&!g.field&&g.quote.toLowerCase()===target.toLowerCase())
   if(!earlier.length)continue
-  recordConflict('Optional or required',[...earlier,f],[f.id],'The same feature is both requested and marked optional.')
+  recordConflict(unsettled?'Unsettled or required':'Optional or required',[...earlier,f],[f.id],unsettled?'The same feature is both requested and still undecided.':'The same feature is both requested and marked optional.')
   for(const item of [...earlier,f]){item.kind='Unclear';item.conflict=true;promoteQuote(item)}
-  ask(f.id,'Is '+target+' required for this release or still optional?',11,'The same work is requested with different commitments.')
+  ask(f.id,'Is '+target+' required for this release or still '+(unsettled?'undecided':'optional')+'?',11,'The same work is requested with different commitments.')
  }
  holdConflictTasks()
  const choices=[...new Set(facts.filter(f=>f.kind==='Required').map(findingKey))]
