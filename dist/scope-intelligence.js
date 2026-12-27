@@ -116,7 +116,7 @@
     const pair=range
       ?[budgetBound('budget at least '+range[1]),budgetBound('budget at most '+range[2])]
       :tail.split(/\s+and\s+/i).map(part=>/^(?:exactly|at least|at most|up to|must not exceed|shall not exceed|cannot exceed|can not exceed|may not exceed|maximum|minimum)\s+/i.test(part)?budgetBound('budget '+part):null)
-    return pair.length===2&&pair.every(Boolean)&&pair[0].currency===pair[1].currency?pair:[]
+    return pair.length>=2&&pair.every(p=>p&&p.currency===pair[0]?.currency)?pair:[]
   }
   function analyze(source,base={}){
     const {values,limited}=clauses(source)
@@ -277,7 +277,9 @@
       if(dated)for(const d of owners)refinements.push({type:'content-delivery',evidence:d.e,named:!!d.owner})
       if(release&&release.date!==null)for(const l of launchDates)refinements.push({type:'launch-date',evidence:l.e})
     }
-    if(budgetRules.some(b=>b.extended))scope.push(...budgetRules)
+    // Reconcile legacy contradictory budgets into a project-level blocker,
+    // even when each original clause was already recognized by the classifier.
+    if(budgetRules.some(b=>b.extended||facts.some(f=>f.id==='Budget'&&f.conflict&&f.at===b.evidence.at&&f.quote===b.evidence.quote)))scope.push(...budgetRules)
     const extendedExport=new Set(scope.filter(p=>p.action==='export'&&!['manager','viewer','admin'].includes(p.actor)).map(p=>p.object))
     const extendedRead=new Set(scope.filter(p=>p.action==='read'&&!['doctor','receptionist','admin','patient','staff','guest','customer'].includes(p.actor)).map(p=>p.object))
     for(let i=scope.length-1;i>=0;i--)if(scope[i].action==='export'&&!extendedExport.has(scope[i].object)||scope[i].action==='read'&&!extendedRead.has(scope[i].object))scope.splice(i,1)
