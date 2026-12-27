@@ -92,7 +92,7 @@
     return a===b||a==='personal data'&&b==='personal account data'||b==='personal data'&&a==='personal account data'
   }
   function budgetBound(text){
-    const m=/^(?:the\s+)?(?:(overall|total|project|maximum|minimum)\s+)?budget\s+(?:(?:is|must be|shall be)\s+)?(?:(exactly|at least|at most|must not exceed|shall not exceed|cannot exceed|can not exceed|may not exceed|maximum|minimum)\s+)?(?:(₹|\$|£|€|INR|USD|GBP|EUR|Rs)\s*)?(\d+(?:,\d+)*(?:\.\d{1,2})?)(k)?(?:\s+(INR|USD|GBP|EUR))?$/i.exec(text)
+    const m=/^(?:the\s+)?(?:(overall|total|project|maximum|minimum)\s+)?budget\s+(?:(?:is|must be|shall be)\s+)?(?:(exactly|at least|at most|up to|must not exceed|shall not exceed|cannot exceed|can not exceed|may not exceed|maximum|minimum)\s+)?(?:(₹|\$|£|€|INR|USD|GBP|EUR|Rs)\s*)?(\d+(?:,\d+)*(?:\.\d{1,2})?)(k)?(?:\s+(INR|USD|GBP|EUR))?$/i.exec(text)
     if(!m||!m[3]&&!m[6]||m[3]&&m[6])return null
     const token=m[4]
     if(!/^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d{1,2})?$/.test(token))return null
@@ -100,11 +100,11 @@
     const amount=Math.round(Number(token.replace(/,/g,''))*(m[5]?1000:1)*100)
     if(!Number.isSafeInteger(amount)||amount<0)return null
     const op=clean(m[2]||m[1]||'exactly')
-    return {amount,currency,mode:/^(at most|must not exceed|shall not exceed|cannot exceed|can not exceed|may not exceed|maximum)$/.test(op)?'maximum':/^(at least|minimum)$/.test(op)?'minimum':'exactly'}
+    return {amount,currency,mode:/^(at most|up to|must not exceed|shall not exceed|cannot exceed|can not exceed|may not exceed|maximum)$/.test(op)?'maximum':/^(at least|minimum)$/.test(op)?'minimum':'exactly'}
   }
   function analyze(source,base={}){
     const {values,limited}=clauses(source)
-    const issues=[],edges=[],scope=[],revisions=[],refinements=[],blocked=new Set(),questions=[],seen=new Set(),groupedIssues=new Map(),inference=[],cycleNodes=new Set()
+    const issues=[],edges=[],scope=[],revisions=[],refinements=[],blocked=new Set(),questions=[],seen=new Set(),groupedIssues=new Map(),issueBlocks=new Map(),inference=[],cycleNodes=new Set()
     const valid=e=>Number.isInteger(e?.at)&&e.at>=0&&typeof e.quote==='string'&&!!e.quote&&source.slice(e.at,e.at+e.quote.length)===e.quote
     const refs=list=>[...new Map(list.filter(valid).map(e=>[e.at+'\0'+e.quote,{quote:e.quote,at:e.at}])).values()]
     const issue=(kind,tasks,title,detail,evidence,question,severity='review',block=[],group='')=>{
@@ -117,12 +117,15 @@
         const item=groupedIssues.get(kind+'|'+group)
         item.evidence=refs([...item.evidence,...ev])
         item.tasks=[...new Set([...item.tasks,...tasks])]
+        issueBlocks.set(item.id,[...new Set([...(issueBlocks.get(item.id)||[]),...block])])
+        item.blocking=issueBlocks.get(item.id).length>0
         block.forEach(t=>blocked.add(t))
         return
       }
       const id=kind+'-'+ev[0].at+'-'+issues.length
       const item={id,kind,severity,title,detail,reason:detail,evidence:ev,question,tasks:[...new Set(tasks)],blocking:block.length>0}
       issues.push(item)
+      issueBlocks.set(id,[...new Set(block)])
       if(group)groupedIssues.set(kind+'|'+group,item)
       block.forEach(t=>blocked.add(t))
       // A single budget decision must keep the classifier's stable topic across
@@ -146,7 +149,7 @@
       const budget=budgetBound(s)
       if(budget)budgetRules.push({type:'budget',...budget,evidence:e,extended:!facts.some(f=>f.id==='Budget'&&f.at===e.at&&f.quote===e.quote&&(f.kind==='Constraint'||f.conflict))})
       // A release prohibition until approval is not a prohibition on building.
-      if((m=/^(?:please\s+)?(?:do not|don't|never)\s+launch\s+(?:the\s+)?(website|site|app|mobile app)\s+until\s+(?:(?:the|required)\s+)?((?:(?:page|website|site|app)\s+)?(?:copy|content|text|images?|photos?|designs?))\s+(?:is|are|has been|have been)\s+approved$/i.exec(s))){
+      if((m=/^(?:please\s+)?(?:do not|don't|never)\s+launch\s+(?:the\s+)?(website|site|app|mobile app)\s+until\s+(?:(?:the|required)\s+)?((?:(?:page|website|site|app)\s+)?(?:copy|content|text|images?|photos?|designs?))\s+(?:is|are|has been|have been)\s+approved$/i.exec(s))||(m=/^(?:the\s+)?(website|site|app|mobile app)\s+(?:must|shall|can)\s+(?:go[ -]live|launch|be released)\s+only after\s+(?:the\s+)?approval of\s+(?:(?:the|required|final)\s+){0,3}((?:(?:page|website|site|app)\s+)?(?:copy|content|text|images?|photos?|designs?))$/i.exec(s))){
         const target=/app/i.test(m[1])?'App':'Website'
         if(known.has(target)){
           const asset=assetName(m[2]),input='Approved '+asset
@@ -399,7 +402,7 @@
         if(id&&prerequisiteIds.has(id)&&standaloneFacts.filter(f=>f.id===id).every(f=>f.at>=evidence.at&&f.at+f.quote.length<=evidence.at+evidence.quote.length))refinements.push({type:'task-exclusion',evidence,task:id})
       }
     }
-    const blockers=issues.filter(i=>i.blocking).map(i=>({tasks:i.tasks,reason:i.detail,evidence:i.evidence}))
+    const blockers=issues.filter(i=>i.blocking).map(i=>({tasks:issueBlocks.get(i.id)||[],reason:i.detail,evidence:i.evidence}))
     // Change impact includes explicit approval and task edges. Traverse breadth-first,
     // taking at most one path to each downstream node; quote each hop in order.
     const reverse=new Map()
@@ -527,6 +530,10 @@
     // that target is either an explicit build clause or a recognized release gate.
     // Do not override an actual build prohibition, a conditional request, or Hold.
     const scopedGates=a.refinements.filter(r=>r.type==='scoped-launch-gate')
+    // Remove only stale questions tied to this recognized release clause.
+    for(const gate of scopedGates)questions=questions.filter(q=>q.id!==gate.target||!q.q.includes('“'+gate.evidence.quote+'”'))
+    const approvalFacts=facts.filter(f=>f.id==='Approval dependency'&&f.kind==='Constraint')
+    if(scopedGates.length&&approvalFacts.length&&approvalFacts.every(f=>scopedGates.some(g=>isIn(f,g.evidence))))removeQuestions.add('Approval dependency')
     for(const target of new Set(scopedGates.map(r=>r.target))){
       if(heldKeys.has(target))continue
       const gates=scopedGates.filter(r=>r.target===target)

@@ -16,6 +16,12 @@ else:
  url=f'http://127.0.0.1:{s.server_port}'
 def module_audit_cases(browser, width):
  cases=[
+  ('Build a booking website for a dental clinic. Collect name and phone. Send appointment reminders. Do not send email. The website must go live only after approval of the final copy. Budget cannot exceed ₹40,000.',
+   ['Build the website','Website launch requires approved copy','Launch — blocked','Website — needs clarification'], ['Website — blocked','Who must approve website before work starts']),
+  ('Create a website. Budget up to $5,000. Budget at least $6,000.',
+   ['Total budget limits disagree','Budget up to $5,000','Budget at least $6,000'], []),
+  ('Build a booking app. Names must not be collected. Collect names and email.',
+   ['Contact fields — email address','Contact fields · name — “Names must not be collected” [original:21–48] versus “Collect names and email” [original:50–73]'], ['Contact fields — name, email address']),
   ('Build a three-page website and a mobile app with five pages.',
    ['Build the website (three pages)','Build the mobile app (five pages)','three-page website','mobile app with five pages'], ['unassigned page counts']),
   ('Build a website. Budget must be at least ₹50,000. Budget cannot exceed ₹40,000. Add a contact form.',
@@ -39,7 +45,7 @@ def module_audit_cases(browser, width):
   assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
   assert not errors,errors
   context.close()
- print(f'PASS module audit handoff: five cases at {width}px')
+ print(f'PASS module audit handoff: {len(cases)} cases at {width}px')
 
 original='Build a three-page website. Launch date must be January 4, 2027. Launch requires approved page copy from Priya. Priya will deliver approved page copy January 8, 2027.'
 with sync_playwright() as w:
@@ -79,7 +85,12 @@ with sync_playwright() as w:
    expect(p.locator('#reply-preview')).to_contain_text('New detected scope issue: Approved content is still required')
    p.get_by_role('button',name='Accept reply',exact=True).click()
    expect(p.locator('#raw')).to_have_value(original)
-   expect(p.get_by_role('region',name='Implementation readiness',exact=True)).to_contain_text('2 / 10 readiness checks met')
+   # The date revision leaves only the release blocked. Website development
+   # must retain its independent prerequisite check as met.
+   readiness=p.get_by_role('region',name='Implementation readiness',exact=True)
+   expect(readiness).to_contain_text('3 / 10 readiness checks met')
+   expect(readiness).to_contain_text('Launch · Blocked · 0/5')
+   expect(readiness).to_contain_text('Website · Needs clarification · 3/5')
    p.get_by_role('radio',name='Brief',exact=True).click()
    text=p.locator('#out').input_value()
    assert 'five pages' in text and 'January 10, 2027' in text and 'January 4, 2027' not in text and 'Approved content is still required' in text,text

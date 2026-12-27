@@ -2,7 +2,7 @@
 
 **CodeUnited India 2026 · Team Lion · Purushothaman R (solo finalist)**
 
-[Open the public product](https://briefready-team-lion.vercel.app/) · [Final product report](docs/BriefReady_Round3.pdf) · [Round 3 implementation and test evidence](docs/ROUND3_RELEASE.md) · [Round 2 report (archived)](docs/BriefReady_Round2.pdf)
+[Open the public product](https://briefready-team-lion.vercel.app/) · [Final product report](docs/BriefReady_Round3.pdf) · [Round 3 implementation and test evidence](docs/ROUND3_RELEASE.md) · [Latest module audit](docs/ROUND3_MODULE_AUDIT.md) · [Round 2 report (archived)](docs/BriefReady_Round2.pdf)
 
 BriefReady turns a pasted English client request into an editable, evidence-linked handoff. It helps freelancers identify unsupported commitments before they quote or begin work. It runs on the browser without an account, server-side analysis, model API or key.
 
@@ -103,7 +103,7 @@ flowchart LR
 
 The rule engine supports English requests, not arbitrary natural-language inference. It may miss implicit intent, unfamiliar terminology, mixed exceptions, cross-project context and ambiguous dates. Review every result with your client. Critical questions precede lower-risk questions; effort scores are transparent heuristics and not predicted human time. A linked but unrecognized answer can be recorded in history without silently closing the unresolved decision. The reviewer must explicitly verify client replies; the app cannot authenticate approvals. No task-level cryptographic signatures or server persistence are claimed. The application limits combined input to 8,000 UTF-16 code units and reply history to 24 events. A review that would exceed safe generated-draft bounds is refused before publication or acceptance; shorten a dense request. Use an explicit editable file for longer-lived work. Manual edits are drafts, not new confirmed evidence. Redaction is best-effort; inspect before sharing.
 
-Tested runtime [`2315345`](https://github.com/punith2625158-afk/briefready/commit/23153452afb5714fffb52cab2dc0382a95da3faa). See the release evidence for qualification and packaging status.
+The final product PDF is a version-pinned report for runtime [`2315345`](https://github.com/punith2625158-afk/briefready/commit/23153452afb5714fffb52cab2dc0382a95da3faa). See the [latest module audit](docs/ROUND3_MODULE_AUDIT.md) for subsequent fixes, actual test results and deployment qualification.
 
 See [Round 3 evidence, known limits and roadmap](docs/ROUND3_RELEASE.md). Round 2 records remain available in `docs/` and in Git history. The primary deployment is Vercel; the old Sites demo is not the final product.
 
