@@ -1,0 +1,820 @@
+{
+  "pin": "6052725f9f5cb87e9d84eb2dfdb0eb67f398b82f",
+  "axeRun": 52111660804,
+  "performanceRun": 52112005777,
+  "accessibility": {
+    "ENV": [
+      {
+        "pin": "6052725f9f5cb87e9d84eb2dfdb0eb67f398b82f",
+        "browser": "151.0.7922.34",
+        "playwright": "1.62.0",
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+        "cpuCount": 4,
+        "axeRequested": "4.10.3",
+        "origin": "loopback static server; ordinary browser context; axe evaluated only during scan states"
+      }
+    ],
+    "A11Y": [
+      {
+        "width": 360,
+        "state": "empty",
+        "reflow": true,
+        "requestTextboxNamed": true,
+        "statusRegions": 1,
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "incomplete": [],
+          "passedRules": 25,
+          "inapplicableRules": 37
+        }
+      },
+      {
+        "width": 360,
+        "state": "generated",
+        "reflow": true,
+        "requestTextboxNamed": true,
+        "statusRegions": 1,
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "incomplete": [],
+          "passedRules": 26,
+          "inapplicableRules": 36
+        }
+      },
+      {
+        "width": 360,
+        "state": "conflict",
+        "reflow": true,
+        "requestTextboxNamed": true,
+        "statusRegions": 1,
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "incomplete": [],
+          "passedRules": 26,
+          "inapplicableRules": 36
+        }
+      },
+      {
+        "width": 360,
+        "state": "reply-preview",
+        "reflow": true,
+        "requestTextboxNamed": true,
+        "statusRegions": 2,
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "incomplete": [
+            {
+              "id": "color-contrast",
+              "impact": "serious",
+              "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/color-contrast?application=axeAPI",
+              "nodes": [
+                {
+                  "target": [
+                    "#reply-text"
+                  ],
+                  "impact": "serious",
+                  "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+                }
+              ]
+            }
+          ],
+          "passedRules": 28,
+          "inapplicableRules": 34
+        }
+      },
+      {
+        "width": 360,
+        "state": "edited-checklist",
+        "reflow": true,
+        "requestTextboxNamed": true,
+        "statusRegions": 2,
+        "editorRole": "- textbox \"Edit Checklist\": \"[ ] Build the website (five pages) [ ] Implement the contact form Recorded input and acceptance wording (not approval or executed tests) - Website (in scope): input owner ",
+        "copyNamed": true,
+        "nearSaveNamed": true,
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "incomplete": [
+            {
+              "id": "color-contrast",
+              "impact": "serious",
+              "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/color-contrast?application=axeAPI",
+              "nodes": [
+                {
+                  "target": [
+                    "#reply-text"
+                  ],
+                  "impact": "serious",
+                  "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+                },
+                {
+                  "target": [
+                    "#out"
+                  ],
+                  "impact": "serious",
+                  "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+                }
+              ]
+            }
+          ],
+          "passedRules": 26,
+          "inapplicableRules": 36
+        }
+      },
+      {
+        "width": 360,
+        "state": "restored-checklist",
+        "reflow": true,
+        "requestTextboxNamed": true,
+        "statusRegions": 1,
+        "editorRole": "- textbox \"Edit Checklist\": \"[ ] Build the website (five pages) [ ] Implement the contact form Recorded input and acceptance wording (not approval or executed tests) - Website (in scope): input owner ",
+        "copyNamed": true,
+        "nearSaveNamed": true,
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "incomplete": [
+            {
+              "id": "color-contrast",
+              "impact": "serious",
+              "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/color-contrast?application=axeAPI",
+              "nodes": [
+                {
+                  "target": [
+                    "#out"
+                  ],
+                  "impact": "serious",
+                  "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+                }
+              ]
+            }
+          ],
+          "passedRules": 26,
+          "inapplicableRules": 36
+        }
+      },
+      {
+        "width": 1280,
+        "state": "empty",
+        "reflow": true,
+        "requestTextboxNamed": true,
+        "statusRegions": 1,
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "incomplete": [],
+          "passedRules": 25,
+          "inapplicableRules": 37
+        }
+      },
+      {
+        "width": 1280,
+        "state": "generated",
+        "reflow": true,
+        "requestTextboxNamed": true,
+        "statusRegions": 1,
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "incomplete": [
+            {
+              "id": "color-contrast",
+              "impact": "serious",
+              "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/color-contrast?application=axeAPI",
+              "nodes": [
+                {
+                  "target": [
+                    ".dependency-arrow"
+                  ],
+                  "impact": "serious",
+                  "summary": "Fix any of the following:\n  Element content contains only non-text characters"
+                }
+              ]
+            }
+          ],
+          "passedRules": 26,
+          "inapplicableRules": 36
+        }
+      },
+      {
+        "width": 1280,
+        "state": "conflict",
+        "reflow": true,
+        "requestTextboxNamed": true,
+        "statusRegions": 1,
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "incomplete": [],
+          "passedRules": 26,
+          "inapplicableRules": 36
+        }
+      },
+      {
+        "width": 1280,
+        "state": "reply-preview",
+        "reflow": true,
+        "requestTextboxNamed": true,
+        "statusRegions": 2,
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "incomplete": [
+            {
+              "id": "color-contrast",
+              "impact": "serious",
+              "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/color-contrast?application=axeAPI",
+              "nodes": [
+                {
+                  "target": [
+                    "#reply-text"
+                  ],
+                  "impact": "serious",
+                  "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+                }
+              ]
+            }
+          ],
+          "passedRules": 28,
+          "inapplicableRules": 34
+        }
+      },
+      {
+        "width": 1280,
+        "state": "edited-checklist",
+        "reflow": true,
+        "requestTextboxNamed": true,
+        "statusRegions": 2,
+        "editorRole": "- textbox \"Edit Checklist\": \"[ ] Build the website (five pages) [ ] Implement the contact form Recorded input and acceptance wording (not approval or executed tests) - Website (in scope): input owner ",
+        "copyNamed": true,
+        "nearSaveNamed": true,
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "incomplete": [
+            {
+              "id": "color-contrast",
+              "impact": "serious",
+              "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/color-contrast?application=axeAPI",
+              "nodes": [
+                {
+                  "target": [
+                    "#reply-text"
+                  ],
+                  "impact": "serious",
+                  "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+                },
+                {
+                  "target": [
+                    "#out"
+                  ],
+                  "impact": "serious",
+                  "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+                }
+              ]
+            }
+          ],
+          "passedRules": 26,
+          "inapplicableRules": 36
+        }
+      },
+      {
+        "width": 1280,
+        "state": "restored-checklist",
+        "reflow": true,
+        "requestTextboxNamed": true,
+        "statusRegions": 1,
+        "editorRole": "- textbox \"Edit Checklist\": \"[ ] Build the website (five pages) [ ] Implement the contact form Recorded input and acceptance wording (not approval or executed tests) - Website (in scope): input owner ",
+        "copyNamed": true,
+        "nearSaveNamed": true,
+        "axe": {
+          "version": "4.10.3",
+          "violations": [],
+          "incomplete": [
+            {
+              "id": "color-contrast",
+              "impact": "serious",
+              "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/color-contrast?application=axeAPI",
+              "nodes": [
+                {
+                  "target": [
+                    "#out"
+                  ],
+                  "impact": "serious",
+                  "summary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+                }
+              ]
+            }
+          ],
+          "passedRules": 26,
+          "inapplicableRules": 36
+        }
+      }
+    ],
+    "STATE_CHECK": [
+      {
+        "width": 360,
+        "restoredEditedDraft": true,
+        "pageErrors": []
+      },
+      {
+        "width": 1280,
+        "restoredEditedDraft": true,
+        "pageErrors": []
+      }
+    ],
+    "PERF_ERROR": [
+      {
+        "width": 360,
+        "error": "Page.wait_for_function: EvalError: Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self'\".\n\n    at eval (<anonymous>)\n    at predicate (eval at evaluate (:311:30), <anonymous>:4:60)\n    at next (eval at evaluate (:311:30), <anonymous>:29:33)"
+      },
+      {
+        "width": 1280,
+        "error": "Page.wait_for_function: EvalError: Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self'\".\n\n    at eval (<anonymous>)\n    at predicate (eval at evaluate (:311:30), <anonymous>:4:60)\n    at next (eval at evaluate (:311:30), <anonymous>:29:33)"
+      }
+    ],
+    "SUMMARY": [
+      {
+        "pin": "6052725f9f5cb87e9d84eb2dfdb0eb67f398b82f",
+        "statesCompleted": 12,
+        "statesExpected": 12,
+        "axeScans": 12,
+        "axeViolationsRuleInstances": 0,
+        "axeViolationNodeInstances": 0,
+        "axeIncompleteRuleInstances": 7,
+        "perfViewports": 0,
+        "perfExpectedViewports": 2,
+        "navigationSamples": 0
+      }
+    ]
+  },
+  "performance": {
+    "ENV": [
+      {
+        "pin": "6052725f9f5cb87e9d84eb2dfdb0eb67f398b82f",
+        "browser": "151.0.7922.34",
+        "playwright": "1.62.0",
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+        "cpuCount": 4,
+        "axeRequested": "4.10.3",
+        "origin": "loopback static server; ordinary browser context; axe evaluated only during scan states"
+      }
+    ],
+    "PERF": [
+      {
+        "width": 360,
+        "cold": [
+          {
+            "responseEnd": 13.80000000000291,
+            "domContentLoaded": 118.09999999999854,
+            "loadEnd": 118.40000000000146,
+            "firstPaint": 108,
+            "fcp": 108,
+            "transferSize": 13568,
+            "type": "navigate",
+            "clickToSecondFrame": 52.30000000000291
+          },
+          {
+            "responseEnd": 2.900000000001455,
+            "domContentLoaded": 78.59999999999854,
+            "loadEnd": 78.90000000000146,
+            "firstPaint": 64,
+            "fcp": 64,
+            "transferSize": 13568,
+            "type": "navigate",
+            "clickToSecondFrame": 50.80000000000291
+          },
+          {
+            "responseEnd": 2.3000000000029104,
+            "domContentLoaded": 78.70000000000437,
+            "loadEnd": 78.80000000000291,
+            "firstPaint": 56,
+            "fcp": 56,
+            "transferSize": 13568,
+            "type": "navigate",
+            "clickToSecondFrame": 49.799999999995634
+          },
+          {
+            "responseEnd": 2.6999999999970896,
+            "domContentLoaded": 75.90000000000146,
+            "loadEnd": 75.90000000000146,
+            "firstPaint": 56,
+            "fcp": 56,
+            "transferSize": 13568,
+            "type": "navigate",
+            "clickToSecondFrame": 50.400000000001455
+          },
+          {
+            "responseEnd": 2.7999999999956344,
+            "domContentLoaded": 78.69999999999709,
+            "loadEnd": 78.90000000000146,
+            "firstPaint": 56,
+            "fcp": 56,
+            "transferSize": 13568,
+            "type": "navigate",
+            "clickToSecondFrame": 50.80000000000291
+          },
+          {
+            "responseEnd": 2.6999999999970896,
+            "domContentLoaded": 76.5,
+            "loadEnd": 76.59999999999854,
+            "firstPaint": 56,
+            "fcp": 56,
+            "transferSize": 13568,
+            "type": "navigate",
+            "clickToSecondFrame": 50.099999999998545
+          }
+        ],
+        "warm": [
+          {
+            "responseEnd": 3.1999999999970896,
+            "domContentLoaded": 17.099999999998545,
+            "loadEnd": 20.099999999998545,
+            "firstPaint": 32,
+            "fcp": 32,
+            "transferSize": 300,
+            "type": "reload",
+            "clickToSecondFrame": 31.69999999999709
+          },
+          {
+            "responseEnd": 2.900000000001455,
+            "domContentLoaded": 16.700000000004366,
+            "loadEnd": 20,
+            "firstPaint": 32,
+            "fcp": 32,
+            "transferSize": 300,
+            "type": "reload",
+            "clickToSecondFrame": 28.10000000000582
+          },
+          {
+            "responseEnd": 3.8000000000029104,
+            "domContentLoaded": 18.099999999998545,
+            "loadEnd": 21.200000000004366,
+            "firstPaint": 32,
+            "fcp": 32,
+            "transferSize": 300,
+            "type": "reload",
+            "clickToSecondFrame": 28.799999999995634
+          },
+          {
+            "responseEnd": 3.1000000000058208,
+            "domContentLoaded": 16.5,
+            "loadEnd": 19.60000000000582,
+            "firstPaint": 32,
+            "fcp": 32,
+            "transferSize": 300,
+            "type": "reload",
+            "clickToSecondFrame": 28.599999999998545
+          },
+          {
+            "responseEnd": 3,
+            "domContentLoaded": 17,
+            "loadEnd": 20.099999999998545,
+            "firstPaint": 32,
+            "fcp": 32,
+            "transferSize": 300,
+            "type": "reload",
+            "clickToSecondFrame": 28.900000000001455
+          },
+          {
+            "responseEnd": 3.400000000001455,
+            "domContentLoaded": 18,
+            "loadEnd": 20.900000000001455,
+            "firstPaint": 32,
+            "fcp": 32,
+            "transferSize": 300,
+            "type": "reload",
+            "clickToSecondFrame": 28.599999999998545
+          }
+        ],
+        "distributions": {
+          "cold": {
+            "responseEnd": {
+              "n": 6,
+              "min": 2.3,
+              "median": 2.75,
+              "p95NearestRank": 13.8,
+              "max": 13.8
+            },
+            "domContentLoaded": {
+              "n": 6,
+              "min": 75.9,
+              "median": 78.65,
+              "p95NearestRank": 118.1,
+              "max": 118.1
+            },
+            "loadEnd": {
+              "n": 6,
+              "min": 75.9,
+              "median": 78.85,
+              "p95NearestRank": 118.4,
+              "max": 118.4
+            },
+            "firstPaint": {
+              "n": 6,
+              "min": 56,
+              "median": 56,
+              "p95NearestRank": 108,
+              "max": 108
+            },
+            "fcp": {
+              "n": 6,
+              "min": 56,
+              "median": 56,
+              "p95NearestRank": 108,
+              "max": 108
+            },
+            "clickToSecondFrame": {
+              "n": 6,
+              "min": 49.8,
+              "median": 50.6,
+              "p95NearestRank": 52.3,
+              "max": 52.3
+            }
+          },
+          "warm": {
+            "responseEnd": {
+              "n": 6,
+              "min": 2.9,
+              "median": 3.15,
+              "p95NearestRank": 3.8,
+              "max": 3.8
+            },
+            "domContentLoaded": {
+              "n": 6,
+              "min": 16.5,
+              "median": 17.05,
+              "p95NearestRank": 18.1,
+              "max": 18.1
+            },
+            "loadEnd": {
+              "n": 6,
+              "min": 19.6,
+              "median": 20.1,
+              "p95NearestRank": 21.2,
+              "max": 21.2
+            },
+            "firstPaint": {
+              "n": 6,
+              "min": 32,
+              "median": 32,
+              "p95NearestRank": 32,
+              "max": 32
+            },
+            "fcp": {
+              "n": 6,
+              "min": 32,
+              "median": 32,
+              "p95NearestRank": 32,
+              "max": 32
+            },
+            "clickToSecondFrame": {
+              "n": 6,
+              "min": 28.1,
+              "median": 28.7,
+              "p95NearestRank": 31.7,
+              "max": 31.7
+            }
+          }
+        }
+      },
+      {
+        "width": 1280,
+        "cold": [
+          {
+            "responseEnd": 4.299999999995634,
+            "domContentLoaded": 244.79999999999563,
+            "loadEnd": 245.29999999999563,
+            "firstPaint": 88,
+            "fcp": 88,
+            "transferSize": 13568,
+            "type": "navigate",
+            "clickToSecondFrame": 51.30000000000291
+          },
+          {
+            "responseEnd": 3.1999999999970896,
+            "domContentLoaded": 102.29999999999563,
+            "loadEnd": 102.40000000000146,
+            "firstPaint": 100,
+            "fcp": 100,
+            "transferSize": 13568,
+            "type": "navigate",
+            "clickToSecondFrame": 50.19999999999709
+          },
+          {
+            "responseEnd": 2.599999999998545,
+            "domContentLoaded": 82.59999999999854,
+            "loadEnd": 82.59999999999854,
+            "firstPaint": 68,
+            "fcp": 68,
+            "transferSize": 13568,
+            "type": "navigate",
+            "clickToSecondFrame": 50.39999999999418
+          },
+          {
+            "responseEnd": 2.5,
+            "domContentLoaded": 87.70000000000437,
+            "loadEnd": 87.80000000000291,
+            "firstPaint": 72,
+            "fcp": 72,
+            "transferSize": 13568,
+            "type": "navigate",
+            "clickToSecondFrame": 50.900000000001455
+          },
+          {
+            "responseEnd": 3.3000000000029104,
+            "domContentLoaded": 85.59999999999854,
+            "loadEnd": 85.59999999999854,
+            "firstPaint": 76,
+            "fcp": 76,
+            "transferSize": 13568,
+            "type": "navigate",
+            "clickToSecondFrame": 50.39999999999418
+          },
+          {
+            "responseEnd": 2.400000000001455,
+            "domContentLoaded": 84.09999999999854,
+            "loadEnd": 84.20000000000437,
+            "firstPaint": 76,
+            "fcp": 76,
+            "transferSize": 13568,
+            "type": "navigate",
+            "clickToSecondFrame": 50.099999999998545
+          }
+        ],
+        "warm": [
+          {
+            "responseEnd": 2.900000000001455,
+            "domContentLoaded": 43.599999999998545,
+            "loadEnd": 47.5,
+            "firstPaint": 208,
+            "fcp": 208,
+            "transferSize": 300,
+            "type": "reload",
+            "clickToSecondFrame": 28.10000000000582
+          },
+          {
+            "responseEnd": 2.099999999998545,
+            "domContentLoaded": 16.400000000001455,
+            "loadEnd": 20.099999999998545,
+            "firstPaint": 36,
+            "fcp": 36,
+            "transferSize": 300,
+            "type": "reload",
+            "clickToSecondFrame": 27.900000000001455
+          },
+          {
+            "responseEnd": 3.5,
+            "domContentLoaded": 18.5,
+            "loadEnd": 21.69999999999709,
+            "firstPaint": 40,
+            "fcp": 40,
+            "transferSize": 300,
+            "type": "reload",
+            "clickToSecondFrame": 27.900000000001455
+          },
+          {
+            "responseEnd": 3,
+            "domContentLoaded": 18.099999999998545,
+            "loadEnd": 21.5,
+            "firstPaint": 40,
+            "fcp": 40,
+            "transferSize": 300,
+            "type": "reload",
+            "clickToSecondFrame": 27.19999999999709
+          },
+          {
+            "responseEnd": 3.2999999999956344,
+            "domContentLoaded": 17.799999999995634,
+            "loadEnd": 21.19999999999709,
+            "firstPaint": 40,
+            "fcp": 40,
+            "transferSize": 300,
+            "type": "reload",
+            "clickToSecondFrame": 28.5
+          },
+          {
+            "responseEnd": 3.1000000000058208,
+            "domContentLoaded": 18,
+            "loadEnd": 21.200000000004366,
+            "firstPaint": 40,
+            "fcp": 40,
+            "transferSize": 300,
+            "type": "reload",
+            "clickToSecondFrame": 28
+          }
+        ],
+        "distributions": {
+          "cold": {
+            "responseEnd": {
+              "n": 6,
+              "min": 2.4,
+              "median": 2.9,
+              "p95NearestRank": 4.3,
+              "max": 4.3
+            },
+            "domContentLoaded": {
+              "n": 6,
+              "min": 82.6,
+              "median": 86.65,
+              "p95NearestRank": 244.8,
+              "max": 244.8
+            },
+            "loadEnd": {
+              "n": 6,
+              "min": 82.6,
+              "median": 86.7,
+              "p95NearestRank": 245.3,
+              "max": 245.3
+            },
+            "firstPaint": {
+              "n": 6,
+              "min": 68,
+              "median": 76,
+              "p95NearestRank": 100,
+              "max": 100
+            },
+            "fcp": {
+              "n": 6,
+              "min": 68,
+              "median": 76,
+              "p95NearestRank": 100,
+              "max": 100
+            },
+            "clickToSecondFrame": {
+              "n": 6,
+              "min": 50.1,
+              "median": 50.4,
+              "p95NearestRank": 51.3,
+              "max": 51.3
+            }
+          },
+          "warm": {
+            "responseEnd": {
+              "n": 6,
+              "min": 2.1,
+              "median": 3.05,
+              "p95NearestRank": 3.5,
+              "max": 3.5
+            },
+            "domContentLoaded": {
+              "n": 6,
+              "min": 16.4,
+              "median": 18.05,
+              "p95NearestRank": 43.6,
+              "max": 43.6
+            },
+            "loadEnd": {
+              "n": 6,
+              "min": 20.1,
+              "median": 21.35,
+              "p95NearestRank": 47.5,
+              "max": 47.5
+            },
+            "firstPaint": {
+              "n": 6,
+              "min": 36,
+              "median": 40,
+              "p95NearestRank": 208,
+              "max": 208
+            },
+            "fcp": {
+              "n": 6,
+              "min": 36,
+              "median": 40,
+              "p95NearestRank": 208,
+              "max": 208
+            },
+            "clickToSecondFrame": {
+              "n": 6,
+              "min": 27.2,
+              "median": 27.95,
+              "p95NearestRank": 28.5,
+              "max": 28.5
+            }
+          }
+        }
+      }
+    ],
+    "SUMMARY": [
+      {
+        "pin": "6052725f9f5cb87e9d84eb2dfdb0eb67f398b82f",
+        "statesCompleted": 0,
+        "statesExpected": 0,
+        "axeScans": 0,
+        "axeViolationsRuleInstances": 0,
+        "axeViolationNodeInstances": 0,
+        "axeIncompleteRuleInstances": 0,
+        "perfViewports": 2,
+        "perfExpectedViewports": 2,
+        "navigationSamples": 24
+      }
+    ]
+  }
+}
