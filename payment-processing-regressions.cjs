@@ -50,3 +50,22 @@ test('payment facts still coexist with independent features',()=>{
  assert(r.tasks.includes('Website'))
  assert(!r.tasks.includes('Login'))
 })
+
+test('payment gateway is a complete feature, including optional and excluded wording',()=>{
+ const original='Build a website. Payment gateway is optional.'
+ const r=analyze(original)
+ assert(r.facts.some(f=>f.id==='Payments'&&f.kind==='Unclear'&&f.quote==='Payment gateway is optional'))
+ assert(!r.tasks.includes('Payments'))
+ assert(r.tasks.includes('Website'))
+ const excluded=analyze('Build a website. Payment gateway must not be enabled.')
+ assert(excluded.facts.some(f=>f.id==='Payments'&&f.kind==='Excluded'))
+ assert(!excluded.tasks.includes('Payments'))
+})
+test('payment gateway requested and marked optional creates a conflict in either order',()=>{
+ for(const clauses of ['Add payment gateway. Payment gateway is optional.','Payment gateway will be optional. Add payment gateway.']){
+  const r=analyze('Build a website. '+clauses)
+  assert(r.conflicts.some(c=>c.type==='Optional or required'&&c.evidence.length===2))
+  assert(!r.tasks.includes('Payments'))
+  assert(r.tasks.includes('Website'))
+ }
+})
