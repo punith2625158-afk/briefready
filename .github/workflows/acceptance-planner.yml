@@ -17,3 +17,4 @@ jobs:
       - run: node --check dist/acceptance-planner.js
       - run: node --check dist/app.js
       - run: node acceptance-planner-regressions.cjs
+      - run: node qa/documentation-check.cjs
