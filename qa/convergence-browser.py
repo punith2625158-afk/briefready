@@ -47,6 +47,33 @@ def module_audit_cases(browser, width):
   context.close()
  print(f'PASS module audit handoff: {len(cases)} cases at {width}px')
 
+def scope_metadata_ui(browser,width):
+ # A hypothetical metadata change must identify only affected dependency paths,
+ # preserve the current source and leave the existing readiness unchanged.
+ source='Build a three-page website. Add Search. Search depends on Website. Add notifications. Notifications depend on Search. Build a dashboard. Add export. Export depends on Dashboard.'
+ context=browser.new_context(viewport={'width':width,'height':850})
+ page=context.new_page();errors=[]
+ page.on('pageerror',lambda e:errors.append(str(e)))
+ page.goto(url)
+ page.locator('#raw').fill(source);page.locator('#run').click()
+ readiness=page.get_by_role('region',name='Implementation readiness',exact=True)
+ original_readiness=readiness.inner_text()
+ simulation=page.locator('details').filter(has=page.get_by_text('Simulate a scope change',exact=True)).first
+ simulation.locator(':scope > summary').click()
+ alternative=simulation.get_by_role('textbox',name='Hypothetical client request',exact=True)
+ alternative.fill(source.replace('three-page','five-page'))
+ simulation.get_by_role('button',name='Compare scope',exact=True).click()
+ delta=simulation.locator(':scope > div[role=status]')
+ for fragment in ('Pages · Website: EVIDENCE PRESENT → EVIDENCE PRESENT','three-page','five-page','Downstream review recommended','Search: Website → Search','Notifications: Website → Search → Notifications','Hypothetical only'):
+  expect(delta).to_contain_text(fragment)
+ expect(delta).not_to_contain_text('Export: Dashboard → Export')
+ expect(page.locator('#raw')).to_have_value(source)
+ assert readiness.inner_text()==original_readiness
+ assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+ assert not errors,errors
+ context.close()
+ print(f'PASS scoped metadata hypothetical comparison and isolation at {width}px')
+
 original='Build a three-page website. Launch date must be January 4, 2027. Launch requires approved page copy from Priya. Priya will deliver approved page copy January 8, 2027.'
 with sync_playwright() as w:
  for engine in (w.chromium,w.webkit):
@@ -169,5 +196,6 @@ with sync_playwright() as w:
    assert not errors,errors
    c.close();print(f'PASS convergence {engine.name} {width}px')
    module_audit_cases(b,width)
+   scope_metadata_ui(b,width)
   b.close()
 if s:s.shutdown()
