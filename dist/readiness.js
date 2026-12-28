@@ -198,13 +198,13 @@
    const matches=measurements(c.quote);
    if(matches.length!==1)continue;
    const m=matches[0],unit=m.unit==='ms'?'ms':m.unit.replace(/s$/,'');
-   if(unit==='%')continue;
+   const metric=unit==='px'?'pixel':unit;
    // Case matters. A lowercase b can mean bits. IEC and SI byte units
    // have different multipliers and compare only after conversion to bytes.
    const bytes={KB:1000n,MB:1000000n,GB:1000000000n,KiB:1024n,MiB:1048576n,GiB:1073741824n}[m.originalUnit];
    if(!bytes&&/^[kmg]i?b$/.test(unit))continue;
    const duration=multiplier[unit];
-   const key=(c.quote.slice(0,m.index)+'# '+(duration?'duration':bytes?'bytes':unit)+c.quote.slice(m.index+m.limit.length)).toLowerCase().replace(/\s+/g,' ').trim();
+   const key=(c.quote.slice(0,m.index)+'# '+(duration?'duration':bytes?'bytes':metric)+c.quote.slice(m.index+m.limit.length)).toLowerCase().replace(/\s+/g,' ').trim();
    const n=decimal(m.value)*(duration||bytes||1n),op=m.operator;
    let strictLo=op==='>',strictHi=op==='<';
    let lo=op.startsWith('>')||op==='='?n:null,hi=op.startsWith('<')||op==='='?n:null;
