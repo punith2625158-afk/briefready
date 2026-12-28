@@ -6,6 +6,10 @@
  const unitPattern=/^(?:milliseconds?|ms|seconds?|minutes?|hours?|days?|users?|records?|items?|pages?|rows?|columns?|characters?|attempts?|requests?|%)$/;
  const comparisonWords=/\b(?:within|at most|no more than|under|less than|at least|more than|exactly)\s+\d/i;
  const scale=1000000000n;
+ // The source and criterion can each be up to 8,000 UTF-16 units. JSON
+ // escaping can expand them substantially, including nested criterion IDs.
+ // The enclosing editable review is separately limited to 2 MB.
+ const maxRecordKey=120000;
  const countUnit=/^(users?|records?|items?|pages?|rows?|columns?|characters?|attempts?|requests?)$/;
  function decimal(s){if(typeof s!=='string'||!/^\d{1,12}(?:\.\d{1,9})?$/.test(s))return null;const [a,b='']=s.split('.');return BigInt(a)*1000000000n+BigInt(b.padEnd(9,'0'));}
  function validBound(bound){
@@ -83,7 +87,7 @@
   const active=new Map(plan(source,assessment).flatMap(p=>p.checks.map(t=>[recordKey(source,t),t])));
   const seen=new Set(),restored=[];
   for(const r of records){
-   if(!r||typeof r.key!=='string'||r.key.length>20000||seen.has(r.key)||typeof r.actual!=='string'||r.actual.length>120||!r.actual.trim()||typeof r.evidence!=='string'||r.evidence.length>1000||!r.evidence.trim())fail();
+   if(!r||typeof r.key!=='string'||r.key.length>maxRecordKey||seen.has(r.key)||typeof r.actual!=='string'||r.actual.length>120||!r.actual.trim()||typeof r.evidence!=='string'||r.evidence.length>1000||!r.evidence.trim())fail();
    seen.add(r.key);
    const check=active.get(r.key);
    if(!check)continue; // Criteria may have changed since an older review was saved.
