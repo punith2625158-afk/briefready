@@ -1,0 +1,37 @@
+name: BriefReady synthetic adversarial QA
+run-name: BriefReady QA ${{ inputs.batch_id || 'runner self-test' }}
+on:
+  workflow_dispatch:
+    inputs:
+      batch_id:
+        description: Unique manual n8n execution identifier
+        required: true
+        type: string
+      batch:
+        description: Synthetic candidate JSON only (no client data or credentials)
+        required: true
+        type: string
+  pull_request:
+    paths:
+      - 'qa/n8n-adversarial.cjs'
+      - 'n8n-adversarial-regressions.cjs'
+      - '.github/workflows/n8n-adversarial.yml'
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: node --test n8n-adversarial-regressions.cjs
+      - name: Execute synthetic candidates against checked-out engine
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          BRIEFREADY_BATCH: ${{ inputs.batch }}
+        run: node qa/n8n-adversarial.cjs
