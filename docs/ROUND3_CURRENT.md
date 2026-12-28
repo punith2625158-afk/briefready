@@ -67,7 +67,7 @@ for rev in "$previous" "$current"; do
 done
 ```
 
-[Local browser checks and Node log](https://github.com/punith2625158-afk/briefready/actions/runs/52251998050) used Ubuntu, Node 22 and Python 3.12. [Earlier a41cbf6 timing](https://github.com/punith2625158-afk/briefready/actions/runs/52251164729) for warm Chromium processing and DOM update took 2.1 ms median and 2.6 ms p95 over 90 development inputs repeated three times. Round 2 measured 1.4 and 1.8 ms in the same run. This excludes network, paint and typing. [Public browser checks](https://github.com/punith2625158-afk/briefready/actions/runs/52251998144) use 360 and 1280 px viewports, without a claim of physical device or screen reader coverage.
+[Local browser checks and Node log](https://github.com/punith2625158-afk/briefready/actions/runs/52251998050) used Ubuntu, Node 22 and Python 3.12. Warm Chromium processing and DOM update for eda284e took 2.6 ms median and 3.3 ms p95 over 90 development inputs repeated three times. Round 2 measured 1.7 and 2.3 ms in the same run. This excludes network, paint and typing. [Public browser checks](https://github.com/punith2625158-afk/briefready/actions/runs/52251998144) use 360 and 1280 px viewports, without a claim of physical device or screen reader coverage.
 
 For the disclosed replay, use the [frozen inputs](https://github.com/punith2625158-afk/briefready/tree/c1d5bb924347caf19652db65d8ffd40a1342870f/qa/cross-industry-05c436c) and replace only the runner’s engine pin in the temporary copy. Both builds matched 98/98 authored labels and 2,000/2,000 generated labels, 410/410 expected blockers, zero extra blockers, 13,693/13,693 exact references and zero execution errors.
 
