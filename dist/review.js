@@ -284,7 +284,7 @@ function semanticGraph(facts){
  }
  return {nodes,edges}
 }
-function review(source,held=new Set()) {
+function review(source,held=new Set(),{separateReleaseDates=false,taskRelation=null}={}) {
  if(typeof source!=='string'||source.length>8000)throw new RangeError('Enter a request of at most 8,000 characters.')
  const facts=[],gaps=[],questions=new Map(),seen=new Set(),decisions=[]
  const taskTerms=terms.filter(([id])=>!constraintIds.has(id)),termCache=new Map()
@@ -567,6 +567,10 @@ function review(source,held=new Set()) {
   // sequencing gate, not authorization to implement the prerequisite.
   const shortAfter=/^(?:please\s+)?((?:add|build|implement|create|include|support|set up|enable)\s+.{1,60}?)\s+(?:only\s+)?after\s+(?:the\s+)?(.{1,50})$/i.exec(words)
   const shortTask=shortAfter&&(bareUploadOperand.test(shortAfter[2])||taskTerms.some(([,re])=>new RegExp('^(?:'+re.source+')$','i').test(shortAfter[2])))
+  if(taskRelation&&source[at+s.length]!=='?'&&taskRelation(s)&&!gatePattern.test(s)){
+   add('Task dependency','Constraint',s,at)
+   continue
+  }
   const gate=gatePattern.exec(words)||(shortTask?shortAfter:null)
   // Explicit external prerequisites are not builder tasks. Recognize narrow
   // review/availability gates without inventing a prerequisite feature.
@@ -642,6 +646,8 @@ function review(source,held=new Set()) {
   fieldContext=!!names.length
   const paymentEmail=/\bpayment\s+(?:(?:confirmation|notification)\s+)?e-?mails?\b/i.exec(words)
   const emailSend=/\b(?:send|deliver|sending)\s+(?:(?:confirmation|notification|reminder|marketing|payment(?:\s+(?:confirmation|notification))?)\s+)?(?:e-?mails?|(?:notifications?|reminders?)\s+(?:by|via)\s+e-?mail)\b/i
+  const reminderQuestion=(s.endsWith("?")||/^[ \t]*\?/.test(source.slice(at+s.length)))&&/^(?:please\s+)?(?:include|send|provide|add|enable|schedule|set up)\s+(?:\w+\s+){0,2}reminders?\b/i.test(words)
+  if(reminderQuestion){add('Reminders','Unclear',s,at);continue}
   const reminderAction=/\b(?:send|provide|schedule|set up|enable|add)\b[^.!?]*\breminders?\b/i.test(words)
   if(/^(?:no|without)\s+outbound\s+e-?mail$/i.test(words)||emailSend.test(words)||reminderAction&&emailReminderChannel.test(words)||negative.test(words)&&/\b(?:use|via|by|over|using)\s+e-?mail\b/i.test(words))add('Outbound email',role,s,at)
   if(smsProhibition.test(words))add('Outbound SMS','Excluded',s,at)
@@ -673,6 +679,8 @@ function review(source,held=new Set()) {
      const commission=/\b(?:build|create|set up|generate|prepare|produce|design|make|develop|add|include|implement|provide)\s+(?:(?!to\b|and\b|or\b|can\b|must\b|should\b|will\b|not\b)(?:[a-z][a-z'-]{0,28}|\d{1,3})\s+){0,6}$/i.test(before)
      const stated=/^\s*(?:is|are)\s+(?:explicitly\s+)?(?:required|needed|not required|not needed)\b|^\s*(?:must|shall|should)\s+(?:not\s+)?be\s+(?:generated|created|prepared|produced|included)\b/i.test(after)
      const excluded=/^\s*(?:no|without|exclude|omit|skip)\s+(?:(?:a|an|the|weekly|monthly|daily|pdf|automated)\s+){0,5}$/i.test(before)&&!/^\s+(?:sharing|sending|delivery|access|upload)/i.test(after)
+     const tentative=/^(?:(?:we|i|they|the client)\s+)?(?:may|might|could)\s+(?:need|want|request)\s+(?:(?:an?|the|automated|scheduled|weekly|monthly|daily|pdf|sales)\s+){0,4}$/i.test(before)&&!after.trim()
+     if(tentative){add('Report','Unclear',s,at);continue}
      if(!commission&&!stated&&!excluded)continue
     }
     if(id==='Design'&&datasets.test(words)&&/^spreadsheet/i.test(hit[0]))continue
@@ -887,7 +895,9 @@ function review(source,held=new Set()) {
  })
  if(contradictoryLaunches.length){
   contradictoryLaunches.forEach(f=>{f.kind='Unclear';f.conflict=true})
-  recordConflict('Launch dates',contradictoryLaunches,launchTargets(),'The same launch has incompatible dates.')
+  // The integrated product has a separate Launch readiness item. Keep the
+  // original standalone classifier contract for historical regression consumers.
+  recordConflict('Launch dates',contradictoryLaunches,separateReleaseDates?['Launch']:launchTargets(),'The same launch has incompatible dates.')
   ask('Launch date','The stated launch dates differ. Which launch date applies?',11,'Multiple explicit dates refer to the same launch milestone.')
  }
  // Compare only a resolved launch with an explicit, year-qualified required

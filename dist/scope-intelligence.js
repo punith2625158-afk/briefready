@@ -78,6 +78,14 @@
     return role.replace(/staff members?$/,'staff').replace(/\b(supervisors|contractors|auditors|analysts|administrators|admins|managers|users|customers|members|agents|owners|operators|editors|coordinators|vendors|viewers|guests|physicians|doctors|nurses|clinicians|receptionists|clerks|processors|practitioners)$/g,v=>v.slice(0,-1)).replace(/^administrator$/,'admin')
   }
   function taskId(label){return taskAliases.get(clean(label).replace(/^(?:the |an? )/,''))}
+  // A named dependency describes sequencing. Neither operand is a build order.
+  // Keep the exact alias grammar shared with the first-pass classifier.
+  function taskRelation(text){
+    const m=/^(?:the\s+)?(.+?)\s+(?:requires?|depends? on|needs?)\s+(?:the\s+)?(.+)$/i.exec(text)
+    if(!m)return null
+    const task=taskId(m[1]),requires=taskId(m[2])
+    return task&&requires&&task!==requires?{task,requires}:null
+  }
   function storageObject(label){
     const k=clean(label).replace(/^(?:the |any |all )/,'')
     if(/^(?:(?:credit|debit|payment) )?card numbers?$/.test(k))return 'card numbers'
@@ -231,10 +239,9 @@
       refinements.push({type:'named-release-approval',evidence:e,pending});
       if(post)continue;
       for(const a of related)refinements.push({type:'named-release-approval',evidence:a.e,pending:false});
-      const associated=['Website','App'].filter(t=>(base.tasks||[]).includes(t));
-      const tasks=['Launch',...(associated.length===1?associated:[])];
+      // An unqualified release gate names no implementation target.
       edge('Launch','Approval: '+actor+' for '+asset,[e,...related.map(a=>a.e)],'approval',pending?'pending':'stated');
-      if(pending)issue('approval-pending',tasks,'Launch requires approved '+asset,
+      if(pending)issue('approval-pending',['Launch'],'Launch requires approved '+asset,
         'The stated approval from '+actor+' is required before launch, not unrelated development. Unambiguous approval has not been established.',
         [e,...related.map(a=>a.e)],'Has '+actor+' approved '+asset+', and where is that approval recorded?','blocker',['Launch']);
     }
@@ -320,13 +327,20 @@
         const deictic=/\breplace\s+that\b/i.test(s)
         if(value>0&&(!deictic||initialPages.length===1&&values[values.indexOf(e)-1]===initialPages[0].e))revisedPages.push({e,value})
       }
-      if(!question&&(m=/^(?:the\s+)?(.+?)\s+(?:requires?|depends? on|needs?)\s+(?:the\s+)?(.+)$/i.exec(s))){
-        const task=taskId(m[1]),requires=taskId(m[2])
+      const relation=!question&&taskRelation(s)
+      if(relation){
+        const {task,requires}=relation
         // Keep the legacy graph's specialized questions for incidental/excluded scope;
         // retain explicit edges here when both deliverables are independently requested.
         const independentlyScoped=[task,requires].every(id=>facts.some(f=>f.id===id&&f.kind==='Required'&&!(f.at>=e.at&&f.at+f.quote.length<=e.at+e.quote.length)))
         const legacyEdge=(base.graph?.edges||[]).some(g=>g.task===task&&g.requires===requires)
-        if(task&&requires&&known.has(task)&&known.has(requires)&&(!legacyEdge||independentlyScoped))edge(task,requires,[e])
+        if(!legacyEdge||independentlyScoped)edge(task,requires,[e])
+      }
+      // A permission gate never orders checkout. Keep qualifying words anchored
+      // and leave questions, conditions and unrelated approval prose for review.
+      if(!question&&(m=/^(?:the\s+)?(checkout|payments?|[\w -]{1,45})\s+(?:is|are)\s+(?:permitted|allowed)\s+only\s+after\s+((?:compliance|client|legal|security|management|owner|privacy|written|formal) approval)$/i.exec(s))){
+        const task=/^checkout$/i.test(m[1])?'Payments':taskId(m[1])
+        if(task&&known.has(task))pending.push({task,approval:clean(m[2]),e})
       }
       if((m=/^(?:please\s+)?(?:add|build|enable|implement|create)\s+(?:an?\s+|the\s+)?(.+?)\s+(?:(?:only\s+)?after|not\s+until|pending|subject\s+to|conditional\s+on)\s+([a-z][a-z -]{0,50}\s+approval)(?:\s+is\s+granted)?$/i.exec(s))){
         const task=taskId(m[1])
@@ -503,14 +517,22 @@
           reachable.add(e.task)
           const path=[e.task,...cur.path],evidence=refs([...e.evidence,...cur.evidence])
           inference.push({rule:'blocked prerequisite',task:e.task,path,evidence})
+          const excluded=standaloneFacts.some(f=>f.id===cur.id&&f.kind==='Excluded')&&!standaloneFacts.some(f=>f.id===cur.id&&(f.conflict||f.kind==='Required'))
           issue('blocked-prerequisite',[e.task],'Task has a blocked prerequisite',
             'Explicit dependency path: '+path.join(' → ')+'. Resolve the prerequisite before committing this task.',evidence,
-            'Can '+e.task.toLowerCase()+' proceed before '+cur.id.toLowerCase()+' is resolved?','blocker',[e.task])
+            excluded?cur.id+' is excluded. Can '+e.task.toLowerCase()+' use an existing alternative, or should we defer it?':
+             'Can '+e.task.toLowerCase()+' proceed before '+cur.id.toLowerCase()+' is resolved?','blocker',[e.task])
           queue.push({id:e.task,path,evidence})
         }
       }
       // The direct graph relationship remains even if no current blocker.
       for(const e of taskEdges)refinements.push({type:'task-dependency',evidence:e.evidence[0],task:e.task,requires:e.requires})
+      // A cycle can be stated without either feature being requested. Retain
+      // its exact subject as an open scope decision, never as a task to build.
+      for(const id of cycleNodes){
+        const e=taskEdges.find(x=>x.task===id)
+        if(e&&!standaloneFacts.some(f=>f.id===id))refinements.push({type:'cycle-subject',task:id,evidence:e.evidence[0]})
+      }
       const prerequisiteIds=new Set(taskEdges.map(e=>e.requires))
       for(const evidence of values){
         const m=/^(?:please\s+)?(?:no|without|do not add|do not include|don't add|don’t add)\s+(.+)$/i.exec(evidence.quote)
@@ -616,6 +638,8 @@
         removeQuestions.add('Pages')
       }else if(r.type==='task-dependency'){
         removeEvidence(e,['Review wording',r.task,r.requires]);add('Task dependency','Constraint',e)
+      }else if(r.type==='cycle-subject'){
+        add(r.task,'Unclear',e,{dependency:true})
       }else if(r.type==='task-exclusion'){
         removeEvidence(e,[r.task]);add(r.task,'Excluded',e)
         if(!facts.some(f=>f.id===r.task&&f.kind==='Unclear'))removeQuestions.add(r.task)
@@ -766,6 +790,6 @@
     })
     return {nodes,edges}
   }
-  return {analyze,reconcile}
+  return {analyze,reconcile,taskRelation}
 })
 

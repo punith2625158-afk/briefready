@@ -3,7 +3,7 @@
 // acceptance coverage consistent rather than reporting two conflicting states.
 ;(function(root,factory){
  if(typeof module==='object'&&module.exports)module.exports=factory(require('./review.js'),require('./scope-intelligence.js'),require('./readiness.js'))
- else root.reviewProject=factory((source,held)=>review(source,held),BriefReadyScopeIntelligence,assessReadiness)
+ else root.reviewProject=factory((source,held,options)=>review(source,held,options),BriefReadyScopeIntelligence,assessReadiness)
 })(typeof globalThis==='undefined'?this:globalThis,function(baseReview,scopeIntelligence,assess){
  const byEvidence=e=>e.at+'\0'+e.quote
  function graphWithAcceptance(graph,promoted,promotedOwners,disputed){
@@ -39,16 +39,17 @@
  // expanded graph grammar. They must remain visible in per-deliverable coverage.
  function withLegacyRelease(source,report){
   const graph=report.scopeIntelligence
-  if(graph.issues.some(i=>i.blocking&&i.tasks.includes('Launch')))return report
+  const dates=report.facts.filter(f=>f.id==='Launch date'&&f.conflict)
+  if(!dates.length&&graph.issues.some(i=>i.blocking&&i.tasks.includes('Launch')))return report
   const schedule=report.facts.filter(f=>f.id==='Launch schedule'&&f.conflict)
   const approval=report.facts.filter(f=>f.id==='Approval dependency'&&f.kind==='Constraint'&&/\b(?:launch|go[ -]live|release|publication)\b/i.test(f.quote))
-  const found=schedule.length?schedule:approval
-  const q=report.questions.find(q=>q.id===(schedule.length?'Launch schedule':'Approval dependency')&&q.w>=9)
+  const found=dates.length?dates:schedule.length?schedule:approval
+  const q=report.questions.find(q=>q.id===(dates.length?'Launch date':schedule.length?'Launch schedule':'Approval dependency')&&q.w>=9)
   const evidence=found.filter(f=>source.slice(f.at,f.at+f.quote.length)===f.quote).map(f=>({at:f.at,quote:f.quote}))
   if(!q||!evidence.length)return report
-  const title=schedule.length?'Required content is scheduled after launch':'Launch requires approval'
-  const detail=schedule.length?'The frozen analyzer detected that required content arrives after launch. Resolve the release schedule before going live.':'An explicit release approval gate is unresolved. It does not prevent unrelated work from proceeding.'
-  const issue={id:'legacy-release-'+evidence[0].at,kind:schedule.length?'schedule-conflict':'approval-pending',severity:'blocker',title,detail,reason:detail,evidence,question:q.q,tasks:['Launch'],blocking:true}
+  const title=dates.length?'Conflicting launch dates':schedule.length?'Required content is scheduled after launch':'Launch requires approval'
+  const detail=dates.length?'The same launch has incompatible dates. Confirm the correct release date before going live. Unrelated implementation is not blocked by this date conflict.':schedule.length?'The frozen analyzer detected that required content arrives after launch. Resolve the release schedule before going live.':'An explicit release approval gate is unresolved. It does not prevent unrelated work from proceeding.'
+  const issue={id:'legacy-release-'+evidence[0].at,kind:dates.length||schedule.length?'schedule-conflict':'approval-pending',severity:'blocker',title,detail,reason:detail,evidence,question:q.q,tasks:['Launch'],blocking:true}
   const facts=[...report.facts]
   const semantic=report.semanticGraph
   const nodes=semantic?.nodes?.map(n=>({...n}))||[],edges=semantic?.edges?.map(e=>({...e}))||[]
@@ -78,7 +79,7 @@
   return {entries,state:entries.length?(inputGap?'partial':'stated'):(inputGap||gate?'missing':'not-assessed')}
  }
  function reviewProject(source,held=new Set()){
-  const baseline=baseReview(source,held)
+  const baseline=baseReview(source,held,{separateReleaseDates:true,taskRelation:scopeIntelligence.taskRelation})
   if(baseline.limited)return baseline
   const scopeResult=scopeIntelligence.reconcile(source,baseline,{held})
   if(scopeResult.scopeIntelligence.limited)return {...scopeResult,limited:true}
