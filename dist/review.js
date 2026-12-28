@@ -284,7 +284,7 @@ function semanticGraph(facts){
  }
  return {nodes,edges}
 }
-function review(source,held=new Set()) {
+function review(source,held=new Set(),{separateReleaseDates=false}={}) {
  if(typeof source!=='string'||source.length>8000)throw new RangeError('Enter a request of at most 8,000 characters.')
  const facts=[],gaps=[],questions=new Map(),seen=new Set(),decisions=[]
  const taskTerms=terms.filter(([id])=>!constraintIds.has(id)),termCache=new Map()
@@ -887,7 +887,9 @@ function review(source,held=new Set()) {
  })
  if(contradictoryLaunches.length){
   contradictoryLaunches.forEach(f=>{f.kind='Unclear';f.conflict=true})
-  recordConflict('Launch dates',contradictoryLaunches,launchTargets(),'The same launch has incompatible dates.')
+  // The integrated product has a separate Launch readiness item. Keep the
+  // original standalone classifier contract for historical regression consumers.
+  recordConflict('Launch dates',contradictoryLaunches,separateReleaseDates?['Launch']:launchTargets(),'The same launch has incompatible dates.')
   ask('Launch date','The stated launch dates differ. Which launch date applies?',11,'Multiple explicit dates refer to the same launch milestone.')
  }
  // Compare only a resolved launch with an explicit, year-qualified required
