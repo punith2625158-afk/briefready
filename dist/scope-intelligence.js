@@ -218,6 +218,66 @@
         'Work on '+gate.task+' explicitly requires approval from '+gate.actor+' before starting. The supplied request does not establish unambiguous approval.',
         [gate.e,...relevant.map(a=>a.e)],'Has '+gate.actor+' approved '+gate.task+', and where is that approval recorded?','blocker',[gate.task]);
     }
+    // Explicit global approval gates and conflicting policies. Do not infer
+    // restrictions on unrelated data, roles or partial offline capabilities.
+    const statements=values.filter(e=>!(/^[ \t]*\?/.test(source.slice(e.at+e.quote.length))))
+    const projectTargets=[...new Set((base.tasks||[]).filter(id=>taskAliasesHas(id)))]
+    for(const e of statements){
+      const g=/^(?:please\s+)?(?:do not|don['’]t|never)\s+(?:begin|start)\s+(?:(?:the|any)\s+)?(?:development|implementation|work)\s+until\s+(?:the\s+)?([a-z][a-z-]*(?:\s+[a-z][a-z-]*){0,3})\s+(?:gives?|grants?|provides?)\s+(?:written|formal)\s+approval$/i.exec(e.quote)
+      if(!g||!validActor(g[1]))continue
+      const actor=clean(g[1]),pattern=escapeRegExp(actor)
+      const yes=new RegExp('^(?:the\\s+)?'+pattern+'\\s+has\\s+(?:given|granted|provided)\\s+(?:written|formal)\\s+approval$','i')
+      const no=new RegExp('^(?:the\\s+)?'+pattern+'\\s+(?:has not|has not yet)\\s+(?:given|granted|provided)\\s+(?:written|formal)\\s+approval$','i')
+      const related=statements.filter(e=>yes.test(e.quote)||no.test(e.quote)||/^approval is (?:still )?pending$/i.test(e.quote))
+      const approved=related.some(e=>yes.test(e.quote))&&!related.some(e=>no.test(e.quote))&&!statements.some(e=>/^approval is (?:still )?pending$/i.test(e.quote))
+      refinements.push({type:'pending-approval',evidence:e})
+      for(const status of related)refinements.push({type:'project-approval-status',evidence:status,approved:yes.test(status.quote)&&approved})
+      if(!approved&&projectTargets.length){
+        projectTargets.forEach(task=>edge(task,'Written approval: '+actor,[e,...related],'approval','pending'))
+        issue('project-approval-pending',projectTargets,'Written approval required before work begins',
+          'The request explicitly prohibits starting development before written approval from '+actor+'. That approval is not established.',
+          [e,...related],'Has '+actor+' given the required written approval?','blocker',projectTargets)
+      }
+    }
+    for(const g of workGates.filter(x=>x.task==='Design'&&!requestedTarget('Design'))){
+      const related=approvalEvents.filter(x=>x.task==='Design'&&x.actor===g.actor)
+      const approved=related.some(x=>x.positive)&&related.every(x=>x.positive)
+      const builds=projectTargets.some(t=>['Website','App','Store','Dashboard'].includes(t))?projectTargets.filter(t=>!['Design','Report','Documentation'].includes(t)):[]
+      if(!approved&&builds.length){
+        builds.forEach(task=>edge(task,'Design approval: '+g.actor,[g.e,...related.map(x=>x.e)],'approval','pending'))
+        issue('design-approval-pending',builds,'Design approval required before development',
+          'The request requires approval of the design before development begins; approval has not been established.',
+          [g.e,...related.map(x=>x.e)],'Has '+g.actor+' approved the design before development starts?','blocker',builds)
+      }
+    }
+    const exportBans=[],exportOrders=[],guestRules=[],loginRules=[],offlineRules=[],onlineRules=[]
+    for(const e of statements){
+      let p
+      if((p=/^(?:the\s+)?(production|test|sample|demo)\s+data\s+(?:must never|must not|shall not|cannot|may not)\s+be exported$/i.exec(e.quote))){
+        exportBans.push({object:clean(p[1]),e})
+        refinements.push({type:'data-export-ban',evidence:e})
+      }
+      if((p=/^(?:please\s+)?(?:provide|add|enable|implement|build)\s+(?:an?\s+|the\s+)?(?:CSV|PDF|Excel|XLSX|JSON)\s+export\s+of\s+(?:the\s+)?(production|test|sample|demo)\s+data$/i.exec(e.quote)))exportOrders.push({object:clean(p[1]),e})
+      if(/^(?:guest checkout is required|(?:add|provide|support|enable) guest checkout)$/i.test(e.quote))guestRules.push(e)
+      if(/^(?:(?:all )?customers|everyone|all users)\s+must\s+(?:sign[ -]?in|log[ -]?in)\s+before\s+(?:they can\s+)?(?:checkout|check out)$/i.test(e.quote))loginRules.push(e)
+      if(/^(?:the\s+)?(?:app|application)\s+must\s+(?:run|work|operate|function)\s+(?:entirely|fully|completely)\s+offline$/i.test(e.quote))offlineRules.push(e)
+      if(/^(?:every|all)\s+app\s+(?:actions?|operations?)\s+must\s+call\s+(?:an?\s+|the\s+)?online\s+API$/i.test(e.quote))onlineRules.push(e)
+    }
+    for(const deny of exportBans)for(const order of exportOrders.filter(x=>x.object===deny.object)){
+      issue('data-export-conflict',['Export'],'Conflicting '+deny.object+' data export rules',
+        'Export of the same explicitly named dataset is both prohibited and commissioned.',
+        [deny.e,order.e],'Can '+deny.object+' data be exported, or should the export be excluded?','blocker',['Export'],deny.object)
+    }
+    if(guestRules.length&&loginRules.length&&known.has('Payments')){
+      issue('guest-checkout-conflict',['Payments'],'Guest checkout conflicts with mandatory sign-in',
+        'A guest checkout is requested, but checkout also explicitly requires customer authentication. Clarify whether guests are an exception.',
+        [...guestRules,...loginRules],'Is unauthenticated guest checkout allowed, or is account sign-in mandatory?','blocker',['Payments'])
+    }
+    if(offlineRules.length&&onlineRules.length&&known.has('App')){
+      issue('offline-runtime-conflict',['App'],'Fully offline operation conflicts with online calls',
+        'The app is required to operate entirely offline while every app action must call an online API.',
+        [...offlineRules,...onlineRules],'Which actions should work without Internet access, and which may require the online API?','blocker',['App'])
+    }
     // An active actor-first release gate concerns launch, not implementation.
     // "After launch" is a later obligation, never a prerequisite to launching.
     const releaseAsset=new RegExp('^(?:(?:the|required|final)\\s+){0,3}'+assetWords+'$','i');
@@ -647,6 +707,11 @@
         add(r.task,r.held?'Unclear':'Required',e,r.held?{held:true}:{});
       }else if(r.type==='work-approval'){
         removeEvidence(e,['Review wording','Approval','Approval dependency',r.task]);add('Approval dependency','Constraint',e);
+      }else if(r.type==='project-approval-status'){
+        removeEvidence(e,['Review wording','Approval','Approval dependency']);add(r.approved?'Approval':'Approval dependency','Constraint',e)
+        questions=questions.filter(q=>!q.q.includes('“'+e.quote+'”'))
+      }else if(r.type==='data-export-ban'){
+        removeEvidence(e,['Review wording','Export']);add('Data export policy','Constraint',e)
       }else if(r.type==='pending-approval'){
         removeEvidence(e,['Review wording']);add('Approval dependency','Constraint',e)
       }

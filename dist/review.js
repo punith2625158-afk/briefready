@@ -248,7 +248,13 @@ function explicitScope(id,words){
  if(id==='Login'){const role=loginAudience(words);if(role)return role;m=/^(?:no )?login is required for (public|admin) pages$/i.exec(words)}
  // Only compare explicit, narrowly recognized audience classes. Broad groups
  // such as staff may overlap teachers, so they remain unresolved.
- if(id==='Notifications')m=/^(?:do not |don't |don’t |never )?send notifications to (teachers?|students?)$/i.exec(words)
+ if(id==='Notifications'){
+  const channel=/^(?:(?:we\s+)?(?:do not need|don['’]t need|no|exclude)\s+)(email|sms) notifications$/i.exec(words)
+   ||/^(email|sms) notifications (?:are|are not|must be|must not be) (?:required|needed|included)$/i.exec(words)
+   ||/^(?:add|include|enable|send|do not send|do not include) (email|sms) notifications$/i.exec(words)
+  if(channel)return 'channel:'+channel[1].toLowerCase()
+  m=/^(?:do not |don't |don’t |never )?send notifications to (teachers?|students?)$/i.exec(words)
+ }
  return m?m[1].toLowerCase().replace(/s$/,'').replace(/[ -]/g,''):''
 }
 // Shared interval algebra: exact values constrain both endpoints.
@@ -1059,7 +1065,7 @@ function review(source,held=new Set(),{separateReleaseDates=false,taskRelation=n
   }
   if(['Outbound email','Login','Notifications'].includes(id)){
    const allows=group.filter(f=>f.kind==='Required'),denies=group.filter(f=>f.kind==='Excluded')
-   if(allows.length&&denies.length&&allows.every(f=>explicitScope(id,f.quote))&&denies.every(f=>explicitScope(id,f.quote))&&denies.every(f=>allows.every(g=>explicitScope(id,f.quote)!==explicitScope(id,g.quote))))denies.forEach(f=>{f.kind='Constraint'})
+   if(allows.length&&denies.length&&allows.every(f=>explicitScope(id,f.quote))&&denies.every(f=>explicitScope(id,f.quote))&&denies.every(f=>allows.every(g=>explicitScope(id,f.quote)!==explicitScope(id,g.quote)&&(id!=='Notifications'||explicitScope(id,f.quote).startsWith('channel:')===explicitScope(id,g.quote).startsWith('channel:')))))denies.forEach(f=>{f.kind='Constraint'})
   }
   if(group.some(f=>f.kind==='Excluded')&&group.some(f=>f.kind==='Required')){
    recordConflict(field?id+' · '+field:id,group,field?[]:[id],'The same requirement has incompatible affirmative and negative evidence.')
