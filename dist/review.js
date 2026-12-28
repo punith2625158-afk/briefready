@@ -55,7 +55,7 @@ const terms = [
  ['Data migration',/\b(?:database migration|data migration|migration utility)\b/i],
  ['Data pipeline',/\b(?:data pipeline|ETL pipeline|data ingestion pipeline)\b/i],
  ['Dashboard',/\b(?:(?:sales|revenue|admin|analytics|inventory) )?dashboards?\b/i],
- ['Contact form',/\b(?:newsletter )?(?:contact |feedback |enquiry |inquiry |lead |signup |registration |sign-up )forms?\b|\bforms?\b/i],
+ ['Contact form',/\b(?:newsletter )?(?:contact |feedback |enquiry |inquiry |lead |signup |registration |sign-up )forms?\b|(?<!\b(?:booking|appointment|reservation)\s+)\bforms?\b/i],
  ['Blog',/\bblogs?\b/i],
  ['Payments',/\b(?:payment processing|payment gateway|payments?|check[ -]?out|stripe|paypal|upi|online pay|razorpay)\b/i],
  ['Login',/\b(?:log[ -]?in|sign[ -]?(?:in|up)|authentication|accounts?|registration)\b(?! (?:forms?|page fields?)\b)/i],
