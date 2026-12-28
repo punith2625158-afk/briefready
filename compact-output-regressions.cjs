@@ -35,3 +35,15 @@ test('Long question lists are summarized explicitly while the Questions tab reta
  const r={facts:[],tasks:[],gaps:[],questions:Array.from({length:12},(_,i)=>({id:'q'+i,q:'Question '+i+'?',w:i===10?11:5}))}
  const [,b,,q]=D.makeCompact(r);assert(b.includes('Question 10?'));assert(b.includes('7 more decisions'));assert.equal(q.split('\n').length,12)
 })
+test('Checklist keeps explicit report schedule, recipient and responsibility without full analysis',()=>{
+ const r=audit('Set up a weekly PDF report from our Excel sales sheet. Send it to the finance team every Monday at 9 am. The controller must approve the report before it is sent. Do not upload it to the client portal.')
+ const c=D.makeCompact(r)[2];for(const q of ['the finance team','every Monday at 9 am','controller'])assert(c.includes(q),q)
+ assert(!c.includes('Explainable acceptance readiness'))
+})
+test('Reopened decision is explicitly marked for review after a new page-count response',()=>{
+ let s=W.create('Build a three-page website. Make it four pages. Add a contact form.')
+ s=W.commit(s,W.preview(s,'Make it five pages.',{mode:'pages',questionId:'Pages'}))
+ s=W.commit(s,W.preview(s,'Include Home, About, Services, Pricing and Contact pages.',{mode:'append',questionId:'Page names'}))
+ s=W.commit(s,W.preview(s,'Make it seven pages.',{mode:'pages'}))
+ const r=W.audit(s).report, b=D.makeCompact(r)[1];assert(r.staleAnswers.some(a=>a.id==='Page names'));assert(b.includes('Needs review · Page names'));assert(b.includes('seven pages')&&!b.includes('five pages'));assert(b.includes('2 additional pages'))
+})

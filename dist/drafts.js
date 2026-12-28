@@ -143,10 +143,11 @@ const Drafts = (() => {
   const critical=unique([...questions,...waiting].filter(q=>q.w>=9).map(q=>waiting.includes(q)?q.q+' (after '+q.blockedBy.join(', ')+')':q.q))
   const open=unique([...critical,...questions.map(q=>q.q),...waiting.map(q=>q.q+' (after '+q.blockedBy.join(', ')+')'),...(r.gaps||[]).filter(g=>!asked.has(g)).map(g=>'Confirm '+g.toLowerCase()+'.')])
   const shortlist=open.slice(0,Math.max(5,critical.length))
+  const stale=unique((r.staleAnswers||[]).map(a=>'- Needs review · '+a.id+' — '+a.reason))
   const briefQuestions=shortlist.map(q=>'- '+q).concat(open.length>shortlist.length?['- '+(open.length-shortlist.length)+' more decisions in the Questions section. Review them before agreement.']:[])
   const limited=!!(r.limited||assessment?.summary?.reviewLimited)
   const status=limited?'Analysis limited — split the request before committing work.':hold.length||readinessBlocked.length||questions.some(q=>q.w>=9)||waiting.some(q=>q.w>=9)||blockingIssueCount(r)||r.conflicts?.length?'Blocked by critical decisions':!scope.length?'Scope not established':open.length||unresolved.length?'Clarification needed':'No detected blockers — still requires client approval.'
-  return {scope,excluded,issues,hold,readinessBlocked,constraints,unresolved,open,briefQuestions,status,limited}
+  return {scope,excluded,issues,hold,readinessBlocked,constraints,unresolved,open,briefQuestions,stale,status,limited}
  }
  function makeCompact(r){
   const p=compactParts(r)
@@ -158,6 +159,7 @@ const Drafts = (() => {
    block('Resolve before proceeding',p.issues.concat(p.hold.map(x=>'- '+x+' (on hold)'),p.readinessBlocked.map(x=>'- '+x+' — readiness blocked; review acceptance or prerequisites.'))),
    block('Requirements and responsibilities',p.constraints),
    block('Needs clarification',p.unresolved),
+   block('Reopened decisions',p.stale),
    block('Open decisions',p.briefQuestions)
   ])
   const checklist=combine([
@@ -165,6 +167,8 @@ const Drafts = (() => {
    p.limited?'Analysis limited — split the request before committing work.':'',
    block('On hold · To be confirmed',p.hold.map(x=>'- '+x+' (on hold)').concat(p.issues,p.readinessBlocked.map(x=>'- '+x+' — readiness blocked; review acceptance or prerequisites.'),p.unresolved)),
    block('Exclusions',p.excluded),
+   block('Requirements and responsibilities',p.constraints),
+   block('Reopened decisions',p.stale),
    block('Resolve before proceeding',unique([...(r.questions||[]),...(r.blockedQuestions||[])].filter(q=>q.w>=9).map(q=>'- '+q.q)))
   ])
   const questions=(r.questions||[]).map((item,i)=>(i+1)+'. '+item.q).join('\n')||'No outstanding questions detected.'
@@ -220,6 +224,7 @@ const Drafts = (() => {
    block('Resolve before proceeding',p.issues.concat(p.hold.map(x=>'- '+x+' (on hold)'),p.readinessBlocked.map(x=>'- '+x+' — readiness blocked; review acceptance or prerequisites.'))),
    block('Recorded constraints and responsibilities',p.constraints),
    block('Unresolved wording and held scope',p.unresolved),
+   block('Reopened decisions',p.stale),
    block('Open decisions',p.open.length?p.open.map(q=>'- '+q):['- No outstanding question detected; confirm scope before work.']),
    'Agree scope, price, dates, owners and measurable acceptance conditions before committing.'
   ])
