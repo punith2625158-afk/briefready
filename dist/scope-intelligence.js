@@ -250,6 +250,53 @@
           [g.e,...related.map(x=>x.e)],'Has '+g.actor+' approved the design before development starts?','blocker',builds)
       }
     }
+    // Use only explicit class membership. A label is evidence supplied by the
+    // requester, never a legal classification inferred from a field name.
+    const denied=[],classes=[],exportsByField=[],authority=[],approvals=[]
+    const team='(?:the )?(legal|security|privacy|compliance|sales|finance|marketing)(?: team)?'
+    const only=new RegExp('^only '+team+' (?:can|may) approve (?:the )?(?:csv )?export$','i')
+    const requiresSignoff=new RegExp('^(?:the )?(?:csv )?export is (?:allowed|permitted) only if '+team+'(?: and '+team+')? approves?$','i')
+    const decision=new RegExp('^'+team+' (has approved|has not approved|has rejected|has withdrawn approval for|has revoked approval for) (?:the )?(?:csv )?export$','i')
+    for(const e of statements){
+      const text=clean(e.quote)
+      let m
+      if((m=/^(?:the )?personal data (?:must not|must never|cannot|may not) be exported(?: except ((?:customer|user|patient|employee|student) (?:emails|email addresses|phone numbers|names|records|addresses)))?$/.exec(text))){
+        denied.push({e,except:m[1]});refinements.push({type:'data-export-ban',evidence:e})
+      }else if((m=/^((?:customer|user|patient|employee|student) (?:emails|email addresses|phone numbers|names|records|addresses)) (?:are|count as|are classified as) personal data$/.exec(text))){
+        classes.push({field:m[1],e});refinements.push({type:'privacy-class',evidence:e})
+      }else if((m=/^(?:provide|add|enable|implement|build) (?:a |an |the )?(?:csv|pdf|excel|xlsx|json) export of (?:the )?([a-z ]{1,55})$/.exec(text))){
+        exportsByField.push({field:m[1],e})
+      }else if((m=only.exec(text))||(m=requiresSignoff.exec(text))){
+        authority.push({actors:[...new Set(m.slice(1).filter(Boolean))],e,exclusive:text.startsWith('only ')})
+        refinements.push({type:'export-authority',evidence:e})
+      }else if((m=decision.exec(text))){
+        approvals.push({actor:m[1],positive:m[2]==='has approved',e})
+        refinements.push({type:'export-authority',evidence:e})
+      }
+    }
+    if(denied.length)for(const field of new Set(exportsByField.map(o=>o.field))){
+      const links=classes.filter(c=>c.field===field).map(c=>c.e)
+      const applicable=denied.filter(rule=>rule.except!==field).map(rule=>rule.e)
+      if(!applicable.length||field!=='personal data'&&!links.length)continue
+      issue('classified-export',['Export'],'Restricted export of '+field,
+        'The request prohibits exporting personal data and includes '+field+' in that restriction.',
+        [...applicable,...links,...exportsByField.filter(o=>o.field===field).map(o=>o.e)],
+        'Should '+field+' be removed from the export, or is a specific exception authorized?','blocker',['Export'],field)
+    }
+    if(authority.length){
+      const required=[...new Set(authority.flatMap(g=>g.actors))]
+      const exclusive=authority.filter(g=>g.exclusive)
+      const incompatible=exclusive.length&&required.length>1
+      const missing=required.filter(name=>!approvals.some(a=>a.actor===name&&a.positive)||approvals.some(a=>a.actor===name&&!a.positive))
+      const evidence=[...authority,...approvals].map(x=>x.e)
+      const orders=facts.some(f=>f.id==='Export'&&f.kind==='Required'&&!evidence.some(e=>f.at>=e.at&&f.at<e.at+e.quote.length))
+      if(orders&&(missing.length||incompatible)){
+        for(const actor of missing)edge('Export','Approval: '+actor,evidence,'approval','pending')
+        issue('export-approval',['Export'],incompatible?'Conflicting export authority':'Export approval outstanding',
+          incompatible?'The exclusive approver conflicts with another required approver.':'Approval is missing or disputed for '+missing.join(' and ')+'.',
+          evidence,incompatible?'Who has final authority to approve the export?':'Can '+missing.join(' and ')+' confirm approval of the export in writing?','blocker',['Export'])
+      }
+    }
     const exportBans=[],exportOrders=[],guestRules=[],loginRules=[],offlineRules=[],onlineRules=[]
     for(const e of statements){
       let p
@@ -369,9 +416,9 @@
         const object=storageObject(m[2])
         if(object&&!(object==='order history'&&question))scope.push({type:'storage',object,mode:m[1]?'deny':'allow',evidence:e})
       }
-      if((m=/^(?:please\s+)?(retain|keep|delete|remove)\s+(.+?)\s+(?:for|after)\s+(\d{1,5})\s+days?$/i.exec(s))){
+      if(!question&&(m=/^(?:please\s+)?(retain|keep|delete|remove)\s+(.+?)\s+(?:for|after)\s+(\d{1,5})\s+(hour|day|week)s?$/i.exec(s))){
         const object=storageObject(m[2])
-        if(object&&!(object==='order history'&&question))scope.push({type:'retention',object,mode:/^(?:delete|remove)$/i.test(m[1])?'delete':'retain',days:Number(m[3]),evidence:e})
+        if(object&&!(object==='order history'&&question))scope.push({type:'retention',object,mode:/^(?:delete|remove)$/i.test(m[1])?'delete':'retain',days:Number(m[3])*({hour:1,day:24,week:168}[clean(m[4])])/24,evidence:e})
       }
       if((m=new RegExp('^'+roleWords+'\\\s+'+modalWords+'\\\s+cancel(?:\\\s+(?:(their|the|an?|customer|member)\\\s+)?(?:appointments?|bookings?|reservations?))?(?:\\\s+(at any time|until\\\s+the\\\s+start time|until\\\s+start time|until\\\s+(\\\d{1,5})\\\s+hours?\\\s+before\\\s+(?:the\\\s+)?(?:appointment|booking|reservation)))?$','i').exec(s))){
         const actor=scopeRole(m[1]),deny=/^(?:must not|cannot|can not|may not)$/i.test(m[2])
@@ -419,7 +466,22 @@
       const input=gate.plain?assetLabel:'approved '+assetLabel
       const name=gate.plain?'Required '+assetLabel:'Approved '+assetLabel
       edge('Launch',name,[gate.e,...(dated?[dated.e]:[])],gate.plain?'delivery':'approval','pending')
-      if(release?.date!==null&&release?.date!==undefined&&dated?.date!==null&&dated?.date!==undefined&&release.date<dated.date){
+      // Full dates only. Use UTC calendar days, without inferring business
+      // hours or treating a scheduled delivery as received.
+      const buffers=[]
+      if(!gate.plain)for(const e of statements){
+        const m=/^approved (copy|content|photos?|images?|designs?|text) (?:is|are) required at least (\d{1,4}) (?:calendar )?days? before launch$/i.exec(e.quote)
+        if(m&&assetName(m[1])===gate.asset)buffers.push({days:Number(m[2]),e})
+      }
+      const comparable=Number.isFinite(release?.date)&&Number.isFinite(dated?.date)
+      const available=comparable?(release.date-dated.date)/86400000:null
+      const missed=buffers.filter(b=>comparable&&available>=0&&available<b.days)
+      if(missed.length){
+        const days=Math.max(...missed.map(b=>b.days))
+        issue('lead-time-conflict',['Launch'],'Insufficient time before launch',
+          'The schedule leaves '+available+' calendar day(s) for '+input+'. The request requires at least '+days+'.',
+          [gate.e,release.e,dated.e,...missed.map(b=>b.e)],'Can '+input+' arrive at least '+days+' days earlier than launch, or should launch move?','blocker',['Launch'])
+      }else if(comparable&&available<0){
         issue('schedule-conflict',tasks,'Launch precedes required '+input,
           'The stated launch date occurs before the dated delivery of required '+input+'. Release is blocked, not necessarily development.',
           [gate.e,release.e,dated.e],'Should the launch move later or must '+input+' arrive sooner? Confirm both dates and the '+(gate.plain?'supplier.':'approver.'),'blocker',['Launch'])
@@ -710,11 +772,17 @@
       }else if(r.type==='project-approval-status'){
         removeEvidence(e,['Review wording','Approval','Approval dependency']);add(r.approved?'Approval':'Approval dependency','Constraint',e)
         questions=questions.filter(q=>!q.q.includes('“'+e.quote+'”'))
+      }else if(r.type==='privacy-class'||r.type==='export-authority'){
+        removeEvidence(e,['Review wording','Approval','Approval dependency','Export','Contact fields','Outbound email'])
+        add(r.type==='privacy-class'?'Data classification':'Approval dependency','Constraint',e)
       }else if(r.type==='data-export-ban'){
         removeEvidence(e,['Review wording','Export']);add('Data export policy','Constraint',e)
       }else if(r.type==='pending-approval'){
         removeEvidence(e,['Review wording']);add('Approval dependency','Constraint',e)
       }
+    }
+    if(a.refinements.some(r=>r.type==='export-authority')&&!facts.some(f=>f.id==='Export'&&f.kind==='Unclear')){
+      questions=questions.filter(q=>q.id!=='Export'||!a.refinements.some(r=>r.type==='export-authority'&&q.q.includes('“'+r.evidence.quote+'”')))
     }
     // Explicit reconciled bounds no longer need generic clarification. If
     // other budget wording remains unclear, preserve its question.
