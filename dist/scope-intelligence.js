@@ -700,6 +700,23 @@
       const namedTitle='(?:product lead|legal compliance director|legal director|security lead|compliance officer)'
       const decision=new RegExp('^(?:the |our )?'+namedTitle+' (?:has )?(approved|rejected|declined|vetoed|has not approved|not approved) (?:the )?(.+)$','i')
       for(const e of statements){
+        const signature=/^(?:the )?(?:final )?(?:deployment(?: to production)?|release|launch) (?:is|remains) blocked until (?:the )?([a-z][a-z -]{0,44}) signs (?:the )?([a-z][a-z -]{0,60})$/i.exec(e.quote)
+        if(signature){
+          const [,actor,record]=signature
+          refinements.push({type:'explicit-policy',id:'Approval dependency',remove:[],evidence:e})
+          edge('Launch',actor+' signature',[e],'approval','pending')
+          issue('release-signature',['Launch'],'Release requires a signature',
+            'The release is blocked pending a signature on the '+record+'. This condition applies to release only.',
+            [e],'Has the '+actor+' signed the '+record+', and where is the signed copy?','blocker',['Launch'])
+        }
+        const conditional=/^(?:please )?(?:add|build|include|enable|implement) (.{1,45}?),? provided that (?:the )?([a-z][a-z -]{0,40}) gives (?:formal )?(?:sign-off|approval)$/i.exec(e.quote)
+        const gated=conditional&&taskId(conditional[1])
+        if(gated){
+          refinements.push({type:'explicit-policy',id:gated,remove:[],evidence:e,unclear:true})
+          edge(gated,conditional[2]+' approval',[e],'approval','pending')
+          issue('conditional-signoff',[gated],gated+' needs approval','Work depends on explicit sign-off.',
+            [e],'Has the '+conditional[2]+' approved '+gated+'?','blocker',[gated])
+        }
         const m=decision.exec(e.quote),target=m&&(taskId(m[2])||(/^checkout(?: workflow)?$/i.test(m[2])?'Payments':null))
         if(target)refinements.push({type:'explicit-policy',id:'Approval',remove:[target],evidence:e})
         const passive=/^(?:the )?(checkout(?: workflow)?|payments?|chat|login|export) is (?:fully )?approved by (?:the )?(?:product lead|legal compliance director|legal director|security lead|compliance officer)$/i.exec(e.quote)
@@ -715,6 +732,20 @@
             'The request requires '+gate[1]+' before releasing '+target.toLowerCase()+'. No completion or validation evidence is supplied. Other implementation can proceed independently.',
             [e],'What acceptance test and approval will establish that '+gate[1]+' is implemented before release?','blocker',['Launch'],target)
         }
+      }
+    }
+    for(const e of statements){
+      // An outage duration describes a fallback trigger, not a due date.
+      if(/^if .{1,85}\boutage (?:exceeding|lasting|longer than|over) .{1,38}\b(?:seconds?|minutes?|hours?|days?),\s*fall ?back to .+$/i.test(e.quote)){
+        refinements.push({type:'explicit-policy',id:'Fallback',remove:[],evidence:e})
+        issue('outage-fallback',[],'Confirm fallback behavior','The request specifies an outage threshold and a backup path.',
+          [e],'How should pending requests be handled during the outage and reconciled after recovery?')
+      }
+      if(/\b(?:zero|no) persistent tracking\b/i.test(e.quote)&&/\b(?:storing|keeping|retaining) (?:complete )?raw (?:user )?(?:clickstream|event|activity) logs?\b/i.test(e.quote)){
+        refinements.push({type:'explicit-policy',id:'Privacy',remove:[],evidence:e,unclear:true})
+        issue('tracking-retention',['Data storage'],'Clarify raw log retention',
+          'Raw events may allow activity to be linked across sessions. The permitted fields and safeguards are unspecified.',
+          [e],'Which fields may be logged, how will identifiers be removed, and when must raw events be deleted?')
       }
     }
     // Capture explicit service targets and exceptions without pretending
