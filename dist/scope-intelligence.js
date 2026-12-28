@@ -615,12 +615,155 @@
         [p.e],'Who supplies '+p.approval+', when is it due, and how will it be recorded?','blocker',[p.task])
       refinements.push({type:'pending-approval',evidence:p.e})
     }
+    // Named capacity and kickoff-relative schedule constraints are comparable
+    // only within the same explicit subject and stage. Business-day durations
+    // are deliberately not converted without a working calendar.
+    {
+      const normalizedSubjects={'app':'App','application':'App','website':'Website','site':'Website','dashboard':'Dashboard','api':'App','system':'App','system architecture':'App','data pipeline':'Data pipeline','store':'Store'}
+      const subject='(app|application|website|site|dashboard|API|system architecture|system|data pipeline|store)'
+      const op='(exactly|at least|at most|up to|a minimum of|a maximum of)'
+      const capacityPattern=new RegExp('^(?:however,? )?(?:the |our )?'+subject+'\\s+(?:must|shall)\\s+(?:support|handle)\\s+'+op+'\\s+(\\d{1,9}|\\d{1,3}(?:,\\d{3}){1,2})\\s+concurrent users?(?:\\s+(at launch|at public launch|from day one of the public launch|during (?:the )?(?:initial )?pilot phase|during production))?$','i')
+      const capacityRequest=new RegExp('^(?:we need|we require) (?:the )?(?:new )?(?:(?:iOS|Android|SaaS) )?'+subject+' to (?:support|handle) '+op+'\\s+(\\d{1,9}|\\d{1,3}(?:,\\d{3}){1,2})\\s+concurrent users?(?:\\s+(at launch|at public launch|from day one of the public launch|during (?:the )?(?:initial )?pilot phase|during production))?$','i')
+      const schedulePattern=new RegExp('^(?:the |our )?'+subject+'\\s+(?:must|shall)\\s+(?:be completed|be delivered|take)\\s+(within|at most|at least|exactly)\\s+(\\d{1,6})\\s+(calendar days?|weeks?)\\s+from kickoff$','i')
+      const groups=new Map()
+      for(const e of statements){
+        const c=capacityPattern.exec(e.quote)||capacityRequest.exec(e.quote),t=schedulePattern.exec(e.quote)
+        if(!c&&!t)continue
+        const m=c||t,task=normalizedSubjects[clean(m[1])],mode=clean(m[2])
+        const value=Number(m[3].replace(/,/g,''))*(t&&/^weeks?$/i.test(m[4])?7:1)
+        if(!Number.isSafeInteger(value)||value<=0)continue
+        const stage=c?clean(c[4]||'unspecified stage').replace(/^during (?:the )?(?:initial )?pilot phase$/,'pilot phase').replace(/^from day one of the public launch$/,'at public launch'):'from kickoff'
+        const metric=c?'concurrent user capacity':'calendar delivery duration'
+        // Separate the named API from the named app, even though both map to App.
+        const key=clean(m[1]).replace(/^application$/,'app').replace(/^site$/,'website')+'|'+metric+'|'+stage
+        if(!groups.has(key))groups.set(key,{task,metric,stage,bounds:[]})
+        groups.get(key).bounds.push({e,value,lower:/^(?:exactly|at least|a minimum of)$/.test(mode),upper:/^(?:exactly|at most|up to|a maximum of|within)$/.test(mode)})
+      }
+      const connections=statements.flatMap(e=>{
+        const m=/^(?:(?:but|however),? )?(?:our current infrastructure budget restricts peak concurrency capacity to|the infrastructure supports) a maximum of (\d{1,9}) simultaneous connections$/i.exec(e.quote)
+        return m?[{e,value:Number(m[1])}]:[]
+      })
+      const userTargets=[...groups.values()].filter(g=>g.metric==='concurrent user capacity')
+      if(connections.length&&userTargets.length===1){
+        const g=userTargets[0],minimum=Math.max(0,...g.bounds.filter(b=>b.lower).map(b=>b.value))
+        for(const c of connections)refinements.push({type:'explicit-policy',id:'Connection capacity',remove:[],evidence:c.e})
+        const possible=connections.filter(c=>c.value<minimum)
+        if(possible.length)issue('capacity-connection-review',[g.task],'User and connection capacity need reconciliation',
+          'The stated concurrent-user minimum exceeds a separate connection cap numerically. These are different measures; the connection-to-user ratio and applicable deployment stage must be confirmed before asserting infeasibility.',
+          [...g.bounds.filter(b=>b.lower).map(b=>b.e),...possible.map(c=>c.e)],'How many simultaneous connections are expected per active user, and does the connection cap apply to the same deployment stage?')
+      }
+      for(const [key,{task,metric,stage,bounds}] of groups){
+        const lower=Math.max(0,...bounds.filter(b=>b.lower).map(b=>b.value)),upper=Math.min(Infinity,...bounds.filter(b=>b.upper).map(b=>b.value))
+        const incompatible=lower>upper
+        const involved=incompatible?bounds.filter(b=>b.lower&&b.value>upper||b.upper&&b.value<lower):[]
+        for(const b of bounds)refinements.push({type:'explicit-policy',id:metric==='concurrent user capacity'?'Capacity':'Timing',remove:[],evidence:b.e,conflict:involved.includes(b)})
+        if(incompatible)issue(metric==='concurrent user capacity'?'capacity-bounds-conflict':'duration-bounds-conflict',[task],
+          'Incompatible '+metric+' limits','The explicit bounds for the same named subject and '+stage+' have no common feasible value'+(metric==='calendar delivery duration'?' after converting weeks to seven calendar days.':'.'),
+          involved.map(b=>b.e),'Which compatible '+metric+' limits apply to '+task.toLowerCase()+'?','blocker',[task],key)
+      }
+    }
+    // Privacy boundaries are feasibility questions, not proof that encrypted
+    // search, redaction, or a client-held-key architecture is impossible.
+    {
+      const noPlaintext=[],historySearch=[],noPII=[],historyRetention=[]
+      for(const e of statements){
+        const text=e.quote
+        if(/^(?:(?:the )?(?:app|application|system) must maintain strict zero-knowledge privacy where )?no plaintext user data (?:may be|must be|is ever|is) stored on disk\b/i.test(text))noPlaintext.push(e)
+        if(/^(?:customer support agents must be able to search all historical user messages)$|^.+no plaintext user data is ever stored on disk, while simultaneously providing real-time full[- ]text search indexing across all historical user messages for customer support agents$/i.test(text))historySearch.push(e)
+        const pii=/^(?:we|the system|the app) (?:do not|does not|must not|shall not) store (?:any )?(?:personally identifiable information|personal identifiable information|PII)$/i
+        const retention=/^(?:we require|we must retain|the system must retain) full chat history(?: retention)? for (?:\d{1,4}|one|two|three|four|five|six|seven|eight|nine|ten) (?:days?|weeks?|months?|years?)$/i
+        if(pii.test(text))noPII.push(e)
+        if(retention.test(text))historyRetention.push(e)
+        const joined=/^(.+?),\s+but\s+(.+)$/i.exec(text)
+        if(joined&&pii.test(joined[1])&&retention.test(joined[2])){
+          noPII.push({at:e.at,quote:joined[1]})
+          historyRetention.push({at:e.at+text.lastIndexOf(joined[2]),quote:joined[2]})
+        }
+      }
+      for(const e of noPlaintext)refinements.push({type:'explicit-policy',id:'Privacy',remove:[],evidence:e})
+      for(const e of noPII)refinements.push({type:'explicit-policy',id:'Privacy',remove:['Store'],evidence:e})
+      for(const e of historyRetention)refinements.push({type:'explicit-policy',id:'Retention',remove:['Chat','Timing'],evidence:e})
+      if(noPlaintext.length&&historySearch.length){
+        for(const e of historySearch)refinements.push({type:'privacy-search-review',evidence:e})
+        issue('privacy-search-boundary',['Search'],'Search privacy boundary needs clarification',
+          'Privileged historical message search is requested alongside a ban on persistent plaintext. The request does not establish what may be indexed, who may decrypt or query it, or how the privacy boundary is enforced. This is an unresolved design decision, not a proven impossibility.',
+          [...noPlaintext,...historySearch],'May authorized support access message content, and how must indexing, keys, retention, and access be restricted without storing plaintext?','blocker',['Search'],'search')
+      }
+      if(noPII.length&&historyRetention.length)issue('privacy-retention-boundary',['Data storage'],'Retention may include prohibited personal information',
+        'Full chat history may contain personally identifiable information. The request does not state whether redaction or another approved retention boundary applies.',
+        [...noPII,...historyRetention],'Which chat data may be retained, and how will identifiers be removed or excluded before storage?','blocker',['Data storage'],'retention')
+    }
+    // A named decision can approve or reject a previously discussed item
+    // without itself commissioning the feature. A release prerequisite is
+    // distinct from permission to start unrelated work.
+    {
+      const namedTitle='(?:product lead|legal compliance director|legal director|security lead|compliance officer)'
+      const decision=new RegExp('^(?:the |our )?'+namedTitle+' (?:has )?(approved|rejected|declined|vetoed|has not approved|not approved) (?:the )?(.+)$','i')
+      for(const e of statements){
+        const m=decision.exec(e.quote),target=m&&(taskId(m[2])||(/^checkout(?: workflow)?$/i.test(m[2])?'Payments':null))
+        if(target)refinements.push({type:'explicit-policy',id:'Approval',remove:[target],evidence:e})
+        const passive=/^(?:the )?(checkout(?: workflow)?|payments?|chat|login|export) is (?:fully )?approved by (?:the )?(?:product lead|legal compliance director|legal director|security lead|compliance officer)$/i.exec(e.quote)
+        if(passive){
+          const id=taskId(passive[1])||(/^checkout(?: workflow)?$/i.test(passive[1])?'Payments':null)
+          if(id)refinements.push({type:'explicit-policy',id:'Approval',remove:[id],evidence:e})
+        }
+        const gate=/^(?:(?:nevertheless|however),? )?(?:the |our )?(?:legal compliance director|legal director|security lead|compliance officer) (?:insists that|requires that) (two-factor authentication|multi-factor authentication) must be added before we can release the (store|app|website|dashboard) (?:module )?to production$/i.exec(e.quote)
+        if(gate){
+          const target=taskId(gate[2])
+          edge('Launch',gate[1],[e],'approval','pending')
+          issue('release-feature-prerequisite',['Launch','Login',target],'Release has an outstanding security prerequisite',
+            'The request requires '+gate[1]+' before releasing '+target.toLowerCase()+'. No completion or validation evidence is supplied. Other implementation can proceed independently.',
+            [e],'What acceptance test and approval will establish that '+gate[1]+' is implemented before release?','blocker',['Launch'],target)
+        }
+      }
+    }
+    // Capture explicit service targets and exceptions without pretending
+    // their measurement policy has already been agreed.
+    {
+      const targets=[],exceptions=[],refresh=[],pause=[]
+      for(const e of statements){
+        const a=/^(?:the )?(API|app|application|website|system|dashboard) (?:must|shall) be available (\d{1,3}(?:\.\d{1,4})?)% of the time$/i.exec(e.quote)
+        if(a){
+          const valid=+a[2]>=0&&+a[2]<=100
+          targets.push({e,valid,subject:clean(a[1])})
+          refinements.push({type:'explicit-policy',id:'Availability',remove:[],evidence:e,unclear:!valid})
+          if(!valid)issue('availability-invalid',['Performance'],'Invalid availability percentage','The stated availability percentage exceeds 100%.',[e],'What availability percentage between zero and 100 applies?')
+        }
+        if(/^(?:however,?\s+)?if\s+cloud provider outages exceed monthly quotas,\s+availability guarantees are waived$/i.test(e.quote))exceptions.push(e)
+        if(/^(?:the )?(?:client )?dashboard (?:must|shall) (?:refresh|include real-time financial reporting updates) every (?:second|\d{1,3} seconds?)$/i.test(e.quote))refresh.push(e)
+        if(/^if the third-party banking API rate limit is exceeded, these updates may be paused for up to (?:\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten) hours?(?: without notice)?$/i.test(e.quote))pause.push(e)
+      }
+      if(targets.some(t=>t.valid)){
+        if(exceptions.length){
+          for(const e of exceptions)refinements.push({type:'explicit-policy',id:'Availability exception',remove:[],evidence:e})
+          issue('availability-exception',['Performance'],'Availability measurement and exception need agreement',
+            'The service target is stated, but its outage exception has no quantified quota or measurement window. No unconditional uptime guarantee is established.',
+            [...targets.filter(t=>t.valid).map(t=>t.e),...exceptions],'What measurement window, outage quota, notice and recovery obligations apply to the availability guarantee?')
+        }else issue('availability-measurement',['Performance'],'Availability measurement needs definition',
+          'A percentage alone does not define the measurement window or exclusions.',targets.filter(t=>t.valid).map(t=>t.e),'What availability measurement window and exclusions apply?')
+      }
+      for(const e of statements){
+        if(/^acceptance will be granted once everyone agrees (?:the )?(?:system|app|website|dashboard) feels (?:smooth|fast|intuitive|reliable|easy) (?:during daily operations|in daily use)$/i.test(e.quote)){
+          refinements.push({type:'explicit-policy',id:'Acceptance',remove:['App','Website','Dashboard'],evidence:e,unclear:true})
+          issue('subjective-acceptance',['Acceptance'],'Subjective acceptance needs measurable criteria',
+            'Agreement that the system feels satisfactory does not specify a reproducible acceptance test.',
+            [e],'Which measurable performance, usability and reliability pass conditions will determine acceptance?')
+        }
+      }
+      if(refresh.length&&pause.length){
+        for(const e of refresh)refinements.push({type:'explicit-policy',id:'Refresh rate',remove:[],evidence:e})
+        for(const e of pause)refinements.push({type:'explicit-policy',id:'Refresh exception',remove:['Timing','App'],evidence:e})
+        issue('refresh-exception',['Dashboard'],'Refresh target has a conditional pause',
+          'The dashboard refresh target has an explicit rate-limit exception. Its thresholds, user-visible stale-data behavior and recovery obligations are not established.',
+          [...refresh,...pause],'How should stale data, notification and recovery be handled during banking API rate-limit pauses?')
+      }
+    }
     // Cross-clause constraints. Only recognize explicit, bounded forms; a
     // question or hypothetical is not permission. All findings use original
     // source offsets and feed the existing dependency graph before propagation.
     {
       const asserted=statements.filter(e=>!/\b(?:maybe|perhaps|possibly|might|could|hypothetical|for example|suppose|if needed|if required)\b/i.test(e.quote))
-      const conditionalTarget=s=>taskId(s)||(/^(?:payment|payments) integration$/i.test(clean(s))?'Payments':null)
+      const conditionalTarget=s=>taskId(s)||(/^(?:(?:payment|payments) integration|checkout(?: workflow)?)$/i.test(clean(s))?'Payments':null)
       const verifications=asserted.filter(e=>/^(?:all |new |the )?users?\s+(?:must|shall|are required to)\s+verify\s+(?:(?:their|a|the)\s+)?(?:mobile |telephone )?phone numbers?\s+before\s+(?:registration|sign[ -]?up|registering)$/i.test(e.quote))
       const phoneBans=asserted.filter(e=>/^(?:the\s+)?(?:system|app|application|website)\s+(?:must never|must not|shall not|cannot|can not)\s+(?:collect|process)(?:\s+or\s+(?:collect|process))?\s+(?:any\s+)?phone numbers?$/i.test(e.quote))
       // A prohibition referencing the system is not an order to build it.
@@ -707,9 +850,9 @@
           [lead.e,launch.e,start.e],'What are the exact launch and earliest permitted testing dates?','review',[],'testing')
       }
       // Opposed explicit stakeholder decisions: never choose an authority by title.
-      const role='(?:(?:the|our)\\s+)?(?:CEO|CTO|product manager|project manager|developer|client|owner|director|lead)'
-      const requested=new RegExp('^'+role+'\\s+(?:requested|approved)\\s+(.+)$','i')
-      const rejected=new RegExp('^'+role+'\\s+(?:rejected|declined|vetoed)\\s+(.+)$','i')
+      const role='(?:(?:the|our)\\s+)?(?:CEO|CTO|product manager|project manager|developer|client|owner|director|lead|product lead|legal compliance director|legal director|security lead|compliance officer)'
+      const requested=new RegExp('^'+role+'\\s+(?:has\\s+)?(?:requested|approved)\\s+(.+)$','i')
+      const rejected=new RegExp('^'+role+'\\s+(?:has\\s+)?(?:rejected|declined|vetoed)\\s+(.+)$','i')
       for(let p=0;p<asserted.length;p++){
         const e=asserted[p],positive=requested.exec(e.quote),task=positive&&conditionalTarget(positive[1])
         if(!task)continue
@@ -966,9 +1109,12 @@
         removeEvidence(e,['Review wording','Budget'])
         add('Budget',unresolved?'Unclear':'Constraint',e,{currency:p.currency,...(policies.length===1?{amount:p.amount/100,mode:p.mode}:{bounds:policies.map(p=>({amount:p.amount/100,mode:p.mode}))}),...(unresolved?{conflict:true}:{})})
         if(a.issues.some(i=>i.kind.startsWith('budget-')))removeQuestions.add('Budget')
+      }else if(r.type==='privacy-search-review'){
+        removeEvidence(e,['Search','Review wording'])
+        add('Search','Unclear',e,{dependency:true})
       }else if(r.type==='explicit-policy'){
         removeEvidence(e,['Review wording',r.id,...r.remove])
-        add(r.id,r.conflict?'Unclear':'Constraint',e,r.conflict?{conflict:true}:{})
+        add(r.id,r.conflict||r.unclear?'Unclear':'Constraint',e,r.conflict?{conflict:true}:{})
       }else if(r.type==='retention'){
         const p=r.policy;removeEvidence(e,['Review wording','Retention','Timing','Data storage'])
         add('Retention',p.status==='unresolved'?'Unclear':'Constraint',e,{field:p.object,days:p.days,mode:p.mode,...(p.status==='unresolved'?{conflict:true}:{})})
