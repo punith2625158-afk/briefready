@@ -203,6 +203,25 @@ with sync_playwright() as w:
    assert p.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
    assert not errors,errors
    c.close();print(f'PASS convergence {engine.name} {width}px')
+   # Check the complete evidence chain by keyboard, including the middle
+   # membership statement. Use a fresh context with a fictional request.
+   privacy=b.new_page(viewport={'width':width,'height':850})
+   privacy.goto(url)
+   privacy.locator('#examples').select_option(label='Privacy: restricted customer export')
+   privacy.locator('#run').click()
+   panel=privacy.get_by_role('region',name='Start here',exact=True)
+   expect(panel).to_contain_text('Restricted export of customer emails')
+   for quote in ('Personal data must not be exported','Customer emails are personal data','Provide a CSV export of customer emails'):
+    button=panel.get_by_role('button',name='Show source: '+quote,exact=True)
+    button.focus()
+    privacy.keyboard.press('Enter')
+    assert privacy.locator('#raw').evaluate('(e)=>e.value.slice(e.selectionStart,e.selectionEnd)')==quote
+   privacy.get_by_role('radio',name='Checklist',exact=True).click()
+   actions=[x for x in privacy.locator('#out').input_value().splitlines() if x.startswith('[ ]')]
+   assert any('dashboard' in x.lower() for x in actions) and not any('export' in x.lower() for x in actions),actions
+   assert privacy.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+   privacy.close()
+   print(f'PASS privacy evidence and keyboard activation {engine.name} {width}px')
    module_audit_cases(b,width)
    scope_metadata_ui(b,width)
   b.close()

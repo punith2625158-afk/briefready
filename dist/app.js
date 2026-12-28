@@ -14,7 +14,8 @@ const examples=[
  'Build a five-page recruitment site. Launch three first. Applicants must be able to upload resumes. No login except admins. We will provide the copy.',
  'Build a three-page website. Launch date must be January 4, 2027. Launch requires approved page copy from Priya. Priya will deliver approved page copy January 8, 2027.',
  'Build a dashboard. Dashboard acceptance: display at least 20 rows. Dashboard acceptance: display at most 10 rows. Dashboard owner: Mira. Dashboard owner: Dev.',
- 'Build an inventory dashboard. Add search. Search requires login. Login is excluded. Dashboard acceptance: display no fewer than 30 rows. Dashboard owner: Mira.'
+ 'Build an inventory dashboard. Add search. Search requires login. Login is excluded. Dashboard acceptance: display no fewer than 30 rows. Dashboard owner: Mira.',
+ 'Build a dashboard. Personal data must not be exported. Customer emails are personal data. Provide a CSV export of customer emails.'
 ]
 let report,source='',originals=[],drafts=[],selected=0,timer,held=new Set(),filter='All'
 let session=null, effectiveView=null, pendingReply=null, draftArchive=[], projectedStates=[]

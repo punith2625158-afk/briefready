@@ -158,7 +158,7 @@
  const operators=Object.freeze({'within':'<=','at most':'<=','no more than':'<=','no greater than':'<=','under':'<','less than':'<','fewer than':'<','at least':'>=','no less than':'>=','no fewer than':'>=','more than':'>','greater than':'>','over':'>','exactly':'='});
  const comparison='\\b('+Object.keys(operators).join('|').replaceAll(' ','\\s+')+')\\s+';
  const comparisonWords=new RegExp(comparison+'\\d','i');
- const measurement=new RegExp(comparison+'(\\d{1,3}(?:,\\d{3}){1,3}|\\d{1,12}(?:\\.\\d{1,9})?)\\s*(milliseconds?|ms|seconds?|minutes?|hours?|days?|users?|records?|items?|pages?|rows?|columns?|characters?|attempts?|requests?|MB|GB|KB|pixels?|px|%)(?![\\w])','gi');
+ const measurement=new RegExp(comparison+'(\\d{1,3}(?:,\\d{3}){1,3}|\\d{1,12}(?:\\.\\d{1,9})?)\\s*(milliseconds?|ms|seconds?|minutes?|hours?|days?|users?|records?|items?|pages?|rows?|columns?|characters?|attempts?|requests?|MiB|GiB|KiB|MB|GB|KB|pixels?|px|%)(?![\\w])','gi');
  const countUnit=/^(users?|records?|items?|pages?|rows?|columns?|characters?|attempts?|requests?)$/;
  const multiplier={ms:1n,millisecond:1n,second:1000n,minute:60000n,hour:3600000n,day:86400000n};
  const scale=1000000000n;
@@ -170,7 +170,7 @@
  function measurements(text){
   return [...text.matchAll(measurement)].map(m=>({
    index:m.index,limit:m[0],operator:operators[m[1].toLowerCase().replace(/\s+/g,' ')],
-   value:m[2].replaceAll(',',''),unit:m[3].toLowerCase()
+   value:m[2].replaceAll(',',''),unit:m[3].toLowerCase(),originalUnit:m[3]
   }));
  }
  assessReadiness.measurementRules=Object.freeze({measurements,comparisonWords,countUnit,scale,decimal});
@@ -199,9 +199,13 @@
    if(matches.length!==1)continue;
    const m=matches[0],unit=m.unit==='ms'?'ms':m.unit.replace(/s$/,'');
    if(unit==='%')continue;
+   // Case matters. A lowercase b can mean bits. IEC and SI byte units
+   // have different multipliers and compare only after conversion to bytes.
+   const bytes={KB:1000n,MB:1000000n,GB:1000000000n,KiB:1024n,MiB:1048576n,GiB:1073741824n}[m.originalUnit];
+   if(!bytes&&/^[kmg]i?b$/.test(unit))continue;
    const duration=multiplier[unit];
-   const key=(c.quote.slice(0,m.index)+'# '+(duration?'duration':unit)+c.quote.slice(m.index+m.limit.length)).toLowerCase().replace(/\s+/g,' ').trim();
-   const n=decimal(m.value)*(duration||1n),op=m.operator;
+   const key=(c.quote.slice(0,m.index)+'# '+(duration?'duration':bytes?'bytes':unit)+c.quote.slice(m.index+m.limit.length)).toLowerCase().replace(/\s+/g,' ').trim();
+   const n=decimal(m.value)*(duration||bytes||1n),op=m.operator;
    let strictLo=op==='>',strictHi=op==='<';
    let lo=op.startsWith('>')||op==='='?n:null,hi=op.startsWith('<')||op==='='?n:null;
    // A count has no admissible value strictly between consecutive integers.
