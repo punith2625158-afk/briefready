@@ -17,25 +17,26 @@ const examples=[
 ]
 let report,source='',originals=[],drafts=[],selected=0,timer,held=new Set(),filter='All'
 let session=null, effectiveView=null, pendingReply=null, draftArchive=[], projectedStates=[]
-let acceptanceRecords=[]
+let acceptanceRecords=[], acceptanceArchive=[], acceptanceDrafts=new Map()
 const edited=()=>drafts.some((s,i)=>s!==originals[i])
-const workspaceChanges=()=>acceptanceRecords.length||edited()||held.size||session?.events.length||draftArchive.length||$('reply-text').value.trim()
+const workspaceChanges=()=>acceptanceRecords.length||acceptanceArchive.length||acceptanceDrafts.size||edited()||held.size||session?.events.length||draftArchive.length||$('reply-text').value.trim()
 // Register the navigation guard only while user-created work is at risk.
 function warnBeforeLeave(event){event.preventDefault();event.returnValue=''}
 let exportedSnapshot=null, restoreSequence=0
 function pendingChoice(){
  return {mode:$('reply-mode').value,question:$('reply-question').value,clause:$('reply-mode').value==='clause'?$('replace-clause').value:''}
 }
-const snapshot=()=>JSON.stringify([raw.value,drafts,[...held],session?.events||[],draftArchive,acceptanceRecords,$('reply-text').value,$('reply-text').value?pendingChoice():null])
+const snapshot=()=>JSON.stringify([raw.value,drafts,[...held],session?.events||[],draftArchive,acceptanceRecords,acceptanceArchive,[...acceptanceDrafts],$('reply-text').value,$('reply-text').value?pendingChoice():null])
 function syncLeaveGuard(){
- $('export-history-warning').hidden=!(session?.events.length||draftArchive.length)
+ $('export-history-warning').hidden=!(session?.events.length||draftArchive.length||acceptanceRecords.length||acceptanceArchive.length||acceptanceDrafts.size)
  window.removeEventListener('beforeunload',warnBeforeLeave)
- if((raw.value.trim()||edited()||held.size)&&snapshot()!==exportedSnapshot)window.addEventListener('beforeunload',warnBeforeLeave)
+ if((raw.value.trim()||workspaceChanges())&&snapshot()!==exportedSnapshot)window.addEventListener('beforeunload',warnBeforeLeave)
 }
 const full=()=>{
  const original=session?.original||raw.value||source
- return Drafts.full(original,drafts,originals)+(session?.events.length?'\n\nClient reply evidence (accepted, rejected and undone)\n'+BriefWorkflow.history(session):'')+(draftArchive.length?'\n\nArchived manual drafts — unconfirmed\n'+draftArchive.join('\n\n'):'')+(acceptanceRecords.length?'\n\nUser-recorded acceptance observations — not independently verified\n'+acceptanceRecords.map(r=>JSON.parse(r.key)[1]+' — '+r.actual+' — '+r.evidence).join('\n'):'')
+ return Drafts.full(original,drafts,originals)+(session?.events.length?'\n\nClient reply evidence (accepted, rejected and undone)\n'+BriefWorkflow.history(session):'')+(draftArchive.length?'\n\nArchived manual drafts — unconfirmed\n'+draftArchive.join('\n\n'):'')+(acceptanceRecords.length?'\n\nUser-recorded acceptance observations — not independently verified\n'+acceptanceRecords.map(r=>formatObservation(AcceptanceTestPlanner.archiveRecord(r))).join('\n'):'')+(acceptanceArchive.length?'\n\nHistorical acceptance observations — stale, not evidence of current scope\n'+acceptanceArchive.map(formatObservation).join('\n'):'')
 }
+const formatObservation=r=>r.deliverable+' · '+r.quote+' — '+r.actual+' — '+r.evidence
 function el(tag,value,parent,cls){
  const item=document.createElement(tag)
  if(cls)item.className=cls
@@ -74,10 +75,10 @@ function count(){
 }
 function resetView(value){
  if(value===''&&raw.value.trim()&&!workspaceChanges()&&!confirm('Clear the current request?'))return false
- if(workspaceChanges()&&!confirm('Replace this review? Edits, archived drafts, holds and reply history will be cleared. Save an editable review file first.'))return false
+ if(workspaceChanges()&&!confirm('Replace this review? Edits, observations, archived drafts, holds and reply history will be cleared. Save an editable review file first.'))return false
  exportedSnapshot=null
  fileError()
- acceptanceRecords=[];source='';report=null;held.clear();filter='All';session=null;effectiveView=null;pendingReply=null;draftArchive=[]
+ acceptanceRecords=[];acceptanceArchive=[];acceptanceDrafts.clear();source='';report=null;held.clear();filter='All';session=null;effectiveView=null;pendingReply=null;draftArchive=[]
  clearComposer();$('client-workflow').open=false;$('reply-history').open=false
  for(const id of ['reply-outcome','reply-preview','reply-history-list','reply-question','replace-clause'])$(id).replaceChildren()
  evidenceTrigger=null;raw.setAttribute('aria-describedby',requestDescription)
@@ -131,6 +132,7 @@ function selectFact(f,b){
  if(innerWidth<=810||raw.getBoundingClientRect().top<0)raw.scrollIntoView({block:'center'})
 }
 function toggleHold(key){
+ if(acceptanceDrafts.size&&!confirm('Unrecorded acceptance inputs may be discarded if this changes their scope. Continue?'))return
  if(edited()&&!confirm('Update all three drafts? Your manual edits will be archived in the full export.'))return
  const archiveCount=draftArchive.length
  try{archiveEdits()}catch(e){note(e.message);return}
@@ -436,8 +438,20 @@ function renderFirstAction(root){
   else el('p','Stated input responsibility does not establish who owns implementation or approves delivery.',group,'tip')
  }
  const acceptancePlans=new Map(AcceptanceTestPlanner.plan(source,assessment).map(p=>[p.deliverable,p]))
- const activeKeys=new Set([...acceptancePlans.values()].flatMap(p=>p.checks.map(t=>JSON.stringify([source,t.id,t.status,t.bound,t.missing]))))
+ const activeKeys=new Set([...acceptancePlans.values()].flatMap(p=>p.checks.map(t=>AcceptanceTestPlanner.recordKey(source,t))))
+ const retired=acceptanceRecords.filter(r=>!activeKeys.has(r.key))
+ acceptanceArchive.push(...retired.map(AcceptanceTestPlanner.archiveRecord))
  acceptanceRecords=acceptanceRecords.filter(r=>activeKeys.has(r.key))
+ for(const key of acceptanceDrafts.keys())if(!activeKeys.has(key))acceptanceDrafts.delete(key)
+ if(acceptanceArchive.length){
+  const history=el('details','',readiness,'readiness-inputs')
+  el('summary','Historical acceptance observations · '+acceptanceArchive.length,history)
+  el('p','Previous review observations are retained for reference only. They cannot verify current scope, even after undo.',history,'notice')
+  for(const observation of acceptanceArchive)el('p',formatObservation(observation),history,'tip')
+  const remove=el('button','Clear historical acceptance observations',history,'plain');remove.type='button'
+  remove.onclick=()=>{if(confirm('Permanently remove the historical acceptance observations from this review?')){acceptanceArchive=[];history.remove();syncLeaveGuard();focusPanel()}}
+ }
+ syncLeaveGuard()
  const labels={scope:'Explicit scope',criteria:'Acceptance wording',testability:'Testable pass conditions',owner:'Delivery accountability',dependencies:'Prerequisites'}
  for(const item of assessment.items){
   const group=el('details','',readiness,'workflow-deliverables')
@@ -463,26 +477,37 @@ function renderFirstAction(root){
     if(test.bound)el('p','Expected: '+test.bound.operator+' '+test.bound.value+' '+test.bound.unit,row)
     for(const condition of test.missing)el('p','Confirm: '+condition,row,'tip')
     for(const example of AcceptanceTestPlanner.boundaryCases(test))el('p','Illustrative boundary: '+example.actual+' '+test.bound.unit+' — '+(example.expected?'expected pass':'expected fail'),row,'tip')
-    const key=JSON.stringify([source,test.id,test.status,test.bound,test.missing])
+    const key=AcceptanceTestPlanner.recordKey(source,test)
     const saved=acceptanceRecords.find(r=>r.key===key)
     const describeObservation=(value)=>{const outcome=AcceptanceTestPlanner.evaluate(test,value);return 'User-recorded observation: '+value+(outcome===null?' — manual review':outcome?' — meets numerical threshold':' — outside numerical threshold')+'; not independently verified.'}
     const result=el('p',saved?describeObservation(saved.actual):'Not tested',row,'tip');result.setAttribute('role','status')
     if(test.status!=='clarify'){
      const actualLabel=el('label','Observed result',row)
-     const actual=el('input','',actualLabel);actual.type='text';actual.maxLength=120;actual.value=saved?.actual||'';actual.autocomplete='off';actual.spellcheck=false
+     const actual=el('input','',actualLabel);actual.type='text';actual.maxLength=120;actual.value=acceptanceDrafts.get(key)?.actual??saved?.actual??'';actual.autocomplete='off';actual.spellcheck=false
      const evidenceLabel=el('label','Supporting evidence or observation',row)
-     const evidence=el('textarea','',evidenceLabel);evidence.maxLength=1000;evidence.value=saved?.evidence||'';evidence.spellcheck=false
+     const evidence=el('textarea','',evidenceLabel);evidence.maxLength=1000;evidence.value=acceptanceDrafts.get(key)?.evidence??saved?.evidence??'';evidence.spellcheck=false
+     const draftNotice=el('p','Unrecorded input. Record it or discard changes before saving the editable review.',row,'tip')
+     draftNotice.hidden=!acceptanceDrafts.has(key)
      const save=el('button','Record observation',row);save.type='button'
+     const discard=el('button','Discard unrecorded changes',row,'plain');discard.type='button';discard.hidden=!acceptanceDrafts.has(key)
+     const dirty=()=>{
+      const current=acceptanceRecords.find(r=>r.key===key)
+      if(actual.value===(current?.actual||'')&&evidence.value===(current?.evidence||''))acceptanceDrafts.delete(key)
+      else acceptanceDrafts.set(key,{actual:actual.value,evidence:evidence.value})
+      draftNotice.hidden=discard.hidden=!acceptanceDrafts.has(key);syncLeaveGuard()
+     }
+     actual.addEventListener('input',dirty);evidence.addEventListener('input',dirty)
+     discard.onclick=()=>{const current=acceptanceRecords.find(r=>r.key===key);actual.value=current?.actual||'';evidence.value=current?.evidence||'';result.textContent=current?describeObservation(current.actual):'Not tested';dirty();actual.focus()}
      const clear=el('button','Remove recorded observation',row,'plain');clear.type='button';clear.disabled=!saved
-     clear.onclick=()=>{acceptanceRecords=acceptanceRecords.filter(r=>r.key!==key);actual.value='';evidence.value='';result.textContent='Not tested';clear.disabled=true;syncLeaveGuard();actual.focus()}
+     clear.onclick=()=>{acceptanceRecords=acceptanceRecords.filter(r=>r.key!==key);acceptanceDrafts.delete(key);draftNotice.hidden=discard.hidden=true;actual.value='';evidence.value='';result.textContent='Not tested';clear.disabled=true;syncLeaveGuard();actual.focus()}
      save.onclick=()=>{
       const value=actual.value.trim(),proof=evidence.value.trim()
       if(!value||!proof){result.textContent='Enter a result and supporting observation.';return}
       const outcome=AcceptanceTestPlanner.evaluate(test,value)
       if(test.bound&&outcome===null){result.textContent='Enter a valid non-negative decimal in the stated unit.';return}
-      if(!acceptanceRecords.some(r=>r.key===key)&&acceptanceRecords.length>=100){result.textContent='Observation limit reached.';return}
+      if(!acceptanceRecords.some(r=>r.key===key)&&acceptanceRecords.length+acceptanceArchive.length>=100){result.textContent='100-observation limit reached. Export your review and clear historical observations or remove a recorded observation.';return}
       acceptanceRecords=acceptanceRecords.filter(r=>r.key!==key)
-      acceptanceRecords.push({key,actual:value,evidence:proof})
+      acceptanceRecords.push({key,actual:value,evidence:proof});acceptanceDrafts.delete(key);draftNotice.hidden=discard.hidden=true;actual.value=value;evidence.value=proof
       result.textContent=describeObservation(value);clear.disabled=false
       syncLeaveGuard()
      }
@@ -1017,6 +1042,8 @@ $('preview-reply').onclick=()=>{
   el('h4','Before',previewDraft);el('pre',oldDraft,previewDraft,'workflow-pre')
   el('h4','After',previewDraft);el('pre',newDraft,previewDraft,'workflow-pre')
   el('p','Accept only if the reply and any selected replacements match what the client actually confirmed.',box,'tip')
+  if(acceptanceRecords.length)el('p','Applying a changed scope retires prior acceptance observations into historical review evidence. They cannot verify the new scope.',box,'notice')
+  if(acceptanceDrafts.size)el('p','Unrecorded acceptance inputs may be discarded if their scope changes. Record them before accepting if needed.',box,'notice')
   if(edited())el('p','Applying refreshes generated drafts. Current manual edits will be archived in the full export.',box,'tip')
   const actions=el('div','',box,'actions')
   const accept=el('button','Accept reply',actions,'primary'),reject=el('button','Reject reply',actions,'plain')
@@ -1030,6 +1057,7 @@ function archiveEdits(){
 }
 function applyReply(accept){
  if(!pendingReply)return
+ if(accept&&acceptanceDrafts.size&&!confirm('Unrecorded acceptance inputs may be discarded if their scope changes. Continue?'))return
  const prior=session,archiveCount=draftArchive.length
  try{
   const next=BriefWorkflow.commit(session,pendingReply,accept)
@@ -1045,6 +1073,7 @@ function applyReply(accept){
  }catch(error){session=prior;draftArchive.length=archiveCount;$('reply-error').textContent=error.message}
 }
 $('undo-reply').onclick=()=>{
+ if(acceptanceDrafts.size&&!confirm('Unrecorded acceptance inputs may be discarded if their scope changes. Continue?'))return
  const prior=session,archiveCount=draftArchive.length
  try{
   archiveEdits();session=BriefWorkflow.undo(session)
@@ -1067,7 +1096,8 @@ function downloadFile(name,text,mime){
 $('save-session').onclick=()=>{
  if(!session)return
  fileError()
- const serialized=JSON.stringify({format:'briefready-review-v1',session,held:[...held],drafts,draftArchive,acceptanceRecords,pendingText:$('reply-text').value,pendingChoice:pendingChoice()},null,2)
+ if(acceptanceDrafts.size){fileError('Record or discard unrecorded acceptance inputs before saving your editable review.');return}
+ const serialized=JSON.stringify({format:'briefready-review-v1',session,held:[...held],drafts,draftArchive,acceptanceRecords,acceptanceArchive,pendingText:$('reply-text').value,pendingChoice:pendingChoice()},null,2)
  if(new Blob([serialized]).size>BriefWorkflow.MAX_REVIEW_BYTES){fileError('Editable review exceeds the 2 MB restore limit. Save the full text to preserve the work, then reduce draft size.');return}
  try{downloadFile('BriefReady-editable-review.json',serialized,'application/json')}catch{fileError('Could not download the editable review. Your workspace is unchanged.');return}
  exportedSnapshot=snapshot();syncLeaveGuard();note('Editable review download requested. Check that the file is saved before closing. Keep it private.')
@@ -1088,6 +1118,10 @@ $('load-session').onchange=async e=>{
   const next=BriefWorkflow.deserialize(JSON.stringify(data.session)),nextHeld=new Set(data.held)
   const restored=BriefWorkflow.audit(next,nextHeld)
   const records=AcceptanceTestPlanner.restoreRecords(restored.eff.text,restored.report.acceptanceReadiness,importedRecords)
+  const active=new Set(records.map(r=>r.key))
+  const priorArchive=AcceptanceTestPlanner.restoreArchive(data.acceptanceArchive??[])
+  const archive=AcceptanceTestPlanner.restoreArchive([...priorArchive,...importedRecords.filter(r=>!active.has(r.key)).map(AcceptanceTestPlanner.archiveRecord)])
+  if(records.length+archive.length>100)throw Error('Invalid acceptance observations: combined observation limit exceeded.')
   const prepared={view:restored,drafts:Drafts.make(restored.report),states:RequirementLifecycle.project(restored.report,restored.eff.text)}
   const choice={...(data.pendingChoice||{question:'',clause:'',mode:'append'})}
   if(!['append','pages','clause'].includes(choice.mode)||typeof choice.question!=='string'||typeof choice.clause!=='string'||
@@ -1098,7 +1132,7 @@ $('load-session').onchange=async e=>{
   if((raw.value.trim()||session)&&!confirm('Open this saved review and replace the current workspace?'))return
   if($('handoff-dialog').open)$('handoff-dialog').close()
   if($('manual-copy').open)$('manual-copy').close()
-  clearComposer();acceptanceRecords=records;session=next;held=nextHeld;raw.value=next.original;raw.readOnly=false;draftArchive=data.draftArchive;filter='All'
+  clearComposer();acceptanceRecords=records;acceptanceArchive=archive;acceptanceDrafts.clear();session=next;held=nextHeld;raw.value=next.original;raw.readOnly=false;draftArchive=data.draftArchive;filter='All'
   if(!generate(prepared))throw Error('Could not restore review.')
   const drift=data.drafts.some((draft,i)=>draft!==originals[i])
   drafts=data.drafts.slice();$('reply-text').value=data.pendingText||'';invalidateReply();render(0)
