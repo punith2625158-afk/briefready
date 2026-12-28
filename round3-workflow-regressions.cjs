@@ -131,3 +131,12 @@ test('live audit: optional or prohibited channels do not resolve the decision',(
   assert(!r.tasks.includes('Reminders')||r.questions.some(q=>q.id==='Reminder channel'),reply)
  }
 })
+
+test('restore preflights detailed drafts before replacing active workspace',()=>{
+ const app=require('node:fs').readFileSync(require('node:path').join(__dirname,'dist/app.js'),'utf8')
+ const restore=app.slice(app.indexOf("$('load-session').onchange=async"))
+ const prepare=restore.indexOf('detail:Drafts.make(restored.report)')
+ const replace=restore.indexOf('clearComposer();acceptanceRecords=records')
+ assert(prepare>=0&&replace>prepare,'detailed draft generation must precede workspace mutation')
+ assert.match(app,/nextDetail=prepared\?\.detail\|\|Drafts\.make\(next\)/)
+})
