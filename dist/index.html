@@ -123,6 +123,7 @@
       <button id="save-session-editor" type="button">Save editable review</button>
       <button id="shortlist" hidden>Copy top 5</button>
      </div>
+     <details id="output-evidence" hidden><summary>Detailed analysis and evidence</summary><p class="tip">Generated supporting analysis, separate from any edits you made above.</p><textarea id="detailed-output" aria-label="Detailed generated evidence" readonly rows="10" spellcheck="false"></textarea><button id="copy-detail" type="button">Copy detailed evidence</button></details>
      <details id="reasons" hidden><summary>Why these questions?</summary><ol></ol></details>
     </div>
    </div>
@@ -150,7 +151,7 @@
  <div class="bar"><h2 id="how-title">How it works</h2><button class="plain" aria-label="Close help" id="close-help"><svg aria-hidden="true" focusable="false"><use href="#close"/></svg></button></div>
  <h3>Start with a message</h3><p>Paste one English request, or try a sample. BriefReady uses local rules to find common website, app and design requirements. It can miss context or unfamiliar wording.</p>
  <h3>Check the evidence</h3><p>Choose any quoted finding to locate the original text. Use Hold if a task needs confirmation. It moves out of the generated checklist until you restore it. Exclusions stay separate.</p>
- <h3>Prepare the handoff</h3><p>Preview client handoff for a current-scope message without private history. Edit the brief, checklist or questions; copy an edited section or save the whole review with its source. Edits to one draft leave other sections unchanged. Use Add client reply to preview and accept changes without rewriting the original.</p>
+ <h3>Prepare the handoff</h3><p>Preview client handoff for a current-scope message without private history. Edit the brief, checklist or questions; copy an edited section or Copy all for concise drafts with source and history. Open detailed analysis to inspect the full supporting evidence; download or print includes that evidence. Edits to one draft leave other sections unchanged. Use Add client reply to preview and accept changes without rewriting the original.</p>
  <p class="notice">The app keeps work in this tab. Use Save editable review file before refreshing or closing the page. Text export and copying are for sharing, not restoring the workspace. No client message goes to a model or server.</p>
 </dialog>
 <script src="review.js"></script><script src="drafts.js"></script><script src="requirement-state.js"></script><script src="scope-intelligence.js"></script><script src="readiness.js"></script><script src="integrated-review.js"></script><script src="workflow.js"></script><script src="acceptance-planner.js"></script><script src="app.js"></script>

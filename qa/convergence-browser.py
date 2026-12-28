@@ -39,7 +39,11 @@ def module_audit_cases(browser, width):
   page.on('pageerror',lambda e:errors.append(str(e)))
   page.goto(url);page.locator('#raw').fill(source);page.locator('#run').click()
   page.get_by_role('radio',name='Brief',exact=True).click()
-  text=page.locator('#out').input_value()
+  compact=page.locator('#out').input_value()
+  expect(page.locator('#detailed-output')).to_be_hidden()
+  page.locator('#output-evidence summary').click()
+  text=page.locator('#detailed-output').input_value()
+  assert len(compact.split()) < len(text.split()), (compact,text)
   for fragment in present:assert fragment in text,(fragment,text)
   for fragment in absent:assert fragment not in text,(fragment,text)
   assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
@@ -178,7 +182,11 @@ with sync_playwright() as w:
    expect(readiness).to_contain_text('Launch · Blocked · 0/5')
    expect(readiness).to_contain_text('Website · Needs clarification · 3/5')
    p.get_by_role('radio',name='Brief',exact=True).click()
-   text=p.locator('#out').input_value()
+   compact=p.locator('#out').input_value()
+   assert 'five pages' in compact and 'January 10, 2027' in compact and 'January 4, 2027' not in compact,compact
+   expect(p.locator('#detailed-output')).to_be_hidden()
+   p.locator('#output-evidence summary').click()
+   text=p.locator('#detailed-output').input_value()
    assert 'five pages' in text and 'January 10, 2027' in text and 'January 4, 2027' not in text and 'Approved content is still required' in text,text
    assert any(line.startswith('- Launch (on hold):') and line.endswith('acceptance to confirm') for line in text.splitlines()),text
    assert any(line.startswith('- Website (in scope):') and 'acceptance Each page must have a unique title [reply-3:' in line for line in text.splitlines()),text

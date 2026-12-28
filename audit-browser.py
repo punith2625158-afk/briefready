@@ -157,7 +157,19 @@ with sync_playwright() as w:
   assert p.evaluate('localStorage.length + sessionStorage.length')==0
   assert not errors,errors
   p.locator('#examples').select_option(label='Clinic: email restriction');p.locator('#run').click()
-  p.get_by_role('radio',name='Brief',exact=True).click();p.locator('#out').fill('Manual copy preserves this changed brief.')
+  p.get_by_role('radio',name='Brief',exact=True).click()
+  concise=p.locator('#out').input_value()
+  expect(p.locator('#detailed-output')).to_be_hidden()
+  p.locator('#output-evidence summary').click()
+  detail=p.locator('#detailed-output').input_value()
+  assert len(concise.split())<len(detail.split())*0.75
+  assert 'Explainable acceptance readiness' in detail and 'Explainable acceptance readiness' not in concise
+  p.locator('#copy-detail').click()
+  expect(p.locator('#status')).to_contain_text('Copied')
+  assert p.evaluate('navigator.clipboard.readText()')==detail
+  p.locator('#out').fill('Manual copy preserves this changed brief.')
+  assert p.locator('#detailed-output').input_value()==detail
+  p.locator('#output-evidence summary').click()
   p.evaluate("Object.defineProperty(navigator.clipboard,'writeText',{value:async()=>{throw Error('Denied in test')}});document.execCommand=()=>false")
   p.locator('#all').click();expect(p.locator('#manual-copy')).to_be_visible()
   assert 'Manual copy preserves this changed brief.' in p.locator('#manual-text').input_value()
