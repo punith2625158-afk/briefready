@@ -17,6 +17,7 @@ jobs:
       - run: node --check dist/acceptance-planner.js
       - run: node --check dist/app.js
       - run: node acceptance-planner-regressions.cjs
+      - run: node --test acceptance-planner-integration-regressions.cjs
       - run: node qa/documentation-check.cjs
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:

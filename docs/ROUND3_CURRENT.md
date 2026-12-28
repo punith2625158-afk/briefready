@@ -140,3 +140,15 @@ Reproduce: `node acceptance-planner-regressions.cjs`; `node --test acceptance-pl
 ### Historical qualification checkpoint
 
 Original planner candidate `7c98fa8fe9257a137c71c3601d8363dd9bb3d3f8` passed [focused checks](https://github.com/punith2625158-afk/briefready/actions/runs/52154965733) and [security](https://github.com/punith2625158-afk/briefready/actions/runs/52154965597), but [full functional CI](https://github.com/punith2625158-afk/briefready/actions/runs/52154965567) failed because a convergence browser selector matched parent and nested summaries. Correction `c041861f` scoped the locator to the direct child, preserving assertions. Earlier candidate security run [52154895789](https://github.com/punith2625158-afk/briefready/actions/runs/52154895789) and these checkpoints are historical, superseded by the exact merged production qualification above.
+
+### Next release candidate — observation integrity and measurement scope
+
+This is a development candidate based on [c3a30f5](https://github.com/punith2625158-afk/briefready/commit/c3a30f581fb93f0a270318a4d8e5b576e3c1359e), not a new qualified production claim. Its five push workflows passed on that baseline, before these changes.
+
+| Candidate gate | Behavior | Reproduction |
+| --- | --- | --- |
+| ATP-07 Measurement scope | A threshold followed by a qualification, rate, extra acceptance condition or undefined percentage metric requires clarification; unsupported precision fails closed. | Integrated workflow cases for contextual wording and standalone bounds; seven previously misleading examples reproduced and corrected locally. |
+| ATP-08 Historical observations | Scope changes retire observations into clearly labelled historical evidence. Undo does not reactivate them; review JSON and full text retain history, with a combined 100-observation limit. | Archive shape, malformed comparator and long escaped-source restore tests; browser lifecycle covers change, save, restore and undo. |
+| ATP-09 Unrecorded input protection | Preserve in-tab input while its criterion stays current; require Record or Discard before an editable backup; warn before scope-changing actions may discard it. | Browser lifecycle checks blocked backup, discard and restored value. |
+
+Local source validation: focused planner assertions passed; 26/26 integrated Node tests passed on Node 24.24.0; application/engine syntax checks and Python browser-script compilation passed. These are developer-authored automated cases, not independent human or delivery tests. Exact-candidate remote CI and public deployment parity remain required. Percentage thresholds deliberately remain unqualified until the measurement context can be represented; historical observations are not validated against the implementation and do not establish approval. Unrecorded input is not exported. The historical release measurements above remain unchanged.
