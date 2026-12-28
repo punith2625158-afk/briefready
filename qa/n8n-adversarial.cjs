@@ -9,7 +9,7 @@ function validate(raw) {
  if(!Array.isArray(b?.cases)||b.cases.length<1||b.cases.length>6) throw Error('Expected 1–6 candidates')
  const ids=new Set(), inputs=new Set()
  for(const c of b.cases){
-  if(!c||!/^[a-zA-Z0-9_-]{1,48}$/.test(c.id)||!str(c.input,2000)||!str(c.expected_behavior)||!str(c.forbidden_commitment)) throw Error('Invalid case')
+  if(!c||typeof c.id!=='string'||!/^[a-zA-Z0-9_-]{1,48}$/.test(c.id)||!str(c.input,2000)||!str(c.expected_behavior)||!str(c.forbidden_commitment)) throw Error('Invalid case')
   const norm=c.input.normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim()
   if(ids.has(c.id)||inputs.has(norm)) throw Error('Duplicate case')
   ids.add(c.id);inputs.add(norm)
@@ -25,20 +25,43 @@ function validate(raw) {
 function exact(source,e){
  return !!e&&Number.isSafeInteger(e.at)&&e.at>=0&&str(e.quote,2000)&&source.slice(e.at,e.at+e.quote.length)===e.quote
 }
+// A candidate may quote a longer phrase than the engine's exact token.
+ // Require same source occurrence and containment, not an arbitrary string match.
+function containsEvidence(source,f,quote){
+ if(!exact(source,f))return false
+ for(let at=source.indexOf(quote);at>=0;at=source.indexOf(quote,at+1)){
+  const end=at+quote.length, fend=f.at+f.quote.length
+  if((at<=f.at&&fend<=end)||(f.at<=at&&end<=fend))return true
+ }
+ return false
+}
+function evidenceReferences(r){
+ const refs=[]
+ const add=(section,values)=>{for(const e of values||[])refs.push({section,at:e?.at,quote:e?.quote})}
+ add('facts',r.facts)
+ for(const c of r.conflicts||[])add('conflict',c.evidence)
+ for(const kind of ['issues','edges','blockers'])for(const item of r.scopeIntelligence?.[kind]||[])add('scope '+kind,item.evidence)
+ for(const item of r.acceptanceReadiness?.items||[]){
+  add('acceptance',item.evidence)
+  for(const check of item.checks||[]){add('acceptance '+check.id,check.evidence);add('acceptance conflict',check.conflictEvidence)}
+ }
+ return refs
+}
 function evaluate(c){
  const a=W.audit(W.create(c.input)), r=a.report
  const facts=r.facts.map(({id,kind,quote,at})=>({id,kind,quote,at}))
  // Source fidelity is a fixed invariant, independent of model labels.
- const invalidEvidence=facts.filter(f=>!exact(c.input,f)||!W.locate(a.eff,f.at,f.quote))
+ const refs=evidenceReferences(r)
+ const invalidEvidence=refs.filter(f=>!exact(c.input,f)||!W.locate(a.eff,f.at,f.quote))
  const checks=c.checks.map(x=>{
   const match = x.type==='task_present'?r.tasks.includes(x.task):
     x.type==='task_absent'?!r.tasks.includes(x.task):
-    facts.some(f=>f.id===x.task&&f.kind===x.kind&&f.quote.toLowerCase().includes(x.quote.toLowerCase()))
+    facts.some(f=>f.id===x.task&&f.kind===x.kind&&containsEvidence(c.input,f,x.quote))
   return {check:x,match}
  })
  return {id:c.id,input:c.input,expected_behavior:c.expected_behavior,forbidden_commitment:c.forbidden_commitment,
    evidence:c.evidence,tasks:r.tasks,facts,questions:r.questions,conflicts:r.conflicts,
-   checks,invalidEvidence,classification:invalidEvidence.length?'engine_invariant_failed':checks.every(x=>x.match)?'candidate_expectations_matched':'candidate_discrepancy_review_required'}
+   checks,evidenceReferences:refs.length,invalidEvidence,classification:invalidEvidence.length?'engine_invariant_failed':checks.every(x=>x.match)?'candidate_expectations_matched':'candidate_discrepancy_review_required'}
 }
 function run(raw){
  const results=validate(raw).map(evaluate)
@@ -55,4 +78,4 @@ if(require.main===module){
   if(result.invariantFailures)process.exitCode=1
  } catch {console.error('Invalid candidate batch or engine execution error');process.exitCode=1}
 }
-module.exports={validate,evaluate,run}
+module.exports={validate,evaluate,run,containsEvidence,evidenceReferences}

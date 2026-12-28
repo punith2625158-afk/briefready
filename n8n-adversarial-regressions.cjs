@@ -31,3 +31,25 @@ test('Gemini-discovered explicit exclusion is retained as a diagnostic until qua
  const r=run(batch({...make(),input,evidence:[{at:input.indexOf('database migration'),quote:'database migration'}],checks:[{type:'task_absent',task:'Data migration'}]}))
  assert.equal(r.invariantFailures,0);assert.equal(r.results[0].checks.length,1)
 })
+test('an exact long evidence span can contain the engine token without a false mismatch',()=>{
+ const input='Build an app with two-factor authentication.'
+ const r=run(batch({...make(),input,evidence:[{at:input.indexOf('two-factor authentication'),quote:'two-factor authentication'}],
+ checks:[{type:'fact_kind',task:'Login',kind:'Required',quote:'two-factor authentication'}]}))
+ assert.equal(r.discrepancies,0)
+ assert.equal(r.invariantFailures,0)
+ assert.ok(r.results[0].evidenceReferences>=r.results[0].facts.length)
+})
+test('evidence containment cannot match the same short string elsewhere in source',()=>{
+ const {containsEvidence}=require('./qa/n8n-adversarial.cjs')
+ const source='Do not add chat. Use chat history.'
+ assert.equal(containsEvidence(source,{at:11,quote:'chat'},'chat history'),false)
+ assert.equal(containsEvidence(source,{at:21,quote:'chat'},'chat history'),true)
+})
+test('candidate identifier must be a string',()=>{
+ assert.throws(()=>validate(batch({...make(),id:123})))
+})
+test('checks references from scope and acceptance as well as facts',()=>{
+ const {evidenceReferences}=require('./qa/n8n-adversarial.cjs')
+ const refs=evidenceReferences({facts:[{at:0,quote:'a'}],scopeIntelligence:{issues:[{evidence:[{at:1,quote:'b'}]}]},acceptanceReadiness:{items:[{checks:[{id:'scope',evidence:[{at:2,quote:'c'}]}]}]}})
+ assert.deepEqual(refs.map(e=>e.section),['facts','scope issues','acceptance scope'])
+})

@@ -93,7 +93,7 @@ const reminderChannels=q=>/\breminders?\b/i.test(q)?[...new Set((q.match(/\b(?:e
 const smsReminderChannel={test:q=>reminderChannels(q).includes('sms')}
 const emailReminderChannel={test:q=>reminderChannels(q).includes('email')}
 const explicitReminderChannel = /\b(?:(?:e-?mail|SMS|text messages?|WhatsApp|push notifications?)\s+reminders?|reminders?\s+(?:via|by|over|using)\s+(?:e-?mail|SMS|text messages?|WhatsApp|push notifications?))\b/i
-const postNegative = /^\s*(?:(?:is|are|will be|must be|shall be|should be)\s+)?(?:explicitly\s+)?(?:not (?:needed|required|allowed|included)|excluded|disabled|isn['’]t (?:needed|required)|aren['’]t (?:needed|required)|out of scope)\b/i
+const postNegative = /^\s*(?:(?:is|are|will be|must be|shall be|should be)\s+)?(?:(?:explicitly|strictly|expressly)\s+)?(?:not (?:needed|required|allowed|included)|excluded|disabled|isn['’]t (?:needed|required)|aren['’]t (?:needed|required)|out of scope)\b/i
 const route = /\b(?:(?:send|forward|route|deliver|email)\s+(?:all\s+)?(?:form\s+)?(?:submissions|entries|responses|leads|enquir(?:y|ies))|(?:form\s+)?(?:submissions|entries|responses|leads)\s+(?:(?:should|must|will)\s+)?(?:go|are sent))\s+(?:to|into)\s+(?!(?:there|somewhere|TBD|an? inbox|the usual|someone|our email address)\b)\S+/i
 const windowRule = /\b(?:book\w*|slots?|available|appointments?|hours)\b/i
 const hours = /\b\d{1,2}(?::\d{2})?\s*(?:am|pm)?\s*(?:to|[–-])\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)\b/i
@@ -175,6 +175,23 @@ const unapprovedFeaturePrefix=/\b(?:has|have)\s+not\s+(?:yet\s+)?approved\s+(?:a
 const undecidedFeatureSuffix=/^\s*(?:feature\s+)?(?:(?:is|are|will be)\s+(?:a possibility|under consideration|tentative)|remains\s+under consideration)\s*$/i
 const onceApprovalSuffix=/^\s*(?:feature\s+)?once\s+(?:(?:the\s+)?(?:client|customer|owner|stakeholder|manager|team)\s+(?:approves?|signs? off|confirms?)|(?:(?:the|written|prior|final|formal|client)\s+){0,3}approval\s+is\s+(?:received|granted|given|confirmed))\s*$/i
 
+// A final, explicit exclusion can govern a coordinated list after a separate
+// affirmative clause. Require recognizable noun phrases and an absolute scope
+// predicate; do not spread a child exclusion to the preceding deliverable.
+function coordinatedScopePolarity(hit,words){
+ const m=/(?:^|,\s*(?:noting that|while|whereas)\s+)([^;.!?]{1,180})\s+are\s+(?:(?:strictly|explicitly|expressly)\s+)?(?:out of scope|excluded)(?:\s+((?:unless|until|if)\s+[^;.!?]{1,120}))?\s*$/i.exec(words)
+ if(!m)return false
+ const entries=m[1].split(/\s*,\s*(?:and\s+)?|\s+and\s+/i)
+ if(entries.length<2||entries.length>5)return false
+ const allowed=new Set(['Data migration','Data pipeline','Search','Filters','Chat','Booking','Login','Payments','Export','Notifications','Wishlist','Gallery','File upload','Password reset'])
+ if(!entries.every(entry=>{
+  const noun=entry.trim().replace(/^(?:(?:the|legacy|existing|third[ -]party)\s+){0,2}/i,'')
+  return /^(?:CRM|ERP) integrations?$/i.test(noun)||terms.some(([id,re])=>allowed.has(id)&&new RegExp('^(?:'+re.source+')$','i').test(noun))
+ }))return false
+ const start=m.index+m[0].indexOf(m[1])
+ return hit.index>=start&&hit.index+hit[0].length<=start+m[1].length?(m[2]?'Unclear':'Excluded'):null
+}
+
 // Polarity applies to the local item or a shared list, never to a parent
 // deliverable just because a child feature is optional.
 function kindFor(id,hit,words,owner){
@@ -184,6 +201,14 @@ function kindFor(id,hit,words,owner){
  const left=before.split(/\b(?:then|also|plus|and (?:add|build|include|create|enable))\b/i).pop()
  // Prohibiting removal preserves a feature; it does not request its exclusion.
  const preserve=/\b(?:do not|don't|don’t|never|must not)\s+(?:disable|remove|delete|turn off|deactivate|drop)\s+(?:(?:the|a|an|existing)\s+)*$/i.test(left)
+ const coordinated=coordinatedScopePolarity(hit,words)
+ if(coordinated)return coordinated
+ // A named migration source is not a new deliverable if its enclosing
+ // migration is explicitly excluded from this project's budget or scope.
+ if(id==='Data migration'){
+  const scope=/^\s+from\s+(?:[a-z\d][a-z\d-]{0,29}\s+){1,10}(?:is|will be|must be|shall be)\s+(?:(?:strictly|explicitly|expressly)\s+)?(?:excluded(?:\s+from\s+(?:the\s+)?(?:current|initial|this)\s+(?:budget|scope|timeline|release|project)(?:\s+and\s+(?:budget|scope|timeline))?)?|out of scope)(?:\s+((?:unless|until|if)\s+[^;.!?]{1,120}))?\s*$/i.exec(after)
+  if(scope)return scope[1]?'Unclear':'Excluded'
+ }
  if(/^\s+(?:is|are)\s+not part of (?:this|the) (?:project|scope|release)\s*$/i.test(after))return 'Excluded'
  if(/\b(?:do not|don['’]t|does not|doesn['’]t)\s+(?:yet\s+)?know\s+(?:yet\s+)?(?:if|whether)\s+(?:(?:(?:we|they|you|i|he|she|(?:(?:the|our|their)\s+)?(?:client|customer|owner|stakeholder))\s+)?(?:needs?|wants?|requires?|should (?:add|include|enable|implement))\s+)?(?:(?:a|an|the)\s+)?$/i.test(left)||undecidedFeaturePrefix.test(left)||undecidedAboutFeaturePrefix.test(left)||unapprovedFeaturePrefix.test(left)||undecidedFeatureSuffix.test(after)||onceApprovalSuffix.test(after))return 'Unclear'
  const neg=(!preserve&&negative.test(left))||postNegative.test(after)||/^\s*(?:must|shall|should|may|will)\s+not\s+be\s+(?:added|built|created|implemented|enabled|included|developed|introduced|supported|offered|provided)\b/i.test(after)
