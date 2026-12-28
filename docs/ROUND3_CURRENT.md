@@ -46,6 +46,8 @@ Try **Privacy: restricted customer export** in [the app](https://briefready-team
 
 [Scope sign-off and booking forms](evidence/6ff36ca/signoff-booking-recovery.md) add a separate [15 cases](../signoff-booking-regressions.cjs). These improved from **3/15 to 15/15**. A booking form no longer adds a contact form. An explicit request to wait for client scope sign-off holds work until a matching statement is supplied. Unrelated approval or a withdrawal cannot clear that hold. The combined fixed comparison is **18/49 to 49/49**.
 
+On this checkout run `node qa/approval-combinations.cjs` for the separate [interaction test](../qa/approval-combinations.cjs). All 96 generated combinations passed with 168 exact issue references on Node 24.24.0. The test varies the approver, three form types, project sign-off, legal and security approval, and forward or reverse clause order. These repeat common templates and are excluded from the Node suite count.
+
 The privacy browser test covers the P1 example only. Public asset parity confirms matching code, while Node exercises the remaining cases. The rules do not infer arbitrary nested conditions, role hierarchies, holidays or unsigned exceptions. File-size conflicts can prompt a question even where the planner leaves the actual measurement to a reviewer.
 
 ### Reproduce the comparison

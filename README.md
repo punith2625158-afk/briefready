@@ -64,6 +64,7 @@ Use Node.js 22+ and Python 3.12+. Core and browser tests are independent of a mo
 ```sh
 node --test *regressions.cjs tests.cjs benchmark.cjs generated-audit.cjs
 node qa/documentation-check.cjs
+node qa/approval-combinations.cjs
 node expanded-audit.cjs
 STRICT_SEMANTIC_GATE=1 MIN_SEMANTIC_RECALL=.98 node qa/semantic-review.cjs
 node qa/domain-challenge.cjs
