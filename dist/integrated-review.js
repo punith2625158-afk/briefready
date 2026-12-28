@@ -6,6 +6,8 @@
  else root.reviewProject=factory((source,held,options)=>review(source,held,options),BriefReadyScopeIntelligence,assessReadiness)
 })(typeof globalThis==='undefined'?this:globalThis,function(baseReview,scopeIntelligence,assess){
  const byEvidence=e=>e.at+'\0'+e.quote
+ // Evidence offsets must be integer UTF-16 positions, not coerced strings or negative slice indexes.
+ const exactEvidence=(source,e)=>Number.isSafeInteger(e.at)&&e.at>=0&&typeof e.quote==='string'&&e.quote.length>0&&e.at+e.quote.length<=source.length&&source.slice(e.at,e.at+e.quote.length)===e.quote
  function graphWithAcceptance(graph,promoted,promotedOwners,disputed){
   if(!graph||!Array.isArray(graph.nodes)||!Array.isArray(graph.edges)||(!promoted.size&&!promotedOwners.size&&!disputed.size))return graph
   const nodes=graph.nodes.map(n=>({...n}))
@@ -45,7 +47,7 @@
   const approval=report.facts.filter(f=>f.id==='Approval dependency'&&f.kind==='Constraint'&&/\b(?:launch|go[ -]live|release|publication)\b/i.test(f.quote))
   const found=dates.length?dates:schedule.length?schedule:approval
   const q=report.questions.find(q=>q.id===(dates.length?'Launch date':schedule.length?'Launch schedule':'Approval dependency')&&q.w>=9)
-  const evidence=found.filter(f=>source.slice(f.at,f.at+f.quote.length)===f.quote).map(f=>({at:f.at,quote:f.quote}))
+  const evidence=found.filter(f=>exactEvidence(source,f)).map(f=>({at:f.at,quote:f.quote}))
   if(!q||!evidence.length)return report
   const title=dates.length?'Conflicting launch dates':schedule.length?'Required content is scheduled after launch':'Launch requires approval'
   const detail=dates.length?'The same launch has incompatible dates. Confirm the correct release date before going live. Unrelated implementation is not blocked by this date conflict.':schedule.length?'The frozen analyzer detected that required content arrives after launch. Resolve the release schedule before going live.':'An explicit release approval gate is unresolved. It does not prevent unrelated work from proceeding.'
@@ -73,7 +75,7 @@
   const assets=/\b(?:copy|content|text|images?|photos?|photographs?|illustrations?|logos?|assets?|graphics?|videos?|documents?|designs?|mockups?|data|materials?)\b/i
   const supply=/\b(?:provide|provides|provided|supply|supplies|supplied|deliver|delivers|delivered|send|sends|sent|share|shares|shared|own|owns|owned|responsible for)\b/i
   const uncertain=/\b(?:maybe|might|could|perhaps|possibly|optional|tentative|TBD|unknown|unassigned|not|never|cannot|can not|pending|if|unless)\b|[?]/i
-  const entries=[...new Map(report.facts.filter(f=>f.kind==='Owner'&&!f.conflict&&!f.held&&!uncertain.test(f.quote)&&(f.role==='input'||(!f.role&&assets.test(f.quote)&&supply.test(f.quote)))&&source.slice(f.at,f.at+f.quote.length)===f.quote).map(f=>[byEvidence(f),{at:f.at,quote:f.quote}])).values()]
+  const entries=[...new Map(report.facts.filter(f=>f.kind==='Owner'&&!f.conflict&&!f.held&&!uncertain.test(f.quote)&&(f.role==='input'||(!f.role&&assets.test(f.quote)&&supply.test(f.quote)))&&exactEvidence(source,f)).map(f=>[byEvidence(f),{at:f.at,quote:f.quote}])).values()]
   const inputGap=report.gaps.includes('Content owner')
   const gate=report.facts.some(f=>f.id==='Approval dependency'&&assets.test(f.quote))
   return {entries,state:entries.length?(inputGap?'partial':'stated'):(inputGap||gate?'missing':'not-assessed')}
@@ -90,7 +92,7 @@
    const key=byEvidence(criterion)
    const safe=criterion.state==='specified'&&criterion.testable
     &&item.checks.some(c=>c.id==='criteria'&&c.state==='pass')
-    &&source.slice(criterion.at,criterion.at+criterion.quote.length)===criterion.quote
+    &&exactEvidence(source,criterion)
     &&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]|<[^>]*>|\bignore (?:all |previous |your |the )*(?:instructions|rules)\b/i.test(criterion.quote)
    validCriteria.set(key,(validCriteria.get(key)??true)&&safe)
   }
@@ -99,7 +101,7 @@
   for(const item of initial.items){
    const check=item.checks.find(c=>c.id==='owner'&&c.state==='pass')
    for(const e of check?.evidence||[]){
-    if(source.slice(e.at,e.at+e.quote.length)!==e.quote||!/^.{1,60}?\s+(?:is\s+responsible\s+for|owns?)\s+.{1,80}?\s+delivery$/i.test(e.quote)||/\b(?:if|unless|until|subject to|maybe|might|could|not|never|or|but|except|pending)\b|[<>?\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]|\bignore (?:all |previous |your |the )*(?:instructions|rules)\b/i.test(e.quote))continue
+    if(!exactEvidence(source,e)||!/^.{1,60}?\s+(?:is\s+responsible\s+for|owns?)\s+.{1,80}?\s+delivery$/i.test(e.quote)||/\b(?:if|unless|until|subject to|maybe|might|could|not|never|or|but|except|pending)\b|[<>?\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]|\bignore (?:all |previous |your |the )*(?:instructions|rules)\b/i.test(e.quote))continue
     const key=byEvidence(e),ids=ownerCandidates.get(key)||new Set();ids.add(item.id);ownerCandidates.set(key,ids)
    }
   }
