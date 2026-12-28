@@ -203,6 +203,12 @@ function kindFor(id,hit,words,owner){
  const preserve=/\b(?:do not|don't|don’t|never|must not)\s+(?:disable|remove|delete|turn off|deactivate|drop)\s+(?:(?:the|a|an|existing)\s+)*$/i.test(left)
  const coordinated=coordinatedScopePolarity(hit,words)
  if(coordinated)return coordinated
+ // A named migration source is not a new deliverable if its enclosing
+ // migration is explicitly excluded from this project's budget or scope.
+ if(id==='Data migration'){
+  const scope=/^\s+from\s+(?:[a-z\d][a-z\d-]{0,29}\s+){1,10}(?:is|will be|must be|shall be)\s+(?:(?:strictly|explicitly|expressly)\s+)?(?:excluded(?:\s+from\s+(?:the\s+)?(?:current|initial|this)\s+(?:budget|scope|timeline|release|project)(?:\s+and\s+(?:budget|scope|timeline))?)?|out of scope)(?:\s+((?:unless|until|if)\s+[^;.!?]{1,120}))?\s*$/i.exec(after)
+  if(scope)return scope[1]?'Unclear':'Excluded'
+ }
  if(/^\s+(?:is|are)\s+not part of (?:this|the) (?:project|scope|release)\s*$/i.test(after))return 'Excluded'
  if(/\b(?:do not|don['’]t|does not|doesn['’]t)\s+(?:yet\s+)?know\s+(?:yet\s+)?(?:if|whether)\s+(?:(?:(?:we|they|you|i|he|she|(?:(?:the|our|their)\s+)?(?:client|customer|owner|stakeholder))\s+)?(?:needs?|wants?|requires?|should (?:add|include|enable|implement))\s+)?(?:(?:a|an|the)\s+)?$/i.test(left)||undecidedFeaturePrefix.test(left)||undecidedAboutFeaturePrefix.test(left)||unapprovedFeaturePrefix.test(left)||undecidedFeatureSuffix.test(after)||onceApprovalSuffix.test(after))return 'Unclear'
  const neg=(!preserve&&negative.test(left))||postNegative.test(after)||/^\s*(?:must|shall|should|may|will)\s+not\s+be\s+(?:added|built|created|implemented|enabled|included|developed|introduced|supported|offered|provided)\b/i.test(after)
