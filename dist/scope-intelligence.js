@@ -303,6 +303,33 @@
           evidence,incompatible?'Who has final authority to approve the export?':'Can '+missing.join(' and ')+' confirm approval of the export in writing?','blocker',['Export'])
       }
     }
+    // Explicit role and whole-device policies retain their original evidence.
+    const bookingPermissions=[],dashboardPermissions=[],localRules=[],cloudOrders=[]
+    for(const e of statements){
+      let m
+      if((m=/^only\s+(staff|customers?)\s+(?:may|can|must be able to)\s+create\s+(?:their own\s+|new\s+)?bookings?$/i.exec(e.quote)))bookingPermissions.push({actor:scopeRole(m[1]),only:true,e})
+      else if((m=/^(staff|customers?)\s+(?:must be able to|must be allowed to|may|can)\s+create\s+(?:their own\s+|new\s+)?bookings?$/i.exec(e.quote)))bookingPermissions.push({actor:scopeRole(m[1]),only:false,e})
+      if(known.has('Dashboard')&&(m=/^(?:dashboard access|access to (?:the )?dashboard|access)\s+(?:must|shall)\s+be limited to\s+(managers?|staff|admins?)$/i.exec(e.quote))&&(!/^access\s+(?:must|shall)/i.test(e.quote)||!['Website','App','Store'].some(x=>known.has(x))))dashboardPermissions.push({actor:scopeRole(m[1]),only:true,e})
+      else if((m=/^allow\s+(?:all\s+)?(managers?|staff|admins?)\s+to access\s+(?:the )?dashboard$/i.exec(e.quote)))dashboardPermissions.push({actor:scopeRole(m[1]),only:false,e})
+      if(/^no data (?:may|must|can|shall) leave (?:the|this) device$/i.test(e.quote))localRules.push(e)
+      if(/^(?:please\s+)?(?:send|upload|transmit|transfer)\s+(?:all\s+)?(?:analytics |usage |customer |user )?data\s+to\s+(?:our|the|a|an)\s+cloud(?:\s+service|\s+server)?$/i.test(e.quote))cloudOrders.push(e)
+    }
+    const comparePermissions=(rules,kind,target,id,label,remove)=>{
+      const exclusive=rules.filter(a=>a.only), conflicts=[]
+      for(const a of exclusive)for(const b of rules)if(a.actor!==b.actor){
+        conflicts.push(a,b)
+        issue(kind,[target],label+' permissions conflict',
+          'One clause grants '+label.toLowerCase()+' only to '+a.actor+' while another names '+b.actor+'. Membership or exceptions are not established.',
+          [a.e,b.e],'Which roles are allowed, and which explicit exceptions apply?','blocker',[target],label)
+      }
+      for(const r of rules)refinements.push({type:'explicit-policy',id,remove,evidence:r.e,conflict:conflicts.includes(r)})
+    }
+    comparePermissions(bookingPermissions,'booking-role-conflict','Booking','Access rules','Booking creation',['Booking','User action'])
+    comparePermissions(dashboardPermissions,'dashboard-access-conflict','Access rules','Access rules','Dashboard access',[])
+    if(localRules.length&&cloudOrders.length)issue('local-data-conflict',['Data transmission'],'Local-only data conflicts with cloud transmission',
+      'The request prohibits all data from leaving the device while also directing data to the cloud. No explicit exception is stated.',
+      [...localRules,...cloudOrders],'Which data, if any, may be sent to the cloud, and is an explicit exception authorized?','blocker',['Data transmission'])
+    for(const e of [...localRules,...cloudOrders])refinements.push({type:'explicit-policy',id:'Data transfer policy',remove:[],evidence:e,conflict:!!(localRules.length&&cloudOrders.length)})
     const exportBans=[],exportOrders=[],guestRules=[],loginRules=[],offlineRules=[],onlineRules=[]
     for(const e of statements){
       let p
@@ -313,8 +340,8 @@
       if((p=/^(?:please\s+)?(?:provide|add|enable|implement|build)\s+(?:an?\s+|the\s+)?(?:CSV|PDF|Excel|XLSX|JSON)\s+export\s+of\s+(?:the\s+)?(production|test|sample|demo)\s+data$/i.exec(e.quote)))exportOrders.push({object:clean(p[1]),e})
       if(/^(?:guest checkout is required|(?:add|provide|support|enable) guest checkout)$/i.test(e.quote))guestRules.push(e)
       if(/^(?:(?:all )?customers|everyone|all users)\s+must\s+(?:sign[ -]?in|log[ -]?in)\s+before\s+(?:they can\s+)?(?:checkout|check out)$/i.test(e.quote))loginRules.push(e)
-      if(/^(?:(?:build|create)\s+an?\s+|the\s+)?(?:app|application)\s+(?:that\s+)?(?:must|shall)\s+(?:run|work|operate|function)\s+(?:(?:entirely|fully|completely)\s+offline|without\s+(?:an?\s+|the\s+)?(?:internet|network)(?:\s+(?:access|connection))?)$/i.test(e.quote))offlineRules.push(e)
-      if(/^(?:every|all)\s+(?:app\s+)?(?:actions?|operations?)\s+(?:must\s+call\s+(?:an?\s+|the\s+)?online\s+API|(?:requires?|must\s+(?:have|use))\s+(?:an?\s+|the\s+)?(?:internet|network)\s+(?:connection|access))$/i.test(e.quote))onlineRules.push(e)
+      if(/^(?:(?:build|create)\s+an?\s+|the\s+)?(?:app|application)\s+(?:that\s+)?(?:must|shall)\s+(?:run|work|operate|function)\s+(?:(?:entirely|fully|completely)\s+offline|without\s+(?:an?\s+|the\s+)?(?:internet|network)(?:\s+(?:access|connection))?)$/i.test(e.quote)||known.has('App')&&!known.has('Website')&&/^(?:it|the app|the application)\s+must\s+(?:run|work|operate|function)\s+offline$/i.test(e.quote))offlineRules.push(e)
+      if(/^(?:every|all)\s+(?:app\s+)?(?:actions?|operations?)\s+(?:must\s+call\s+(?:an?\s+|the\s+)?online\s+API|(?:requires?|must\s+(?:have|use))\s+(?:an?\s+|the\s+)?(?:internet|network)\s+(?:connection|access))$/i.test(e.quote)||/^(?:every|all)\s+(?:user|app)\s+(?:actions?|operations?)\s+(?:must|shall)\s+require\s+(?:an?\s+)?(?:active\s+)?(?:network|internet)\s+connection$/i.test(e.quote))onlineRules.push(e)
     }
     for(const deny of exportBans)for(const order of exportOrders.filter(x=>x.object===deny.object)){
       issue('data-export-conflict',['Export'],'Conflicting '+deny.object+' data export rules',
@@ -328,8 +355,8 @@
     }
     if(offlineRules.length&&onlineRules.length&&known.has('App')){
       issue('offline-runtime-conflict',['App'],'Fully offline operation conflicts with online calls',
-        'The app is required to operate entirely offline while every app action must call an online API.',
-        [...offlineRules,...onlineRules],'Which actions should work without Internet access, and which may require the online API?','blocker',['App'])
+        'The app is required to work offline while every action requires a network connection or an online API.',
+        [...offlineRules,...onlineRules],'Which actions must work without Internet access, and which may require a connection?','blocker',['App'])
     }
     // An active actor-first release gate concerns launch, not implementation.
     // "After launch" is a later obligation, never a prerequisite to launching.
@@ -360,6 +387,7 @@
     }
     const launchDates=[],gates=[],deliveries=[],pending=[]
     const initialPages=[],revisedPages=[],budgetRules=[]
+    const retentionObject=label=>/^(?:(?:the|all)\s+)?records?$/i.test(label)?'records':storageObject(label)
     for(const e of values){
       const s=e.quote
       let m
@@ -423,8 +451,12 @@
         if(object&&!(object==='order history'&&question))scope.push({type:'storage',object,mode:m[1]?'deny':'allow',evidence:e})
       }
       if(!question&&(m=/^(?:please\s+)?(retain|keep|delete|remove)\s+(.+?)\s+(?:for|after)\s+(\d{1,5})\s+(hour|day|week)s?$/i.exec(s))){
-        const object=storageObject(m[2])
+        const object=retentionObject(m[2])
         if(object&&!(object==='order history'&&question))scope.push({type:'retention',object,mode:/^(?:delete|remove)$/i.test(m[1])?'delete':'retain',days:Number(m[3])*({hour:1,day:24,week:168}[clean(m[4])])/24,evidence:e})
+      }
+      if(!question&&(m=/^(.+?)\s+(?:should|must|shall)\s+be (?:kept|retained)\s+for\s+(?:no more than|at most)\s+(\d{1,5})\s+(hour|day|week)s?$/i.exec(s))){
+        const object=retentionObject(m[1])
+        if(object)scope.push({type:'retention',object,mode:'maximum',days:Number(m[2])*({hour:1,day:24,week:168}[clean(m[3])])/24,evidence:e})
       }
       if((m=new RegExp('^'+roleWords+'\\\s+'+modalWords+'\\\s+cancel(?:\\\s+(?:(their|the|an?|customer|member)\\\s+)?(?:appointments?|bookings?|reservations?))?(?:\\\s+(at any time|until\\\s+the\\\s+start time|until\\\s+start time|until\\\s+(\\\d{1,5})\\\s+hours?\\\s+before\\\s+(?:the\\\s+)?(?:appointment|booking|reservation)))?$','i').exec(s))){
         const actor=scopeRole(m[1]),deny=/^(?:must not|cannot|can not|may not)$/i.test(m[2])
@@ -557,12 +589,12 @@
         issue('cancellation-conflict',['Cancellation'],'Conflicting cancellation window',
           'The same explicitly named actor has different cancellation windows.',
           [a.evidence,b.evidence],'Which cancellation window applies to '+a.actor+'?','blocker',['Cancellation'],a.actor)
-      }else if(a.type==='retention'&&a.mode!==b.mode&&dataOverlap(a.object,b.object)){
-        const retain=a.mode==='retain'?a:b,del=a.mode==='delete'?a:b
+      }else if(a.type==='retention'&&(a.mode==='retain')!==(b.mode==='retain')&&dataOverlap(a.object,b.object)){
+        const retain=a.mode==='retain'?a:b,del=a.mode==='retain'?b:a
         if(retain.days>del.days){
           conflicted.add(a);conflicted.add(b)
           issue('retention-conflict',['Data storage'],'Retention and deletion deadlines overlap',
-            'A retention term exceeds a deletion deadline for the same or overlapping named data type. Confirm whether the deletion rule covers the retained records.',
+            'A retention term exceeds a maximum retention period or deletion deadline for the same or overlapping named data type. Confirm whether the limit covers the retained records.',
             [retain.evidence,del.evidence],'Which retention and deletion deadlines govern this data, and are there defined exceptions?','blocker',['Data storage'],[retain.object,del.object].sort().join('|'))
         }
       }
@@ -702,6 +734,77 @@
           'Additional deliverables are requested without extra cost after a priced request. Confirm whether the quoted price covers the expanded scope and any ongoing obligations; no agreed price change is inferred.',
           [...before,e],'Does the original quote include every additional deliverable and any maintenance? What are the duration and acceptance limits?')
       }
+    }
+    // Explicit numerical bounds on the same named metric. Do not compare
+    // unrelated scopes, units, conditional wording, or unrecognized clauses.
+    {
+      const groups=new Map()
+      const operators='(at least|at most|no fewer than|no less than|no more than|more than|greater than|less than|fewer than|below|above|up to|exactly)'
+      const rowBound=new RegExp('^'+operators+'\\s+(\\d{1,9})\\s+rows?$','i')
+      const timeBound=new RegExp('^'+operators+'\\s+(\\d{1,9}(?:\\.\\d{1,3})?)\\s*(ms|milliseconds?|s|seconds?)$','i')
+      for(const e of statements){
+        const rows=/^(?:the\s+)?(reports?|dashboard(?: reports?)?)\s+(?:must|shall)\s+(?:show|display|contain)\s+(.+)$/i.exec(e.quote)
+        const time=/^(?:the\s+)?(dashboard|website|site|app|application|search|report)\s+response time\s+(?:must|shall)\s+be\s+(.+)$/i.exec(e.quote)
+        const match=rows||time
+        if(!match)continue
+        const subject=clean(match[1]),task=rows?(/^reports?$/.test(subject)?'Report':'Dashboard'):({'site':'Website','application':'App'}[subject]||taskId(subject))
+        if(!task)continue
+        // Rows of a dashboard and rows of its reports need not be identical.
+        const metric=rows&&/reports?$/.test(subject)?'report row count':rows?'row count':'response time'
+        const key=task+'|'+metric
+        const parsed=match[2].split(/\s+and\s+/i).map(part=>{
+          const m=(rows?rowBound:timeBound).exec(part)
+          if(!m)return null
+          const op=clean(m[1])
+          let value=Number(m[2])
+          if(time){
+            // Exact decimal arithmetic: milliseconds -> microseconds, seconds
+            // -> microseconds; precision is bounded by the parser.
+            const [whole,decimal='']=m[2].split('.')
+            const scale=/^(?:s|seconds?)$/i.test(m[3])?1000000:1000
+            value=Number(whole)*scale+Number(decimal.padEnd(3,'0'))*scale/1000
+          }
+          if(!Number.isSafeInteger(value)||value<0)return null
+          return {value,lower:/^(?:at least|no fewer than|no less than|more than|greater than|above|exactly)$/.test(op),upper:/^(?:at most|no more than|less than|fewer than|below|up to|exactly)$/.test(op),strict:/^(?:more than|greater than|above|less than|fewer than|below)$/.test(op),e}
+        })
+        if(!parsed.length||parsed.some(b=>!b))continue
+        if(!groups.has(key))groups.set(key,{task,metric,rows:!!rows,bounds:[]})
+        groups.get(key).bounds.push(...parsed)
+      }
+      for(const {task,metric,rows,bounds} of groups.values()){
+        const lowers=bounds.filter(b=>b.lower),uppers=bounds.filter(b=>b.upper)
+        const incompatible=[]
+        for(const a of lowers)for(const b of uppers){
+          const low=a.value+(rows&&a.strict?1:0),high=b.value-(rows&&b.strict?1:0)
+          if(low>high||!rows&&low===high&&(a.strict||b.strict))incompatible.push(a.e,b.e)
+        }
+        if(!incompatible.length)continue
+        const evidence=refs(incompatible)
+        issue('metric-bounds-conflict',[task],'Conflicting '+task.toLowerCase()+' '+metric+' limits',
+          'The explicit limits for this same '+metric+' have no common feasible value'+(rows?' for an integer row count.':' after normalizing seconds and milliseconds.'),
+          evidence,'Which '+metric+' bounds apply to '+task.toLowerCase()+'?', 'blocker',[task],task+'|'+metric)
+        for(const e of evidence)refinements.push({type:'metric-bounds-conflict',evidence:e})
+      }
+      // A direct status of release approval is separate from design (or other
+      // asset) approval. Preserve the exact pending subclause, never infer a
+      // named approver or a general development block.
+      const pendingStatus=[],approvedStatus=[]
+      for(const e of statements){
+        const m=/^(?:(?:(?:the )?(?:design|content|copy|mockups?)\s+(?:is|are|has been|have been)\s+approved)\s+(?:but|and)\s+)?((?:the\s+)?(?:launch|release|go[ -]live)\s+approval\s+(?:is (?:still )?pending|has not (?:yet )?been granted|is not (?:yet )?granted))$/i.exec(e.quote)
+        if(m)pendingStatus.push({quote:m[1],at:e.at+e.quote.lastIndexOf(m[1])})
+        // Only an explicit temporal status update can resolve a preceding
+        // pending declaration without a reviewed source replacement.
+        if(/^(?:the\s+)?(?:launch|release|go[ -]live)\s+approval\s+(?:has now been granted|is now (?:granted|approved))$/i.test(e.quote))approvedStatus.push(e)
+      }
+      const latestApproval=approvedStatus.at(-1),outstanding=pendingStatus.filter(e=>!latestApproval||e.at>latestApproval.at)
+      if(outstanding.length){
+        edge('Launch','Release approval',outstanding,'approval','pending')
+        issue('approval-pending',['Launch'],'Release approval is outstanding',
+          'The supplied request explicitly states release approval is pending. This blocks release; it does not establish a restriction on unrelated implementation.',
+          outstanding,'Who supplies release approval, and how will it be recorded before launch?','blocker',['Launch'],'explicit-release-status')
+      }else if(latestApproval&&pendingStatus.length)edge('Launch','Release approval',[latestApproval],'approval','stated')
+      for(const e of pendingStatus)refinements.push(outstanding.includes(e)?{type:'named-release-approval',evidence:e,pending:true}:{type:'release-status-superseded',evidence:e})
+      for(const e of approvedStatus)refinements.push({type:'named-release-approval',evidence:e,pending:false})
     }
     // New explicit task edges, plus valid baseline edges, in a bounded graph.
     const outgoing=new Map(), incoming=new Map()
@@ -863,9 +966,18 @@
         removeEvidence(e,['Review wording','Budget'])
         add('Budget',unresolved?'Unclear':'Constraint',e,{currency:p.currency,...(policies.length===1?{amount:p.amount/100,mode:p.mode}:{bounds:policies.map(p=>({amount:p.amount/100,mode:p.mode}))}),...(unresolved?{conflict:true}:{})})
         if(a.issues.some(i=>i.kind.startsWith('budget-')))removeQuestions.add('Budget')
+      }else if(r.type==='explicit-policy'){
+        removeEvidence(e,['Review wording',r.id,...r.remove])
+        add(r.id,r.conflict?'Unclear':'Constraint',e,r.conflict?{conflict:true}:{})
       }else if(r.type==='retention'){
         const p=r.policy;removeEvidence(e,['Review wording','Retention','Timing','Data storage'])
         add('Retention',p.status==='unresolved'?'Unclear':'Constraint',e,{field:p.object,days:p.days,mode:p.mode,...(p.status==='unresolved'?{conflict:true}:{})})
+      }else if(r.type==='release-status-superseded'){
+        removeEvidence(e,['Review wording','Approval','Approval dependency','Launch'])
+        add('Release approval history','Constraint',e,{revision:'superseded'})
+      }else if(r.type==='metric-bounds-conflict'){
+        removeEvidence(e,['Review wording','Acceptance'])
+        add('Acceptance','Unclear',e,{conflict:true})
       }else if(r.type==='scoped-launch-gate'){
         removeEvidence(e,['Review wording',r.target])
         add('Approval dependency','Constraint',e)
