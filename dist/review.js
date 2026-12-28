@@ -178,7 +178,9 @@ const onceApprovalSuffix=/^\s*(?:feature\s+)?once\s+(?:(?:the\s+)?(?:client|cust
 // Polarity applies to the local item or a shared list, never to a parent
 // deliverable just because a child feature is optional.
 function kindFor(id,hit,words,owner){
- const before=words.slice(0,hit.index),after=words.slice(hit.index+hit[0].length)
+ const before=words.slice(0,hit.index),rawAfter=words.slice(hit.index+hit[0].length)
+ // A payment feature/integration is the same local feature, not a parent deliverable.
+ const after=id==='Payments'&&/^payments?$/i.test(hit[0])?rawAfter.replace(/^\s+(?:feature|integration)\b/i,''):rawAfter
  const left=before.split(/\b(?:then|also|plus|and (?:add|build|include|create|enable))\b/i).pop()
  // Prohibiting removal preserves a feature; it does not request its exclusion.
  const preserve=/\b(?:do not|don't|don’t|never|must not)\s+(?:disable|remove|delete|turn off|deactivate|drop)\s+(?:(?:the|a|an|existing)\s+)*$/i.test(left)
@@ -700,7 +702,10 @@ function review(source,held=new Set(),{separateReleaseDates=false,taskRelation=n
     const exportRole = (id==='Export' ? scopedExportRole(words,kind)||(kind==='Required'&&explicitExportAllow(words)?.role) : '')||explicitScope(id,words)
     const exact=kind==='Required'||(kind==='Constraint'&&['Technology','Layout','Pages'].includes(id))
     const fullFeature=['File upload','Password reset','Cancellation','Wishlist','Report'].includes(id)
-    add(id,kind,exact&&!fullFeature&&!exportRole?hit[0]:s,exact&&!fullFeature&&!exportRole?at+hit.index:at)
+    // Preserve individual quantity offsets in coordinated bound clauses, even
+    // when the clause's negation initially makes a quantity uncertain.
+    const scopedPageToken=id==='Pages'&&/\b(?:at least|at most|minimum|maximum|no more than|no fewer than|exactly|more than|less than|fewer than|up to)\b/i.test(words)&&[...words.matchAll(new RegExp(pageCount.source,'gi'))].length>1
+    add(id,kind,(exact&&!fullFeature&&!exportRole||scopedPageToken)?hit[0]:s,(exact&&!fullFeature&&!exportRole||scopedPageToken)?at+hit.index:at)
    }
   }
   // Preserve explicit user actions outside the predefined feature vocabulary.
@@ -958,18 +963,39 @@ function review(source,held=new Set(),{separateReleaseDates=false,taskRelation=n
  }
  const counts={one:1,single:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10}
  const numberOfPages=f=>{const n=f.quote.match(pageCount)?.[0].split(/[ -]/)[0].toLowerCase();return counts[n]||Number(n)}
+ const compoundPageLimit=/\b(?:at least|at most|maximum|minimum|max|min|up to|no more than|no fewer than|must not exceed|shall not exceed|cannot exceed|more than|less than|fewer than)\b/i
+ const localPageLimit=(c,f)=>{
+  const offset=f.at-c.at
+  if(offset<0||!pageCount.test(f.quote))return null
+  const prefix=c.quote.slice(0,offset)
+  const m=/\b(exactly|at least|minimum(?: of)?|min(?: of)?|no fewer than|at most|maximum(?: of)?|max(?: of)?|up to|no more than|must not exceed|shall not exceed|cannot exceed|more than|less than|fewer than)\s*$/i.exec(prefix)
+  if(!m||/\b(?:not|never)\s*$/i.test(prefix.slice(0,m.index)))return null
+  const token=m[1].toLowerCase()
+  return {op:token==='exactly'?'exact':/^(?:at least|min|no fewer than|more than)/.test(token)?'at least':'at most',delta:token==='more than'?1:/^(?:less|fewer) than$/.test(token)?-1:0,start:m.index}
+ }
  for(const scope of new Set(pageFacts.map(f=>f.scope))){
   const group=pageFacts.filter(f=>f.scope===scope), bounds=[]
   if(group.some(f=>releaseCount.test(f.quote)))continue
   for(const f of group){
    const n=numberOfPages(f),c=clauseOf(f)
+   // For coordinated page limits, associate each operator with the immediately
+   // following quantity instead of applying the first clause-wide operator to all.
+   const siblings=group.filter(g=>{const other=clauseOf(g);return other.at===c.at})
+   const multiple=siblings.length>1&&compoundPageLimit.test(c.quote)
+   const local=multiple?localPageLimit(c,f):null
+   if(multiple&&!siblings.every(g=>localPageLimit(c,g)||g.quantity)){
+    f.kind='Unclear'
+    ask('Pages','Which page-count limits apply to each deliverable?',10,'A compound page-count clause has an unresolved operator.')
+    continue
+   }
    const upper=/\b(?:at most|maximum|max(?:imum)? of|up to|no more than|must not exceed|(?:do not|must not|never) (?:include|build|deliver|exceed|have)(?: more than)?)\b/i.test(c.quote)&&(/\b(?:at most|maximum|max(?:imum)? of|up to|no more than|must not exceed|more than|exceed)\b/i.test(c.quote))
    const lower=/\b(?:at least|minimum|min(?:imum)? of|no fewer than|(?:do not|must not|never) (?:include|build|deliver|have) (?:less|fewer) than)\b/i.test(c.quote)
-   const op=upper?'at most':lower?'at least':'exact'
+   const op=local?local.op:upper?'at most':lower?'at least':'exact'
    if(!Number.isFinite(n)||f.kind==='Excluded'&&op==='exact'||/\b(?:maybe|around|about|roughly|approx(?:imately)?|if|unless|either|or|optional)\b/i.test(c.quote))continue
-   f.quantity={value:n,operator:op}
-   if(op!=='exact'){f.kind='Constraint';promoteQuote(f)}
-   bounds.push({f,n,op})
+   const boundValue=n+(local?.delta||0)
+   f.quantity={value:boundValue,operator:op}
+   if(op!=='exact'){f.kind='Constraint';if(local){const end=f.at-c.at+f.quote.length;f.at=c.at+local.start;f.quote=c.quote.slice(local.start,end)}else promoteQuote(f)}
+   bounds.push({f,n:boundValue,op})
   }
   // Different named deliverables never share a constraint. If the request
   // contains multiple deliverables and no explicit scope, ask which one.
