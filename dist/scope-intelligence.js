@@ -210,6 +210,34 @@
         'Work on '+gate.task+' explicitly requires approval from '+gate.actor+' before starting. The supplied request does not establish unambiguous approval.',
         [gate.e,...relevant.map(a=>a.e)],'Has '+gate.actor+' approved '+gate.task+', and where is that approval recorded?','blocker',[gate.task]);
     }
+    // An active actor-first release gate concerns launch, not implementation.
+    // "After launch" is a later obligation, never a prerequisite to launching.
+    const releaseAsset=new RegExp('^(?:(?:the|required|final)\\s+){0,3}'+assetWords+'$','i');
+    const namedReleaseGate=new RegExp('^(?:(?:the|our|your)\\s+)?'+approver+'\\s+(?:must|shall|needs? to|is required to)\\s+approve\\s+(?:(?:the|required|final)\\s+){0,3}'+assetWords+'\\s+(before|after)\\s+(?:the\\s+)?(?:launch|release|go[ -]live|going live)$','i');
+    const assetApprovals=[];
+    for(const e of values){
+      if(/^[ \t]*\?/.test(source.slice(e.at+e.quote.length)))continue;
+      const a=approvalEvent.exec(e.quote),asset=a&&releaseAsset.exec(a[3]);
+      if(a&&asset&&validActor(a[1]))assetApprovals.push({actor:clean(a[1]),asset:assetName(asset[1]),positive:!/\b(?:not|revoked)\b/i.test(a[2]),e});
+    }
+    for(const e of values){
+      if(/^[ \t]*\?/.test(source.slice(e.at+e.quote.length)))continue;
+      const g=namedReleaseGate.exec(e.quote);
+      if(!g||!validActor(g[1]))continue;
+      const actor=clean(g[1]),asset=assetName(g[2]),post=clean(g[3])==='after';
+      const related=assetApprovals.filter(a=>a.actor===actor&&a.asset===asset);
+      const stated=related.length>0&&related.every(a=>a.positive);
+      const pending=!post&&!stated;
+      refinements.push({type:'named-release-approval',evidence:e,pending});
+      if(post)continue;
+      for(const a of related)refinements.push({type:'named-release-approval',evidence:a.e,pending:false});
+      const associated=['Website','App'].filter(t=>(base.tasks||[]).includes(t));
+      const tasks=['Launch',...(associated.length===1?associated:[])];
+      edge('Launch','Approval: '+actor+' for '+asset,[e,...related.map(a=>a.e)],'approval',pending?'pending':'stated');
+      if(pending)issue('approval-pending',tasks,'Launch requires approved '+asset,
+        'The stated approval from '+actor+' is required before launch, not unrelated development. Unambiguous approval has not been established.',
+        [e,...related.map(a=>a.e)],'Has '+actor+' approved '+asset+', and where is that approval recorded?','blocker',['Launch']);
+    }
     const launchDates=[],gates=[],deliveries=[],pending=[]
     const initialPages=[],revisedPages=[],budgetRules=[]
     for(const e of values){
@@ -571,6 +599,10 @@
         add('Launch','Unclear',e,{dependency:true,scope:r.target})
       }else if(r.type==='launch-gate'){
         removeEvidence(e,['Review wording']);add(r.plain?'Task dependency':'Approval dependency','Constraint',e);add('Launch','Unclear',e,{dependency:true})
+      }else if(r.type==='named-release-approval'){
+        removeEvidence(e,['Review wording','Approval','Approval dependency','Launch'])
+        add(r.pending?'Approval dependency':'Approval','Constraint',e)
+        if(r.pending)add('Launch','Unclear',e,{dependency:true})
       }else if(r.type==='launch-date'){
         removeEvidence(e,['Review wording','Timing','Launch date']);add('Launch date','Constraint',e)
       }else if(r.type==='content-delivery'){
@@ -649,6 +681,7 @@
     // Remove only stale questions tied to this recognized release clause.
     for(const gate of scopedGates)questions=questions.filter(q=>q.id!==gate.target||!q.q.includes('“'+gate.evidence.quote+'”'))
     const approvalFacts=facts.filter(f=>f.id==='Approval dependency'&&f.kind==='Constraint')
+    if(a.refinements.some(r=>r.type==='named-release-approval')&&!approvalFacts.length)removeQuestions.add('Approval dependency')
     if(scopedGates.length&&approvalFacts.length&&approvalFacts.every(f=>scopedGates.some(g=>isIn(f,g.evidence))))removeQuestions.add('Approval dependency')
     for(const target of new Set(scopedGates.map(r=>r.target))){
       if(heldKeys.has(target))continue
