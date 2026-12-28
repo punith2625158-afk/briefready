@@ -17,6 +17,10 @@ BriefReady is a browser-based, privacy-first requirements review tool for freela
 
 For a second walkthrough, select **Dashboard: conflicting limits and owners** from **Try an example**. Copy the question about 20 rows minimum and 10 maximum. Replace the maximum with 30 in a client reply, preview the change and accept it. The next question asks who owns delivery. [Run the ten scripted scenarios](qa/decision-survey.md) to compare the behavior against the earlier release.
 
+### A harder request in 30 seconds
+
+Choose **Privacy: restricted customer export** and select **Review request**. The client bans personal data exports, identifies customer emails as personal data, then requests those emails in a CSV. Select all three quotes in **Start here**. Open **Checklist** and verify that the dashboard can proceed while export waits for a decision. An exception for names does not authorize emails. [Reproduce the 34 policy and boundary checks](docs/ROUND3_CURRENT.md#policy-and-boundary-tests).
+
 ## What Round 3 delivered
 
 | Original Round 2 commitment (report p. 4) | Final product behavior |
@@ -59,6 +63,8 @@ Use Node.js 22+ and Python 3.12+. Core and browser tests are independent of a mo
 
 ```sh
 node --test *regressions.cjs tests.cjs benchmark.cjs generated-audit.cjs
+node qa/documentation-check.cjs
+node qa/approval-combinations.cjs
 node expanded-audit.cjs
 STRICT_SEMANTIC_GATE=1 MIN_SEMANTIC_RECALL=.98 node qa/semantic-review.cjs
 node qa/domain-challenge.cjs
