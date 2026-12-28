@@ -583,6 +583,126 @@
         [p.e],'Who supplies '+p.approval+', when is it due, and how will it be recorded?','blocker',[p.task])
       refinements.push({type:'pending-approval',evidence:p.e})
     }
+    // Cross-clause constraints. Only recognize explicit, bounded forms; a
+    // question or hypothetical is not permission. All findings use original
+    // source offsets and feed the existing dependency graph before propagation.
+    {
+      const asserted=statements.filter(e=>!/\b(?:maybe|perhaps|possibly|might|could|hypothetical|for example|suppose|if needed|if required)\b/i.test(e.quote))
+      const conditionalTarget=s=>taskId(s)||(/^(?:payment|payments) integration$/i.test(clean(s))?'Payments':null)
+      const verifications=asserted.filter(e=>/^(?:all |new |the )?users?\s+(?:must|shall|are required to)\s+verify\s+(?:(?:their|a|the)\s+)?(?:mobile |telephone )?phone numbers?\s+before\s+(?:registration|sign[ -]?up|registering)$/i.test(e.quote))
+      const phoneBans=asserted.filter(e=>/^(?:the\s+)?(?:system|app|application|website)\s+(?:must never|must not|shall not|cannot|can not)\s+(?:collect|process)(?:\s+or\s+(?:collect|process))?\s+(?:any\s+)?phone numbers?$/i.test(e.quote))
+      // A prohibition referencing the system is not an order to build it.
+      for(const e of phoneBans)refinements.push({type:'phone-privacy-ban',evidence:e})
+      if(verifications.length&&phoneBans.length)issue('verification-privacy-conflict',['Login'],
+        'Phone verification conflicts with data prohibition',
+        'The registration rule requires phone verification while another rule prohibits the system from collecting or processing the same information. An approved alternative or architecture is not specified.',
+        [...verifications,...phoneBans],'How should registration verify users without violating the phone-number restriction?','blocker',['Login'],'phone')
+      for(const e of asserted){
+        const g=/^(?:please\s+)?(?:enable|activate|release)\s+(.+?)\s+only if\s+([a-z][a-z-]*(?:\s+[a-z][a-z-]*){0,3})\s+approval\s+is\s+(?:received|granted|obtained)$/i.exec(e.quote)
+        const task=g&&conditionalTarget(g[1])
+        if(!task||!validActor(g[2]))continue
+        const actor=clean(g[2]),prefix='^'+escapeRegExp(actor)+'\\s+approval\\s+(?:is|was|has been)\\s+'
+        const yes=new RegExp(prefix+'(?:received|granted|obtained|approved)$','i')
+        const no=new RegExp(prefix+'(?:denied|rejected|revoked|pending|not received|not granted)(?:$|,\\s*but\\s+launch all features(?:\\s+[^,;]+)?$)','i')
+        const decisions=asserted.filter(x=>yes.test(x.quote)||no.test(x.quote))
+        if(decisions.some(x=>yes.test(x.quote))&&!decisions.some(x=>no.test(x.quote)))continue
+        const release=decisions.filter(x=>/,\s*but\s+launch all features\b/i.test(x.quote))
+        const tasks=release.length?[task,'Launch']:[task]
+        edge(task,'Approval: '+actor,[e,...decisions],'approval','pending')
+        issue('conditional-approval',tasks,'Conditional approval is unresolved',
+          'The named feature is explicitly gated by '+actor+' approval. No unambiguous affirmative decision is established.'+(release.length?' An instruction to launch all features does not override that gate.':''),
+          [e,...decisions],'Has the named approval been granted, or should this feature be deferred?','blocker',tasks,task+'|'+actor)
+      }
+      // Size limits compare exact decimal values. For ambiguous KB/MB shorthand
+      // require a conflict under both decimal and binary conventions.
+      const sizeAmount='([0-9]{1,12}(?:,[0-9]{3}){0,3}(?:\\.[0-9]{1,6})?)\\s*(bytes?|KB|MB|GB|KiB|MiB|GiB)'
+      const sizeMax=new RegExp('^(?:the\\s+)?maximum (?:file )?upload size (?:is|must be) '+sizeAmount+'$','i')
+      const sizeMin=new RegExp('^(?:each|every) uploaded (?:file|document) must be at least '+sizeAmount+'$','i')
+      function sizeScaled(n,u,radix){
+        const compact=n.replace(/,/g,''),[whole,fraction='']=compact.split('.')
+        const unit=u.toLowerCase(),pow=/^k/.test(unit)?1:/^m/.test(unit)?2:/^g/.test(unit)?3:0
+        return (BigInt(whole)*1000000n+BigInt(fraction.padEnd(6,'0')))*BigInt(unit.includes('ib')?1024:radix)**BigInt(pow)
+      }
+      const maxSizes=[],minSizes=[]
+      for(const e of asserted){
+        const max=sizeMax.exec(e.quote),min=sizeMin.exec(e.quote)
+        if(max)maxSizes.push({e,amount:max[1],unit:max[2]})
+        if(min)minSizes.push({e,amount:min[1],unit:min[2]})
+      }
+      for(const lo of minSizes)for(const hi of maxSizes){
+        const comparisons=[1000,1024].map(radix=>sizeScaled(lo.amount,lo.unit,radix)>sizeScaled(hi.amount,hi.unit,radix))
+        if(comparisons.every(Boolean))issue('upload-size-conflict',['File upload'],'Incompatible upload size limits',
+          'The minimum uploaded-file size exceeds the maximum upload size under both decimal and binary unit conventions.',
+          [hi.e,lo.e],'What compatible minimum and maximum upload sizes should apply?','blocker',['File upload'],'size')
+        else if(comparisons.some(Boolean))issue('upload-size-unit-ambiguity',['File upload'],'Upload size unit convention needs clarification',
+          'The limits may conflict depending on whether KB/MB/GB uses decimal or binary scaling.',
+          [hi.e,lo.e],'Are these units decimal or binary, and what limits should apply?','blocker',['File upload'],'size')
+      }
+      // An exception to a blanket rule need not mean an explicit prohibition.
+      // Ask whether it overrides the separate positive requirement.
+      for(const e of asserted){
+        const g=/^all users?\s+(?:require|must receive)\s+(administrator|admin) approval except\s+([a-z][a-z -]{0,50})$/i.exec(e.quote)
+        if(!g)continue
+        const cohort=clean(g[2]),other=new RegExp('^'+escapeRegExp(cohort)+'\\s+(?:must|shall)\\s+(?:also\\s+)?(?:receive|obtain|require)\\s+(?:administrator|admin) approval$','i')
+        const matches=asserted.filter(x=>other.test(x.quote))
+        if(matches.length)issue('approval-exception',['Access rules'],'Approval exception needs resolution',
+          'One clause excepts a named group from the blanket approval requirement, while another requires approval for that group. The intended exception is unclear.',
+          [e,...matches],'Does the approval requirement apply to '+cohort+', or are they exempt?','blocker',['Access rules'],cohort)
+      }
+      // Compare calendar dates only when both are explicit and valid. A weekday
+      // alone does not establish that two milestones fall in the same week.
+      const leadTimes=[],launchDates=[],testStarts=[]
+      for(const e of asserted){
+        const lead=/^complete testing\s+(\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten)\s+days? before launch$/i.exec(e.quote)
+        const launch=/^launch on\s+(.+)$/i.exec(e.quote),start=/^testing (?:cannot|can not|must not|shall not) begin until\s+(.+)$/i.exec(e.quote)
+        if(lead)leadTimes.push({e,days:/^\d+$/.test(lead[1])?Number(lead[1]):numWords.indexOf(lead[1].toLowerCase())})
+        if(launch)launchDates.push({e,value:launch[1],date:completeDate(launch[1])})
+        if(start)testStarts.push({e,value:start[1],date:completeDate(start[1])})
+      }
+      const weekday=/^(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/i
+      // Multiple distinct dates or lead times may represent alternative schedules.
+      // Avoid treating one combination as the agreed plan or running a cubic search.
+      const uniqueBy=(list,key)=>[...new Map(list.map(x=>[key(x),x])).values()]
+      const leads=uniqueBy(leadTimes,x=>x.days),launches=uniqueBy(launchDates,x=>clean(x.value)),starts=uniqueBy(testStarts,x=>clean(x.value))
+      if(leads.length===1&&launches.length===1&&starts.length===1){
+        const [lead]=leads,[launch]=launches,[start]=starts;
+        if(launch.date!==null&&start.date!==null){
+          if(start.date>launch.date-lead.days*86400000)issue('testing-schedule-conflict',['Launch'],'Testing schedule conflicts with launch',
+            'The earliest permitted testing start falls after the required testing completion date.',
+            [lead.e,launch.e,start.e],'Which testing start, completion lead time or launch date should change?','blocker',['Launch'],'testing')
+        }else if((launch.date!==null||weekday.test(launch.value))&&(start.date!==null||weekday.test(start.value)))issue('testing-schedule-ambiguity',['Launch'],'Testing and launch calendar dates need confirmation',
+          'The relative testing deadline cannot be reconciled confidently without exact calendar dates for both milestones.',
+          [lead.e,launch.e,start.e],'What are the exact launch and earliest permitted testing dates?','review',[],'testing')
+      }
+      // Opposed explicit stakeholder decisions: never choose an authority by title.
+      const role='(?:(?:the|our)\\s+)?(?:CEO|CTO|product manager|project manager|developer|client|owner|director|lead)'
+      const requested=new RegExp('^'+role+'\\s+(?:requested|approved)\\s+(.+)$','i')
+      const rejected=new RegExp('^'+role+'\\s+(?:rejected|declined|vetoed)\\s+(.+)$','i')
+      for(let p=0;p<asserted.length;p++){
+        const e=asserted[p],positive=requested.exec(e.quote),task=positive&&conditionalTarget(positive[1])
+        if(!task)continue
+        const opposed=asserted.filter((x,j)=>{
+          const m=rejected.exec(x.quote)
+          return m&&(conditionalTarget(m[1])===task||(values.indexOf(x)===values.indexOf(e)+1&&/^it$/i.test(m[1])))
+        })
+        if(opposed.length)issue('stakeholder-disagreement',[task],'Stakeholder decisions disagree',
+          'The request records both a positive and a negative decision for this feature. The correct authority and final decision are not established.',
+          [e,...opposed],'Who has authority to confirm this feature, and what is the final decision?','blocker',[task],task)
+      }
+      for(const e of asserted){
+        if(/^(?:the\s+)?(?:app|application|system|website)\s+(?:must|shall) support\s+[0-9][0-9,]* concurrent users\s+on\s+(?:a|one) server with\s+[0-9][0-9,.]*\s*(?:KB|MB|GB|KiB|MiB|GiB) RAM$/i.test(e.quote))
+          issue('capacity-validation',['Performance'],'Capacity target requires engineering validation',
+            'A concurrency target and a hardware memory constraint are both stated. Feasibility depends on the workload, architecture and measurement conditions; it is not established by the request.',
+            [e],'What workload, latency threshold, load-test method and resource constraints define acceptance?')
+      }
+      const priced=asserted.filter(e=>/^(?:please\s+)?(?:build|create|develop|design)\s+.+\s+for\s+(?:₹|\$|€|£|INR\s+|USD\s+)[0-9][0-9,.]*$/i.test(e.quote))
+      for(const e of asserted.filter(e=>/^(?:also|additionally)\s+(?:include|add|deliver)\s+.+\s+at no extra cost$/i.test(e.quote))){
+        const before=priced.filter(p=>p.at<e.at)
+        if(before.length)issue('commercial-scope-review',['Budget'],'Additional work needs commercial scope review',
+          'Additional deliverables are requested without extra cost after a priced request. Confirm whether the quoted price covers the expanded scope and any ongoing obligations; no agreed price change is inferred.',
+          [...before,e],'Does the original quote include every additional deliverable and any maintenance? What are the duration and acceptance limits?')
+      }
+    }
     // New explicit task edges, plus valid baseline edges, in a bounded graph.
     const outgoing=new Map(), incoming=new Map()
     function include(e){
@@ -700,7 +820,7 @@
   function reconcile(source,baseline={},options={}){
     const a=analyze(source,baseline||{})
     const result={...(baseline||{}),scopeIntelligence:a}
-    if(a.limited||!a.refinements.length&&!a.blockedTasks.length)return result
+    if(a.limited||!a.refinements.length&&!a.blockedTasks.length&&!a.questions.length)return result
     let facts=(baseline.facts||[]).map(f=>({...f}))
     let questions=(baseline.questions||[]).map(q=>({...q}))
     const removeQuestions=new Set()
@@ -714,7 +834,10 @@
     const handledBudgetEvidence=new Set()
     for(const r of a.refinements){
       const e=r.evidence
-      if(r.type==='storage'){
+      if(r.type==='phone-privacy-ban'){
+        // Preserve the field exclusion but remove incidental deliverable labels.
+        removeEvidence(e,['App','Website'])
+      }else if(r.type==='storage'){
         const p=r.policy
         const held=p.mode==='allow'&&(heldKeys.has('Data storage · '+p.object)||heldKeys.has('Data storage')||facts.some(f=>isIn(f,e)&&f.held===true))
         removeEvidence(e,['Store','Review wording','Data storage'])
