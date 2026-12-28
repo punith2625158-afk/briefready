@@ -71,3 +71,14 @@ test('Malformed comparator values fail closed without throwing',()=>{
   assert.deepEqual(P.boundaryCases(t),[]);
  }
 });
+
+
+test('A valid long escaped request can restore its own acceptance observation',()=>{
+ const source='Build a dashboard. Dashboard acceptance: display at least 20 rows.\n'+Array.from({length:20},()=>String.fromCharCode(1).repeat(200)).join('\n');
+ const a=W.audit(W.create(source)),t=P.plan(a.eff.text,a.report.acceptanceReadiness)[0].checks[0];
+ assert.equal(t.status,'ready');
+ const record={key:P.recordKey(a.eff.text,t),actual:'20',evidence:'Recorded count'};
+ assert.ok(record.key.length>20000);
+ assert.deepEqual(P.restoreRecords(a.eff.text,a.report.acceptanceReadiness,[record]),[record]);
+ assert.throws(()=>P.restoreRecords(a.eff.text,a.report.acceptanceReadiness,[{...record,key:'x'.repeat(120001)}]),/Invalid acceptance observations/);
+});
