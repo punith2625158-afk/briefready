@@ -692,7 +692,7 @@ function review(source,held=new Set(),{separateReleaseDates=false,taskRelation=n
      if(!commission&&!stated&&!excluded)continue
     }
     if(id==='Design'&&datasets.test(words)&&/^spreadsheet/i.test(hit[0]))continue
-    if(id==='Store'&&/^store$/i.test(hit[0])&&/\bstore (?:the |all )?(?:data|personal|submissions|email|responses|files)\b/i.test(words))continue
+    if(id==='Store'&&/^store$/i.test(hit[0])&&/\bstore\s+(?:(?:a|an|the|all|any|user|session)\s+)*(?:data|personal|submissions|emails?|responses|files|cookies?|tokens?|credentials?|passwords?|records?|logs?|preferences?|settings?)\b/i.test(words))continue
     if(id==='Timing'&&/\bWCAG\s*$/i.test(words.slice(0,hit.index)))continue
     if(id==='Timing'&&/[$₹£€]\s*$/.test(words.slice(0,hit.index)))continue
     if(id==='App'&&/^(?:portal|app|platform|system)$/i.test(hit[0])&&
