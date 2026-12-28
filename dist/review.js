@@ -185,7 +185,7 @@ function kindFor(id,hit,words,owner){
  // Prohibiting removal preserves a feature; it does not request its exclusion.
  const preserve=/\b(?:do not|don't|don’t|never|must not)\s+(?:disable|remove|delete|turn off|deactivate|drop)\s+(?:(?:the|a|an|existing)\s+)*$/i.test(left)
  if(/^\s+(?:is|are)\s+not part of (?:this|the) (?:project|scope|release)\s*$/i.test(after))return 'Excluded'
- if(undecidedFeaturePrefix.test(left)||undecidedAboutFeaturePrefix.test(left)||unapprovedFeaturePrefix.test(left)||undecidedFeatureSuffix.test(after)||onceApprovalSuffix.test(after))return 'Unclear'
+ if(/\b(?:do not|don['’]t|does not|doesn['’]t)\s+know\s+(?:if|whether)\s+(?:(?:we|they|you|i|the client)\s+)?(?:need|want|require|should (?:add|include|enable|implement))\s+(?:(?:a|an|the)\s+)?$/i.test(left)||undecidedFeaturePrefix.test(left)||undecidedAboutFeaturePrefix.test(left)||unapprovedFeaturePrefix.test(left)||undecidedFeatureSuffix.test(after)||onceApprovalSuffix.test(after))return 'Unclear'
  const neg=(!preserve&&negative.test(left))||postNegative.test(after)||/^\s*(?:must|shall|should|may|will)\s+not\s+be\s+(?:added|built|created|implemented|enabled|included|developed|introduced|supported|offered|provided)\b/i.test(after)
  if(restricted.test(after)&&(!/^(?:\s+with|\s+and|\s*,)/i.test(after)||negative.test(left)))return 'Unclear'
  const possibly=uncertainWords.test(left)||/\b(?:pending|subject to|awaiting)\s+(?:(?:client|budget|management|legal|security|stakeholder|final|written)\s+){0,3}(?:approval|sign[ -]?off|confirmation)\b/i.test(words)||/^\s*(?:(?:are|is|will be)\s+)?(?:if|unless|optional|later|depending|would be nice|might|may|nice to have|only if|in phase (?:2|two))\b/i.test(after)
