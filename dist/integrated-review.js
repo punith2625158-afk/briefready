@@ -8,7 +8,7 @@
  const byEvidence=e=>e.at+'\0'+e.quote
  // Evidence offsets must be integer UTF-16 positions, not coerced strings or negative slice indexes.
  const exactEvidence=(source,e)=>Number.isSafeInteger(e.at)&&e.at>=0&&typeof e.quote==='string'&&e.quote.length>0&&e.at+e.quote.length<=source.length&&source.slice(e.at,e.at+e.quote.length)===e.quote
- function graphWithAcceptance(graph,promoted,promotedOwners,disputed){
+ function graphWithAcceptance(source,graph,promoted,promotedOwners,disputed){
   if(!graph||!Array.isArray(graph.nodes)||!Array.isArray(graph.edges)||(!promoted.size&&!promotedOwners.size&&!disputed.size))return graph
   const nodes=graph.nodes.map(n=>({...n}))
   let category=nodes.find(n=>n.type==='category'&&n.label==='Acceptance')
@@ -24,6 +24,7 @@
   }
   const reviewCategory=nodes.find(n=>n.type==='category'&&n.label==='Review wording')
   const edges=graph.edges.map(e=>{
+   if(!exactEvidence(source,e))return e
    const key=byEvidence(e)
    if(disputed.has(key)&&['classifies','applies to'].includes(e.relation))return {...e,status:'Unclear'}
    if(promotedOwners.has(key)){
@@ -107,6 +108,7 @@
   }
   const promotedOwners=new Set(),promoted=new Set()
   const facts=reconciled.facts.map(f=>{
+   if(!exactEvidence(source,f))return f
    const key=byEvidence(f)
    if(f.id==='Review wording'&&f.kind==='Unclear'&&!f.held&&!f.conflict&&ownerCandidates.get(key)?.size===1){
     promotedOwners.add(key);return {...f,id:'Responsibility',kind:'Owner',role:'delivery',forTask:[...ownerCandidates.get(key)][0]}
@@ -159,7 +161,7 @@
   const copyOwner=facts.find(f=>f.id==='Responsibility'&&f.kind==='Owner'&&/\bapproved\s+(?:(?:website|site|page|product|brand|marketing|catalogue?)\s+)?(?:copy|content|text|photos?|photographs?|images?|graphics?|illustrations?|logos?|assets?|documents?|videos?|designs?|mockups?)\b/i.test(f.quote))
   if(copyOwner)questions=questions.map(q=>q.id==='Content owner'?{...q,q:'Who will provide any remaining images or other content, if needed?',reason:'An approved input delivery responsibility is already stated: “'+copyOwner.quote+'”. Confirm only the remaining assets.'}:q)
   questions.sort((a,b)=>b.w-a.w||(b.downstreamImpact||0)-(a.downstreamImpact||0))
-  const result={...reconciled,facts,questions,gaps,semanticGraph:graphWithAcceptance(reconciled.semanticGraph,promoted,promotedOwners,disputed)}
+  const result={...reconciled,facts,questions,gaps,semanticGraph:graphWithAcceptance(source,reconciled.semanticGraph,promoted,promotedOwners,disputed)}
   result.readiness={...assess(source,result,{dependencies:result.scopeIntelligence}),inputResponsibilities:inputResponsibilities(source,result)}
   // Calculate coverage on the original evidence before quarantining disputed
   // assertions. Otherwise the second pass would lose the numerical conflict.
