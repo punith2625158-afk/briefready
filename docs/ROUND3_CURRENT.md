@@ -1,11 +1,27 @@
 # BriefReady — Round 3 release & submission evidence
 
 **Team Lion · Purushothaman R · CodeUnited India 2026**  
-Status recorded 28 December 2026 (qualified runtime 0d6aa6b and fresh local Chromium captures). This page is the current evidence index. Historical reports retain their original test scope and commit pins.
+Status recorded 28 December 2026 (qualified runtime f4445f7; historical Chromium illustrations at 0d6aa6b). This page is the current evidence index. Historical reports retain their original test scope and commit pins.
 
 [Open public product](https://briefready-team-lion.vercel.app/) · [Product PDF](BriefReady_Round3.pdf) · [Repository](https://github.com/punith2625158-afk/briefready) · [Original Round 2 commitments](BriefReady_Round2.pdf)
 
-## Release identification
+## Latest qualified runtime — f4445f7
+
+| Gate | Exact source evidence |
+| --- | --- |
+| Source | [f4445f7ee9ac523d03d3a0730101fe44551120e7](https://github.com/punith2625158-afk/briefready/commit/f4445f7ee9ac523d03d3a0730101fe44551120e7) |
+| Vercel | READY `dpl_7dRCDnkfmJUgGEcxUGoG7tVdeeXL`, exact Git metadata and canonical alias |
+| Full logic and browser CI | [52317559032](https://github.com/punith2625158-afk/briefready/actions/runs/52317559032): **2,194/2,194 Node test entries passed**, zero failures, cancellations or skips |
+| Security | [52317559049](https://github.com/punith2625158-afk/briefready/actions/runs/52317559049): passed |
+| Acceptance planner and documentation | [52317559008](https://github.com/punith2625158-afk/briefready/actions/runs/52317559008): passed |
+| Anonymous production parity | [52317559020](https://github.com/punith2625158-afk/briefready/actions/runs/52317559020): passed |
+| Public browser smoke | [52317559024](https://github.com/punith2625158-afk/briefready/actions/runs/52317559024): passed |
+
+The release adds scoped numerical consistency, uptime and pixel-bound contradictions (PR #136), explicit coordinated and source-qualified migration exclusions, evidence-occurrence and downstream-association validation, and adversarial QA coverage. CI uses Ubuntu 24.04 for the full runner. Reproduce: `node --test measurement-alias-regressions.cjs coordinated-exclusion-regressions.cjs semantic-boundary-regressions.cjs n8n-adversarial-regressions.cjs`. n8n is an engineering-only QA aid, not a production runtime dependency.
+
+**Product report:** the 10-page PDF includes final runtime evidence on page 10; earlier screenshots and measurements retain their historical pins. 782,162 bytes, SHA-256 `510c38b38ca1aca63ca0ebd56377905531f589f410c2b175f775ae6ef408964a`, 10 bookmarks and 26 link annotations. Report source and actual deployment packaging are distinct revisions; the latter must be qualified separately. Earlier evidence is not additive.
+
+## Historical release identification — 0d6aa6b
 
 | Item | Evidence |
 | --- | --- |
@@ -54,7 +70,7 @@ Security features include a restrictive static CSP with no outbound application 
 
 | Evidence | What was measured |
 | --- | --- |
-| [Latest source qualification](https://github.com/punith2625158-afk/briefready/actions/runs/52294436150) | 2,143/2,143 Node entries, no failed, cancelled or skipped tests, plus logic/semantic and browser workflow. |
+| [Earlier source qualification at 0d6aa6b](https://github.com/punith2625158-afk/briefready/actions/runs/52294436150) | 2,143/2,143 Node entries, no failed, cancelled or skipped tests, plus logic/semantic and browser workflow. |
 | [1,030-case development replay](https://github.com/punith2625158-afk/briefready/blob/70f2e36b60d3e6123c722cf84b1e0a2e805f383f/qa/cross-industry-05c436c/replay-28d4c16/README.md) | **Pinned to earlier bba8e4d**, not rerun on ca1cbf5. Across 30 authored briefs, 92/98 targeted labels and 442/442 exact references; across 1,000 generated English variations, 1,872/2,000 targeted labels, 322/400 expected blocker hits, 13,196/13,196 exact references, no execution errors. Baseline 1,790/2,000 and 260/400 respectively. These are disclosed regression cases, not independent human truth or general accuracy. |
 | [10-million property checks](https://github.com/punith2625158-afk/briefready/blob/30d34b154797c29bad41d46c18ae8510b361f77c/qa/GENERATED_10M_RESULTS.md) | Historical fbd319e: 10,000,000/10,000,000 generated checks across 20 shards; not 10 million unique users, real briefs, browser journeys or security tests. |
 | [Accessibility/timing pilot](https://github.com/punith2625158-afk/briefready/blob/audit/pinned-browser-quality/qa/PINNED_BROWSER_QUALITY_RESULTS.md) | Historical 6052725: 12 automated axe states, zero detected violations; nine node instances need manual contrast review. Local click-to-second-frame median about 51 ms (360/1280px). No WCAG certification or field performance claim. |
@@ -93,7 +109,7 @@ Record whether the judge can independently locate the original evidence, disting
 | --- | --- |
 | Working project | [Canonical public product](https://briefready-team-lion.vercel.app/) |
 | Source-code repository | [Public repository](https://github.com/punith2625158-afk/briefready) |
-| Final product PDF | [Report PDF](BriefReady_Round3.pdf); public copy at [Vercel](https://briefready-team-lion.vercel.app/BriefReady_Round3.pdf); report pins 0d6aa6b source; packaging and public parity are verified separately. |
+| Final product PDF | [Report PDF](BriefReady_Round3.pdf); public copy at [Vercel](https://briefready-team-lion.vercel.app/BriefReady_Round3.pdf); page 10 pins f4445f7; pages 2–9 retain earlier evidence. Packaging and public parity are verified separately. |
 | Complete features | Feature list above and PDF |
 | Technical implementation | Architecture above and README |
 | Changes after Round 2 | Three mapped commitments above |
@@ -143,7 +159,7 @@ Original planner candidate `7c98fa8fe9257a137c71c3601d8363dd9bb3d3f8` passed [fo
 
 ### Qualified observation integrity and measurement scope
 
-PR [#117](https://github.com/punith2625158-afk/briefready/pull/117) was merged as [af3e66e](https://github.com/punith2625158-afk/briefready/commit/af3e66e37e06484968787dd9edddc34e804cb15b), with exact production metadata and all five push workflows successful: [full](https://github.com/punith2625158-afk/briefready/actions/runs/52194198665), [security](https://github.com/punith2625158-afk/briefready/actions/runs/52194198568), [parity](https://github.com/punith2625158-afk/briefready/actions/runs/52194198688), [planner](https://github.com/punith2625158-afk/briefready/actions/runs/52194198668), and [public browser](https://github.com/punith2625158-afk/briefready/actions/runs/52194198663). Full job 161400709827 passed 1,848/1,848 with zero failures, cancellations or skips. At that historical checkpoint the report PDF pinned 072bdbc; the later report pinned fe64deb; the previous report pinned 90815eb; the current report pins 0d6aa6b.
+PR [#117](https://github.com/punith2625158-afk/briefready/pull/117) was merged as [af3e66e](https://github.com/punith2625158-afk/briefready/commit/af3e66e37e06484968787dd9edddc34e804cb15b), with exact production metadata and all five push workflows successful: [full](https://github.com/punith2625158-afk/briefready/actions/runs/52194198665), [security](https://github.com/punith2625158-afk/briefready/actions/runs/52194198568), [parity](https://github.com/punith2625158-afk/briefready/actions/runs/52194198688), [planner](https://github.com/punith2625158-afk/briefready/actions/runs/52194198668), and [public browser](https://github.com/punith2625158-afk/briefready/actions/runs/52194198663). Full job 161400709827 passed 1,848/1,848 with zero failures, cancellations or skips. At that historical checkpoint the report PDF pinned 072bdbc; the later report pinned fe64deb; the previous report pinned 90815eb; the illustrated pages pin 0d6aa6b; final-runtime evidence is separately pinned to f4445f7.
 
 | Candidate gate | Behavior | Reproduction |
 | --- | --- | --- |
