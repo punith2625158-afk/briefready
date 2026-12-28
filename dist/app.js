@@ -1154,6 +1154,7 @@ $('load-session').onchange=async e=>{
   const archive=AcceptanceTestPlanner.restoreArchive([...priorArchive,...importedRecords.filter(r=>!active.has(r.key)).map(AcceptanceTestPlanner.archiveRecord)])
   if(records.length+archive.length>100)throw Error('Invalid acceptance observations: combined observation limit exceeded.')
   const prepared={view:restored,drafts:Drafts.makeCompact(restored.report),detail:Drafts.make(restored.report),states:RequirementLifecycle.project(restored.report,restored.eff.text)}
+  if(data.pendingChoice!==undefined&&(data.pendingChoice===null||typeof data.pendingChoice!=='object'||Array.isArray(data.pendingChoice)))throw Error('Invalid saved reply selection.')
   const choice={...(data.pendingChoice||{question:'',clause:'',mode:'append'})}
   if(!['append','pages','clause'].includes(choice.mode)||typeof choice.question!=='string'||typeof choice.clause!=='string'||
    choice.question.length>200||/[\u0000-\u001f\u007f]/u.test(choice.question)||
