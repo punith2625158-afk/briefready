@@ -79,7 +79,7 @@
   return {entries,state:entries.length?(inputGap?'partial':'stated'):(inputGap||gate?'missing':'not-assessed')}
  }
  function reviewProject(source,held=new Set()){
-  const baseline=baseReview(source,held,{separateReleaseDates:true})
+  const baseline=baseReview(source,held,{separateReleaseDates:true,taskRelation:scopeIntelligence.taskRelation})
   if(baseline.limited)return baseline
   const scopeResult=scopeIntelligence.reconcile(source,baseline,{held})
   if(scopeResult.scopeIntelligence.limited)return {...scopeResult,limited:true}

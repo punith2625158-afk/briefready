@@ -1,17 +1,13 @@
 'use strict';
 (function(root){
- const ops={'within':'<=','at most':'<=','no more than':'<=','under':'<','less than':'<','at least':'>=','more than':'>','exactly':'='};
- const numeric=/\b(within|at most|no more than|under|less than|at least|more than|exactly)\s+(\d{1,12}(?:\.\d{1,9})?)\s*(milliseconds?|ms|seconds?|minutes?|hours?|days?|users?|records?|items?|pages?|rows?|columns?|characters?|attempts?|requests?|%)(?![\w])/gi;
+ const readiness=typeof module==='object'&&module.exports?require('./readiness.js'):root.assessReadiness;
+ const {measurements,comparisonWords,countUnit,scale,decimal}=readiness.measurementRules;
  const normalize=s=>s.trim();
  const unitPattern=/^(?:milliseconds?|ms|seconds?|minutes?|hours?|days?|users?|records?|items?|pages?|rows?|columns?|characters?|attempts?|requests?|%)$/;
- const comparisonWords=/\b(?:within|at most|no more than|under|less than|at least|more than|exactly)\s+\d/i;
- const scale=1000000000n;
  // The source and criterion can each be up to 8,000 UTF-16 units. JSON
  // escaping can expand them substantially, including nested criterion IDs.
  // The enclosing editable review is separately limited to 2 MB.
  const maxRecordKey=120000;
- const countUnit=/^(users?|records?|items?|pages?|rows?|columns?|characters?|attempts?|requests?)$/;
- function decimal(s){if(typeof s!=='string'||!/^\d{1,12}(?:\.\d{1,9})?$/.test(s))return null;const [a,b='']=s.split('.');return BigInt(a)*1000000000n+BigInt(b.padEnd(9,'0'));}
  function validBound(bound){
   if(!bound||typeof bound.unit!=='string'||!unitPattern.test(bound.unit)||!['<=','<','>=','>','='].includes(bound.operator))return false;
   const value=decimal(bound.value);
@@ -38,15 +34,15 @@
    for(const c of item.criteria||[]){
     if(!Number.isInteger(c.at)||c.at<0||typeof c.quote!=='string'||!c.quote||source.slice(c.at,c.at+c.quote.length)!==c.quote)continue;
     const id=JSON.stringify([item.id,normalize(c.quote)]);if(seen.has(id))continue;seen.add(id);
-    const matches=[...c.quote.matchAll(numeric)],m=matches.length===1?matches[0]:null;
+    const matches=measurements(c.quote),m=matches.length===1?matches[0]:null;
     // A single numeric comparison must not silently stand in for extra conditions,
     // rates, compound requirements, or a measurement with unidentified scope.
     const compound=/\b(?:and|or|unless|except|if|not|never|between|when|whenever|without|only|excluding|including|during|approximately|roughly)\b/i.test(c.quote);
-    const suffix=m?c.quote.slice(m.index+m[0].length).trim():'';
+    const suffix=m?c.quote.slice(m.index+m.limit.length).trim():'';
     const residual=!!m&&!/^[.!?]*$/.test(suffix);
-    const percentage=!!m&&m[3]==='%';
-    const unsupported=!m&&matches.length===0&&comparisonWords.test(c.quote);
-    const bound=m&&!compound&&!residual&&!percentage&&c.state==='specified'&&c.testable?{operator:ops[m[1].toLowerCase()],value:m[2],unit:m[3].toLowerCase()}:null;
+    const percentage=!!m&&m.unit==='%';
+    const unsupported=m?!unitPattern.test(m.unit)&&!percentage:!matches.length&&comparisonWords.test(c.quote);
+    const bound=m&&!compound&&!residual&&!percentage&&!unsupported&&c.state==='specified'&&c.testable?{operator:m.operator,value:m.value,unit:m.unit}:null;
     const missing=[];
     if(compound||matches.length>1||residual)missing.push('Confirm each condition, scope and measurement separately');
     if(percentage)missing.push('Define the percentage metric, denominator and measurement period');

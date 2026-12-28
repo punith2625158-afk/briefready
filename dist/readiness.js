@@ -153,6 +153,27 @@
   'Data pipeline':['Pipeline'],
   'Report':['Report recipient','Report data source']
  };
+ // Both readiness and the observation planner use this grammar. Match longer
+ // phrases first so "no less than" cannot be parsed as a strict upper bound.
+ const operators=Object.freeze({'within':'<=','at most':'<=','no more than':'<=','no greater than':'<=','under':'<','less than':'<','fewer than':'<','at least':'>=','no less than':'>=','no fewer than':'>=','more than':'>','greater than':'>','over':'>','exactly':'='});
+ const comparison='\\b('+Object.keys(operators).join('|').replaceAll(' ','\\s+')+')\\s+';
+ const comparisonWords=new RegExp(comparison+'\\d','i');
+ const measurement=new RegExp(comparison+'(\\d{1,3}(?:,\\d{3}){1,3}|\\d{1,12}(?:\\.\\d{1,9})?)\\s*(milliseconds?|ms|seconds?|minutes?|hours?|days?|users?|records?|items?|pages?|rows?|columns?|characters?|attempts?|requests?|MB|GB|KB|pixels?|px|%)(?![\\w])','gi');
+ const countUnit=/^(users?|records?|items?|pages?|rows?|columns?|characters?|attempts?|requests?)$/;
+ const multiplier={ms:1n,millisecond:1n,second:1000n,minute:60000n,hour:3600000n,day:86400000n};
+ const scale=1000000000n;
+ function decimal(s){
+  if(typeof s!=='string'||!/^\d{1,12}(?:\.\d{1,9})?$/.test(s))return null;
+  const [a,b='']=s.split('.');
+  return BigInt(a)*scale+BigInt(b.padEnd(9,'0'));
+ }
+ function measurements(text){
+  return [...text.matchAll(measurement)].map(m=>({
+   index:m.index,limit:m[0],operator:operators[m[1].toLowerCase().replace(/\s+/g,' ')],
+   value:m[2].replaceAll(',',''),unit:m[3].toLowerCase()
+  }));
+ }
+ assessReadiness.measurementRules=Object.freeze({measurements,comparisonWords,countUnit,scale,decimal});
  function conflictingCriteria(rows){
   const bounds=new Map(),polarity=new Map(),collisions=new Map();
   for(const c of rows){
@@ -171,25 +192,32 @@
     }
     previous.push({negative,c,limit});polarity.set(key,previous);
    }
-   // Compare only identical surrounding wording and units. Do not infer
-   // equivalence across different metrics, alternatives or conditional clauses.
-   if(/\b(?:if|unless|either|or|except|depending|not)\b/i.test(c.quote))continue;
-   const matches=[...c.quote.matchAll(/\b(exactly|at least|at most|no more than|no fewer than|no greater than|no less than|more than|greater than|over|less than|fewer than|under)\s+(\d[\d,]*(?:\.\d+)?)\s+(pages?|rows?|columns?|users?|records?|characters?|items?|requests?|seconds?|minutes?|hours?|days?|ms|MB|GB|KB|pixels?|px)\b/gi)];
+   // Only compare the same metric, subject and context. Fixed durations
+   // share milliseconds. Never equate a rate or a calendar deadline to a duration.
+   if(/\b(?:if|unless|either|or|except|depending|not|never|per|approximately|roughly)\b|\//i.test(c.quote))continue;
+   const matches=measurements(c.quote);
    if(matches.length!==1)continue;
-   const m=matches[0],n=Number(m[2].replace(/,/g,''));
-   if(!Number.isFinite(n))continue;
-   const op=m[1].toLowerCase(),unit=m[3].toLowerCase().replace(/^(page|row|column|user|record|character|item|request|second|minute|hour|day|pixel)s$/i,'$1');
-   const key=(c.quote.slice(0,m.index)+'# '+unit+c.quote.slice(m.index+m[0].length)).toLowerCase().replace(/\s+/g,' ').trim();
-   const strictLo=/^(more than|greater than|over)$/.test(op),strictHi=/^(less than|fewer than|under)$/.test(op);
-   const lo=strictLo||/^(exactly|at least|no fewer than|no less than)$/.test(op)?n:-Infinity;
-   const hi=strictHi||/^(exactly|at most|no more than|no greater than)$/.test(op)?n:Infinity;
+   const m=matches[0],unit=m.unit==='ms'?'ms':m.unit.replace(/s$/,'');
+   if(unit==='%')continue;
+   const duration=multiplier[unit];
+   const key=(c.quote.slice(0,m.index)+'# '+(duration?'duration':unit)+c.quote.slice(m.index+m.limit.length)).toLowerCase().replace(/\s+/g,' ').trim();
+   const n=decimal(m.value)*(duration||1n),op=m.operator;
+   let strictLo=op==='>',strictHi=op==='<';
+   let lo=op.startsWith('>')||op==='='?n:null,hi=op.startsWith('<')||op==='='?n:null;
+   // A count has no admissible value strictly between consecutive integers.
+   if(countUnit.test(unit)){
+    if(lo!==null)lo=(lo+(strictLo?scale:scale-1n))/scale;
+    if(hi!==null)hi=strictHi&&hi===0n?-1n:(hi-(strictHi?1n:0n))/scale;
+    strictLo=strictHi=false;
+   }
+   const exceeds=(lower,upper,strict)=>lower!==null&&upper!==null&&(lower>upper||lower===upper&&strict);
    const previous=bounds.get(key)||[];
-   for(const p of previous)if(lo>p.hi||hi<p.lo||lo===p.hi&&(strictLo||p.strictHi)||hi===p.lo&&(strictHi||p.strictLo)){
+   for(const p of previous)if(exceeds(lo,p.hi,strictLo||p.strictHi)||exceeds(p.lo,hi,p.strictLo||strictHi)){
     // Preserve a real disagreeing pair first, even when earlier limits agree.
     collisions.set(p.c,{at:p.c.at,quote:p.c.quote,limit:p.limit});
-    collisions.set(c,{at:c.at,quote:c.quote,limit:m[0]});
+    collisions.set(c,{at:c.at,quote:c.quote,limit:m.limit});
    }
-   previous.push({lo,hi,strictLo,strictHi,c,limit:m[0]});bounds.set(key,previous);
+   previous.push({lo,hi,strictLo,strictHi,c,limit:m.limit});bounds.set(key,previous);
   }
   return [...collisions.values()];
  }

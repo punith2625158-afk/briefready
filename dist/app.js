@@ -13,7 +13,8 @@ const examples=[
  'Build a 3-page website with a contact form. Collect name and email. Never collect email. Make the site 5 pages. No login.',
  'Build a five-page recruitment site. Launch three first. Applicants must be able to upload resumes. No login except admins. We will provide the copy.',
  'Build a three-page website. Launch date must be January 4, 2027. Launch requires approved page copy from Priya. Priya will deliver approved page copy January 8, 2027.',
- 'Build a dashboard. Dashboard acceptance: display at least 20 rows. Dashboard acceptance: display at most 10 rows. Dashboard owner: Mira. Dashboard owner: Dev.'
+ 'Build a dashboard. Dashboard acceptance: display at least 20 rows. Dashboard acceptance: display at most 10 rows. Dashboard owner: Mira. Dashboard owner: Dev.',
+ 'Build an inventory dashboard. Add search. Search requires login. Login is excluded. Dashboard acceptance: display no fewer than 30 rows. Dashboard owner: Mira.'
 ]
 let report,source='',originals=[],drafts=[],selected=0,timer,held=new Set(),filter='All'
 let session=null, effectiveView=null, pendingReply=null, draftArchive=[], projectedStates=[]
@@ -490,26 +491,37 @@ function renderFirstAction(root){
      draftNotice.hidden=!acceptanceDrafts.has(key)
      const save=el('button','Record observation',row);save.type='button'
      const discard=el('button','Discard unrecorded changes',row,'plain');discard.type='button';discard.hidden=!acceptanceDrafts.has(key)
+     const syncObservation=()=>{
+      const pending=acceptanceDrafts.has(key)
+      const current=acceptanceRecords.find(r=>r.key===key)
+      draftNotice.hidden=discard.hidden=!pending
+      row.toggleAttribute('data-unrecorded',pending)
+      result.textContent=pending?'Unrecorded changes. Record the observation to check it.':current?describeObservation(current.actual):'Not tested'
+      if(!acceptanceDrafts.size&&$('review-file-error').textContent.startsWith('Record or discard'))fileError()
+      syncLeaveGuard()
+     }
+     if(acceptanceDrafts.has(key))syncObservation()
      const dirty=()=>{
       const current=acceptanceRecords.find(r=>r.key===key)
       if(actual.value===(current?.actual||'')&&evidence.value===(current?.evidence||''))acceptanceDrafts.delete(key)
       else acceptanceDrafts.set(key,{actual:actual.value,evidence:evidence.value})
-      draftNotice.hidden=discard.hidden=!acceptanceDrafts.has(key);syncLeaveGuard()
+      actual.removeAttribute('aria-invalid');evidence.removeAttribute('aria-invalid')
+      syncObservation()
      }
      actual.addEventListener('input',dirty);evidence.addEventListener('input',dirty)
-     discard.onclick=()=>{const current=acceptanceRecords.find(r=>r.key===key);actual.value=current?.actual||'';evidence.value=current?.evidence||'';result.textContent=current?describeObservation(current.actual):'Not tested';dirty();actual.focus()}
+     discard.onclick=()=>{const current=acceptanceRecords.find(r=>r.key===key);actual.value=current?.actual||'';evidence.value=current?.evidence||'';dirty();actual.focus()}
      const clear=el('button','Remove recorded observation',row,'plain');clear.type='button';clear.disabled=!saved
-     clear.onclick=()=>{acceptanceRecords=acceptanceRecords.filter(r=>r.key!==key);acceptanceDrafts.delete(key);draftNotice.hidden=discard.hidden=true;actual.value='';evidence.value='';result.textContent='Not tested';clear.disabled=true;syncLeaveGuard();actual.focus()}
+     clear.onclick=()=>{acceptanceRecords=acceptanceRecords.filter(r=>r.key!==key);actual.value='';evidence.value='';clear.disabled=true;dirty();actual.focus()}
      save.onclick=()=>{
       const value=actual.value.trim(),proof=evidence.value.trim()
-      if(!value||!proof){result.textContent='Enter a result and supporting observation.';return}
+      const invalid=(field,message)=>{result.textContent=message;field.setAttribute('aria-invalid','true');field.focus()}
+      if(!value||!proof)return invalid(value?evidence:actual,'Enter a result and supporting observation.')
       const outcome=AcceptanceTestPlanner.evaluate(test,value)
-      if(test.bound&&outcome===null){result.textContent='Enter a valid non-negative decimal in the stated unit.';return}
+      if(test.bound&&outcome===null)return invalid(actual,assessReadiness.measurementRules.countUnit.test(test.bound.unit)?'Enter a non-negative whole number of '+test.bound.unit+'.':'Enter a valid non-negative decimal in the stated unit.')
       if(!acceptanceRecords.some(r=>r.key===key)&&acceptanceRecords.length+acceptanceArchive.length>=100){result.textContent='100-observation limit reached. Export your review and clear historical observations or remove a recorded observation.';return}
       acceptanceRecords=acceptanceRecords.filter(r=>r.key!==key)
-      acceptanceRecords.push({key,actual:value,evidence:proof});acceptanceDrafts.delete(key);draftNotice.hidden=discard.hidden=true;actual.value=value;evidence.value=proof
-      result.textContent=describeObservation(value);clear.disabled=false
-      syncLeaveGuard()
+      acceptanceRecords.push({key,actual:value,evidence:proof});actual.value=value;evidence.value=proof;clear.disabled=false
+      dirty()
      }
     }
    }
@@ -1096,7 +1108,21 @@ function downloadFile(name,text,mime){
 $('save-session').onclick=()=>{
  if(!session)return
  fileError()
- if(acceptanceDrafts.size){fileError('Record or discard unrecorded acceptance inputs before saving your editable review.');return}
+ if(acceptanceDrafts.size){
+  // A failed save should take the user to the first unfinished observation,
+  // even when it is hidden under filters, another tab or closed disclosures.
+  render(0)
+  if(filter!=='All'){filter='All';renderFindings(true)}
+  const row=$('facts').querySelector('[data-unrecorded]')
+  if(row){
+   for(let node=row.parentElement;node;node=node.parentElement)if(node.tagName==='DETAILS')node.open=true
+   const actual=row.querySelector('input'),proof=row.querySelector('textarea')
+   const field=actual.value.trim()&&!proof.value.trim()?proof:actual
+   field.focus({preventScroll:true});field.scrollIntoView({block:'center'})
+  }
+  fileError('Record or discard unrecorded acceptance inputs before saving your editable review.')
+  return
+ }
  const serialized=JSON.stringify({format:'briefready-review-v1',session,held:[...held],drafts,draftArchive,acceptanceRecords,acceptanceArchive,pendingText:$('reply-text').value,pendingChoice:pendingChoice()},null,2)
  if(new Blob([serialized]).size>BriefWorkflow.MAX_REVIEW_BYTES){fileError('Editable review exceeds the 2 MB restore limit. Save the full text to preserve the work, then reduce draft size.');return}
  try{downloadFile('BriefReady-editable-review.json',serialized,'application/json')}catch{fileError('Could not download the editable review. Your workspace is unchanged.');return}
