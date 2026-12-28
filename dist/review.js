@@ -145,7 +145,13 @@ function *clauses(source) {
    const quote=part[0].replace(/^\s*(?:(?:but|however)\s+|[-•*]\s+)/i,'').trim()
      .replace(/(?:\s+(but|however|and)|[.,])$/i,'').trim()
    if(!quote)continue
-   yield {quote,at:line.index+part.index+part[0].indexOf(quote)}
+   const at=line.index+part.index+part[0].indexOf(quote)
+   // A new directive ends a leading exclusion. Preserve literal quote offsets.
+   const reset=/^((?:no|without|exclude|omit|skip|do not (?:add|include))\s+[^,!?;]{1,100}),\s*((?:(?:please\s+)?(?:add|build|create|include|enable|implement)|just|only)\s+.+)$/i.exec(quote)
+   if(reset&&!/\b(?:if|unless|until|when|except|or|provided)\b/i.test(reset[1])){
+    yield {quote:reset[1].trimEnd(),at}
+    yield {quote:reset[2],at:at+quote.length-reset[2].length}
+   }else yield {quote,at}
   }
  }
 }
@@ -179,11 +185,11 @@ const onceApprovalSuffix=/^\s*(?:feature\s+)?once\s+(?:(?:the\s+)?(?:client|cust
 // affirmative clause. Require recognizable noun phrases and an absolute scope
 // predicate; do not spread a child exclusion to the preceding deliverable.
 function coordinatedScopePolarity(hit,words){
- const m=/(?:^|,\s*(?:noting that|while|whereas)\s+)([^;.!?]{1,180})\s+are\s+(?:(?:strictly|explicitly|expressly)\s+)?(?:out of scope|excluded)(?:\s+((?:unless|until|if)\s+[^;.!?]{1,120}))?\s*$/i.exec(words)
+ const m=/(?:^|,\s*(?:noting that|while|whereas)\s+)([^;.!?]{1,180})\s+are\s+(?:(?:strictly|explicitly|expressly)\s+)?(?:out of scope|excluded|not (?:required|needed|included|allowed))(?:\s+((?:unless|until|if)\s+[^;.!?]{1,120}))?\s*$/i.exec(words)
  if(!m)return false
  const entries=m[1].split(/\s*,\s*(?:and\s+)?|\s+and\s+/i)
  if(entries.length<2||entries.length>5)return false
- const allowed=new Set(['Data migration','Data pipeline','Search','Filters','Chat','Booking','Login','Payments','Export','Notifications','Wishlist','Gallery','File upload','Password reset'])
+ const allowed=new Set(['Blog','Contact form','Data migration','Data pipeline','Search','Filters','Chat','Booking','Login','Payments','Export','Notifications','Wishlist','Gallery','File upload','Password reset'])
  if(!entries.every(entry=>{
   const noun=entry.trim().replace(/^(?:(?:the|legacy|existing|third[ -]party)\s+){0,2}/i,'')
   return /^(?:CRM|ERP) integrations?$/i.test(noun)||terms.some(([id,re])=>allowed.has(id)&&new RegExp('^(?:'+re.source+')$','i').test(noun))
@@ -362,6 +368,14 @@ function review(source,held=new Set(),{separateReleaseDates=false,taskRelation=n
   if(/^(?:hello|hi(?: there)?|thank you|thanks|regards|(?:client |project |scope |meeting |review |draft from )?(?:note|notes|intake|brief|request|message|email):)$/i.test(s))continue
   // Blank links with spaces of the same length, including UTF-16 surrogate pairs.
   const words=s.replace(urls,t=>' '.repeat(t.length))
+  // Record completed decisions before deriving tasks and role questions.
+  const signed=/^(?:the |our )?(?:product manager|product lead|security lead|client|owner) (?:has )?signed off on (.{1,150}?)(?: yesterday| last week| today)?$/i.exec(words)
+  if(signed&&signed[1].split(/\s+and\s+|,\s*/i).every(label=>{
+   const noun=label.replace(/^(?:the )?(?:new )?/i,'').replace(/ (?:feature|workflow|module)$/i,'')
+   return taskTerms.some(([,re])=>new RegExp('^(?:'+re.source+')$','i').test(noun))
+  })){
+   add('Approval','Constraint',s,at);continue
+  }
   // A labeled owner/acceptance statement describes delivery metadata.
   // Its examples and acceptance actions do not commission new features.
   const metadata=/^(.{1,70}?)\s+(input owner|acceptance(?: criteria)?|owner)\s*:\s*(.*)$/i.exec(words)
@@ -718,12 +732,25 @@ function review(source,held=new Set(),{separateReleaseDates=false,taskRelation=n
     }
     if(id==='Design'&&datasets.test(words)&&/^spreadsheet/i.test(hit[0]))continue
     if(id==='Store'&&/^store$/i.test(hit[0])&&/\bstore\s+(?:(?:a|an|the|all|any|user|session)\s+)*(?:data|personal|submissions|emails?|responses|files|cookies?|tokens?|credentials?|passwords?|records?|logs?|preferences?|settings?)\b/i.test(words))continue
+    if(id==='Timing'&&/^if .{1,85}\boutage (?:exceeding|lasting|longer than|over) .{1,38}\b(?:seconds?|minutes?|hours?|days?),\s*fall ?back to /i.test(words)&&hit.index<words.indexOf(','))continue
     if(id==='Timing'&&/\bWCAG\s*$/i.test(words.slice(0,hit.index)))continue
     if(id==='Timing'&&/[$₹£€]\s*$/.test(words.slice(0,hit.index)))continue
     if(id==='App'&&/^(?:portal|app|platform|system)$/i.test(hit[0])&&
       /\b(?:on|in|through|via)\s+(?:the|this|our|your)\s*$/i.test(words.slice(0,hit.index))&&
       /^(?:please\s+)?(?:do not|don't|don’t|never)\s+(?:take|accept|process|enable|offer|support|allow)\s+[^.;]{0,70}\b(?:payments?|checkout)\b/i.test(words))continue
+    if(id==='App'&&/^system$/i.test(hit[0])&&/^(?:however, )?(?:the |our )?system architecture (?:must|should|shall) (?:guarantee )?support (?:for )?(?:up to |at least )?\d+ concurrent users\b/i.test(words)){
+     add('Capacity','Constraint',s,at);continue
+    }
+    // A quality statement about the existing system does not order a new app.
+    if(id==='App'&&/^system$/i.test(hit[0])&&/^(?:the |our )?system (?:must|should|shall) (?:feel|look|seem) \w+/i.test(words)){
+     add('Quality','Unclear',s,at);continue
+    }
     let kind=sharedOptional.has(id)?'Unclear':kindFor(id,hit,words,owner)
+    // Resolve a parallel omission only when its predicate is explicit.
+    if(kind==='Required'&&/^(?:the )?$/i.test(words.slice(0,hit.index))&&/^\s+(?:is|are) not$/i.test(words.slice(hit.index+hit[0].length))){
+     const prior=source.slice(Math.max(0,at-100),at)
+     kind=/\b(?:is|are) (?:required|needed|included|allowed),?\s+but\s+$/i.test(prior)?'Excluded':'Unclear'
+    }
     if(restricted.test(words.slice(hit.index+hit[0].length))&&restricted.test(words.slice(hit.index+hit[0].length).split(/\b(?:and|with|including|without)\b/i)[0]))kind='Unclear'
     if(kind==='Context'){add('Existing work','Constraint',s,at);continue}
     if(owner&&!constraintIds.has(id)&&kind==='Constraint')continue
