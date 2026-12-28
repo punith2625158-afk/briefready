@@ -1,0 +1,51 @@
+{
+  "authored": {
+    "commit": "b49b527f0247a489e8c2fd9ad27c7e76310e24ee",
+    "bankSHA256": "77bff87c2fab43d043e906487c382f03bb2ac75fc43efb94e48db51090e12d0b",
+    "total": {
+      "cases": 30,
+      "labels": 98,
+      "correct": 98,
+      "TP": 66,
+      "FP": 0,
+      "FN": 0,
+      "blockTP": 10,
+      "blockFN": 0,
+      "unexpectedBlocks": 0,
+      "quotes": 487,
+      "invalid": 0,
+      "errors": 0
+    }
+  },
+  "generated": {
+    "commit": "b49b527f0247a489e8c2fd9ad27c7e76310e24ee",
+    "bankSHA256": "0070f56f654cd6e31702b1abc2264c060df91d04956ff7b0fb8b85583a039100",
+    "total": {
+      "cases": 1000,
+      "labels": 2000,
+      "correct": 2000,
+      "TP": 1350,
+      "FP": 0,
+      "FN": 0,
+      "blockTP": 400,
+      "blockFN": 0,
+      "unexpectedBlocks": 0,
+      "quotes": 13206,
+      "invalid": 0,
+      "errors": 0
+    }
+  },
+  "compact": {
+    "cases": 1030,
+    "shorter": 1030,
+    "briefOld": 406388,
+    "briefNew": 89521,
+    "checkOld": 74159,
+    "checkNew": 36809,
+    "critical": 414,
+    "criticalRetained": 414,
+    "actionLinesEqual": 1030,
+    "questionsEqual": 1030,
+    "errors": 0
+  }
+}
