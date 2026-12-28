@@ -169,7 +169,7 @@ function optionalFeatureList(words){
 
 // Bound indirect uncertainty to the feature being discussed. A feature awaiting
 // a decision is neither confirmed work nor explicitly prohibited scope.
-const undecidedFeaturePrefix=/\b(?:(?:haven['’]t|hasn['’]t|have not|has not)\s+(?:yet\s+)?(?:decided|agreed|determined)|(?:don['’]t|doesn['’]t|do not|does not)\s+know)\s+whether\s+to\s+(?:add|include|enable|implement|build|create|offer|support)\s+(?:(?:a|an|the)\s+)?$/i
+const undecidedFeaturePrefix=/\b(?:(?:haven['’]t|hasn['’]t|have not|has not)\s+(?:yet\s+)?(?:decided|agreed|determined)|(?:don['’]t|doesn['’]t|do not|does not)\s+(?:yet\s+)?know(?:\s+yet)?)\s+(?:if|whether)\s+to\s+(?:add|include|enable|implement|build|create|offer|support)\s+(?:(?:a|an|the)\s+)?$/i
 const undecidedAboutFeaturePrefix=/\b(?:haven['’]t|hasn['’]t|have not|has not)\s+(?:yet\s+)?decided\s+about\s+(?:(?:a|an|the)\s+)?$/i
 const unapprovedFeaturePrefix=/\b(?:has|have)\s+not\s+(?:yet\s+)?approved\s+(?:adding|including|enabling|implementing|building|creating|offering|supporting)\s+(?:(?:a|an|the)\s+)?$/i
 const undecidedFeatureSuffix=/^\s*(?:feature\s+)?(?:(?:is|are|will be)\s+(?:a possibility|under consideration|tentative)|remains\s+under consideration)\s*$/i
@@ -185,7 +185,7 @@ function kindFor(id,hit,words,owner){
  // Prohibiting removal preserves a feature; it does not request its exclusion.
  const preserve=/\b(?:do not|don't|don’t|never|must not)\s+(?:disable|remove|delete|turn off|deactivate|drop)\s+(?:(?:the|a|an|existing)\s+)*$/i.test(left)
  if(/^\s+(?:is|are)\s+not part of (?:this|the) (?:project|scope|release)\s*$/i.test(after))return 'Excluded'
- if(/\b(?:do not|don['’]t|does not|doesn['’]t)\s+know\s+(?:if|whether)\s+(?:(?:we|they|you|i|the client)\s+)?(?:need|want|require|should (?:add|include|enable|implement))\s+(?:(?:a|an|the)\s+)?$/i.test(left)||undecidedFeaturePrefix.test(left)||undecidedAboutFeaturePrefix.test(left)||unapprovedFeaturePrefix.test(left)||undecidedFeatureSuffix.test(after)||onceApprovalSuffix.test(after))return 'Unclear'
+ if(/\b(?:do not|don['’]t|does not|doesn['’]t)\s+(?:yet\s+)?know\s+(?:yet\s+)?(?:if|whether)\s+(?:(?:(?:we|they|you|i|he|she|(?:(?:the|our|their)\s+)?(?:client|customer|owner|stakeholder))\s+)?(?:needs?|wants?|requires?|should (?:add|include|enable|implement))\s+)?(?:(?:a|an|the)\s+)?$/i.test(left)||undecidedFeaturePrefix.test(left)||undecidedAboutFeaturePrefix.test(left)||unapprovedFeaturePrefix.test(left)||undecidedFeatureSuffix.test(after)||onceApprovalSuffix.test(after))return 'Unclear'
  const neg=(!preserve&&negative.test(left))||postNegative.test(after)||/^\s*(?:must|shall|should|may|will)\s+not\s+be\s+(?:added|built|created|implemented|enabled|included|developed|introduced|supported|offered|provided)\b/i.test(after)
  if(restricted.test(after)&&(!/^(?:\s+with|\s+and|\s*,)/i.test(after)||negative.test(left)))return 'Unclear'
  const possibly=uncertainWords.test(left)||/\b(?:pending|subject to|awaiting)\s+(?:(?:client|budget|management|legal|security|stakeholder|final|written)\s+){0,3}(?:approval|sign[ -]?off|confirmation)\b/i.test(words)||/^\s*(?:(?:are|is|will be)\s+)?(?:if|unless|optional|later|depending|would be nice|might|may|nice to have|only if|in phase (?:2|two))\b/i.test(after)
