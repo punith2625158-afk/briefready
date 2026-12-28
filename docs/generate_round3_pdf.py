@@ -60,8 +60,8 @@ def start(section,heading):
  return 90
 def finish():
  rule(M,801,CW)
- txt(M,810,'Round 3  |  Runtime 0d6aa6b  |  28 Dec 2026',8.5,False,muted)
- c.setFont('InterB',8.5);c.setFillColor(muted);c.drawRightString(W-M,H-822,f'{c.getPageNumber()} / 9')
+ txt(M,810,'Round 3  |  28 Dec 2026  |  Versioned evidence',8.5,False,muted)
+ c.setFont('InterB',8.5);c.setFillColor(muted);c.drawRightString(W-M,H-822,f'{c.getPageNumber()} / 10')
  c.showPage()
 def bullet(y,label,body,w=CW):
  txt(M,y+2,'•',11,True,violet)
@@ -99,12 +99,12 @@ para(M+14,y+29,link('briefready-team-lion.vercel.app',web),CW-28,size=16,leading
 txt(M+14,y+53,'No account, model key or setup needed.',10.2,False,muted);y+=92
 para(M,y,link('Public source repository',repo)+'   ·   '+link('Original Round 2 report',repo+'/blob/main/docs/BriefReady_Round2.pdf')+'   ·   '+link('Current release evidence',repo+'/blob/main/docs/ROUND3_CURRENT.md'),size=11,leading=15);y+=34
 boxw=(CW-18)/3
-for i,(n,v,lbl) in enumerate([('01','2,143/2,143','Node regression entries'),('02','5/5','Exact release gates'),('03','Local','Browser-side analysis')]):
+for i,(n,v,lbl) in enumerate([('01','2,194/2,194','Node regression entries'),('02','5/5','Exact release gates'),('03','Local','Browser-side analysis')]):
  x=M+i*(boxw+9);rect(x,y,boxw,81,pale);txt(x+11,y+10,n,9,True,violet);txt(x+11,y+28,v,17,True);para(x+11,y+51,lbl,boxw-22,size=9.4,leading=12,col=muted,limit=y+78)
 y+=104
 y=para(M,y,'The outcome',size=18,leading=22,bold=True)+8
 y=para(M,y,'A freelancer can distinguish confirmed commitments from uncertain scope before quoting or beginning implementation. Client replies are reviewed, not silently accepted; unresolved dependencies remain visible.',size=11.5,leading=16.5)+16
-para(M,y,'<b>Evidence snapshot:</b> '+link('0d6aa6b source',repo+'/commit/'+sha)+' passed automated CI and public browser checks on 28 Dec 2026. This report pins that runtime; the document packaging revision is verified separately. Competition window: 26 Dec 23:59 to 29 Dec 23:59 IST.',size=10.5,leading=14.5,col=muted)
+para(M,y,'<b>Release snapshot:</b> '+link('f4445f7 source',repo+'/commit/f4445f7ee9ac523d03d3a0730101fe44551120e7')+' passed all five release gates; see page 10. The illustrated workflow and page 8 measurements remain pinned to 0d6aa6b. Competition window: 26 Dec 23:59 to 29 Dec 23:59 IST.',size=10.5,leading=14.5,col=muted)
 finish()
 # Page 2
 y=start('Judge guide','02 Judge guide — review')
@@ -201,12 +201,12 @@ para(M+13,y+12,'<b>Security boundaries:</b> no client text leaves the app for an
 finish()
 # Page 8
 y=start('Verification','08 Testing and measured evidence')
-y=title(y,'Verified release qualification','Exact source runtime 0d6aa6b; historical numbers are separate and not additive.')
+y=title(y,'Earlier release qualification','Exact source runtime 0d6aa6b; the latest qualification is on page 10. Counts are not additive.')
 rect(M,y,CW,79,light)
 txt(M+14,y+10,'2,143 / 2,143',24,True,violet);para(M+14,y+43,'Node regression entries<br/>0 failures • 0 skipped',220,size=10.5,leading=14,limit=y+76)
 para(M+262,y+10,'<b>5/5 exact release gates passed</b><br/>'+link('Logic / browsers',repo+'/actions/runs/52294436150')+' · '+link('Security',repo+'/actions/runs/52294436130')+'<br/>'+link('Byte parity',repo+'/actions/runs/52294436165')+' · '+link('Public journey',repo+'/actions/runs/52294436183')+'<br/>'+link('Planner and docs',repo+'/actions/runs/52294436084'),CW-276,size=10.2,leading=14,col=muted,limit=y+74)
 y+=96
-y=para(M,y,'Current browser validation',size=15.5,leading=20,bold=True)+5
+y=para(M,y,'Browser validation on 0d6aa6b',size=15.5,leading=20,bold=True)+5
 y=para(M,y,'Chromium and WebKit at 360 and 1280 px: review, scope resolution, planner observations, invalid imports, recovery of unfinished inputs, and history. Public and local browser runs passed. Fresh audit: ten previously failing scenarios now pass; 42 focused tests (included in the Node total), 10,000 generated checks and 20 additional Chromium desktop/mobile journeys passed. Repairs cover false scope, permissions, privacy, offline rules, numeric limits, retention and release approval.',size=10.6,leading=14.5)+11
 y=para(M,y,'Historical disclosed development replay',size=15.5,leading=20,bold=True)+9
 metrics=[('Targeted states','2,042 / 2,098','2,098 / 2,098'),('Expected blocker hits','408 / 410','410 / 410')]
@@ -225,7 +225,25 @@ y=para(M,y,'<b>Known limits.</b> English rule grammar may miss indirect intent, 
 for days,head,body in [('30 days','Real customer usability','Approx. 20 target users; aim ≥95% task completion, SUS ≥90; compare clarification time and errors with manual work.'),('60 days','Generalization and accessibility','Freeze 1,000 independently annotated briefs; target 99% on that bank and exact evidence; manually review WCAG 2.2 AA criteria.'),('90 days','Privacy-first collaboration','Threat-model and test opt-in encrypted persistence and multi-reviewer audit trails. Preserve local/offline mode.')]:
  rect(M,y,CW,71,pale);txt(M+12,y+12,days,10.5,True,violet);txt(M+90,y+10,head,13,True);para(M+90,y+30,body,CW-104,size=10.4,leading=13.6,limit=y+68);y+=79
 y=para(M,y,'Submission handoff',size=16,leading=20,bold=True)+8
-y=para(M,y,link('Working product',web)+' • '+link('Public repository',repo)+' • '+link('Product PDF',repo+'/blob/main/docs/BriefReady_Round3.pdf')+' • '+link('Current release checklist',repo+'/blob/main/docs/ROUND3_CURRENT.md')+'<br/>Core workflow and commitments: pp. 2–6. Technical implementation: p. 7. Testing: p. 8. Roadmap: this page.',size=10.8,leading=14.6)+12
+y=para(M,y,link('Working product',web)+' • '+link('Public repository',repo)+' • '+link('Product PDF',repo+'/blob/main/docs/BriefReady_Round3.pdf')+' • '+link('Current release checklist',repo+'/blob/main/docs/ROUND3_CURRENT.md')+'<br/>Core workflow and commitments: pp. 2–6. Technical implementation: p. 7. Testing: pp. 8 and 10. Roadmap: this page.',size=10.8,leading=14.6)+12
 y=para(M,y,'<b>Window audit:</b> Historical 90815eb audit: 271/271 new runtime commits inside the Round 3 window; 16 early commits excluded. The tested repair 0d6aa6b was merged 28 Dec at 17:54 IST (both author and committer timestamps). This is source evidence, not an organizer eligibility ruling.',size=10.4,leading=14.2)+10
 para(M,y,'<b>Team and contribution:</b> Purushothaman R is the solo registered product owner. ChatGPT/Codex substantially assisted design, implementation, tests, deployment and documentation. Participant must provide both certificate contribution lines in their own words. Team leader files once; this report is not a submission receipt.',size=10.4,leading=14.2,col=muted)
+finish()
+# Page 10: current qualified runtime; do not transfer earlier measurements.
+y=start('Final release evidence','10 Final runtime qualification')
+y=title(y,'Verified final runtime','28 Dec 2026 • f4445f7 • exact GitHub main and Vercel production qualification')
+rect(M,y,CW,80,light)
+txt(M+14,y+10,'2,194 / 2,194',24,True,violet)
+para(M+14,y+43,'Node test entries<br/>0 failed, cancelled or skipped',225,size=10.5,leading=14,limit=y+77)
+para(M+262,y+10,'<b>All five push gates passed</b><br/>'+link('Full logic / browser CI',repo+'/actions/runs/52317559032')+'<br/>'+link('Security',repo+'/actions/runs/52317559049')+' · '+link('Planner / docs',repo+'/actions/runs/52317559008')+'<br/>'+link('Public journey',repo+'/actions/runs/52317559024')+' · '+link('Asset parity',repo+'/actions/runs/52317559020'),CW-276,size=10.2,leading=14,col=muted,limit=y+77)
+y+=99
+y=para(M,y,'Release identity',size=15.5,leading=20,bold=True)+7
+y=para(M,y,'Exact source: '+link('f4445f7ee9ac523d03d3a0730101fe44551120e7',repo+'/commit/f4445f7ee9ac523d03d3a0730101fe44551120e7')+'. Vercel deployment dpl_7dRCDnkfmJUgGEcxUGoG7tVdeeXL was READY with matching Git metadata at the canonical public alias. Public browser and asset parity runs passed on that source. The report-only packaging revision is verified separately.',size=10.6,leading=14.6)+15
+y=para(M,y,'What changed after the illustrated runtime',size=15.5,leading=20,bold=True)+7
+y=bullet(y,'Numerical consistency.', 'PR #136 detects contradictory uptime percentages and pixel bounds. New scoped capacity and kickoff-relative schedule checks compare only supported, compatible terms.')
+y=bullet(y,'Scope exclusions.', 'The integrated correction recognizes explicit coordinated exclusions and named legacy migration sources; conditions remain unresolved rather than confirmed.')
+y=bullet(y,'Evidence and QA.', 'The release validates evidence occurrence and downstream association, adds adversarial label and integrity regressions, and pins the full CI runner to Ubuntu 24.04.')
+y=para(M,y,'Reproduce: <b>node --test measurement-alias-regressions.cjs coordinated-exclusion-regressions.cjs semantic-boundary-regressions.cjs n8n-adversarial-regressions.cjs</b> from the exact source. The linked full run records all executed checks; 2,194 is not additive to earlier totals.',size=10.2,leading=14,col=muted)+15
+y=para(M,y,'Evidence boundaries',size=15.5,leading=20,bold=True)+7
+para(M,y,'Earlier screenshots, development replay, generated stress audit and accessibility pilot retain their own version labels. Their results are not claims about all English inputs or independent human use. No client data leaves the product for analysis; n8n is an engineering QA aid, not a runtime dependency. No guarantee of rank, general semantic accuracy, manual WCAG conformance or independent penetration testing. '+link('Current evidence index',repo+'/blob/main/docs/ROUND3_CURRENT.md')+'.',size=10.5,leading=14.5,col=muted)
 finish();c.save();print(out)
