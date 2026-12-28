@@ -1,7 +1,7 @@
 # BriefReady — Round 3 release & submission evidence
 
 **Team Lion · Purushothaman R · CodeUnited India 2026**  
-Status recorded 28 December 2026 (qualified runtime and 11:26 IST screenshot capture). This page is the current evidence index. Historical reports retain their original test scope and commit pins.
+Status recorded 28 December 2026 (qualified runtime 90815eb and fresh local Chromium captures). This page is the current evidence index. Historical reports retain their original test scope and commit pins.
 
 [Open public product](https://briefready-team-lion.vercel.app/) · [Product PDF](BriefReady_Round3.pdf) · [Repository](https://github.com/punith2625158-afk/briefready) · [Original Round 2 commitments](BriefReady_Round2.pdf)
 
@@ -9,14 +9,14 @@ Status recorded 28 December 2026 (qualified runtime and 11:26 IST screenshot cap
 
 | Item | Evidence |
 | --- | --- |
-| Source runtime tested | [`0df053c`](https://github.com/punith2625158-afk/briefready/commit/0df053cdab131347425f332899f8e797a4056346); exact tree of candidate `b49b527`; [PR #124](https://github.com/punith2625158-afk/briefready/pull/124) simplified output, [#125](https://github.com/punith2625158-afk/briefready/pull/125) corrected coordinated page limits and payment polarity, [#126](https://github.com/punith2625158-afk/briefready/pull/126) corrected documented approval and policy conflicts. |
-| Vercel production runtime | READY `dpl_8GH86jdovc9V3yTAf2AcGyyuJD2W`, canonical alias with exact Git metadata; public parity passed. The refreshed PDF package is verified separately at its document-only packaging commit. |
-| Core/logic and browser workflow | [Run 52235657071](https://github.com/punith2625158-afk/briefready/actions/runs/52235657071): **1,990/1,990 Node entries passed**, zero failures, cancellations or skips; exact runtime qualification. |
-| Security regression | [Run 52235657122](https://github.com/punith2625158-afk/briefready/actions/runs/52235657122): passed. |
-| Anonymous production asset/header/PDF parity | [Run 52235657087](https://github.com/punith2625158-afk/briefready/actions/runs/52235657087): passed for runtime package. |
-| Public browser journey | [Run 52235657059](https://github.com/punith2625158-afk/briefready/actions/runs/52235657059): passed, including planner on Chromium and WebKit at 360 and 1280 px. |
-| Dedicated planner/documentation gate | [Run 52235657152](https://github.com/punith2625158-afk/briefready/actions/runs/52235657152): passed. |
-| PDF package | `docs/BriefReady_Round3.pdf`: nine A4 pages, 771,533 bytes, SHA-256 `91f1b98f7385d2d32fd8f33fa89b9a943e4c683642a2023e2fbffca57fb58c0d`; five genuine [screenshots](evidence/b49b527/README.md), nine bookmarks, 19 link annotations. Pins 0df053c; document-only packaging is qualified separately. |
+| Source runtime tested | [`90815eb`](https://github.com/punith2625158-afk/briefready/commit/90815eb60494882760bf66b4003bd26393e3c8f1); [PR #128](https://github.com/punith2625158-afk/briefready/pull/128) restricted export and approval policies, [#129](https://github.com/punith2625158-afk/briefready/pull/129) scope sign-off and booking forms, [#131](https://github.com/punith2625158-afk/briefready/pull/131) cross-clause constraints, [#132](https://github.com/punith2625158-afk/briefready/pull/132) internal evidence validation. |
+| Vercel production runtime | READY `dpl_GBqmXpUAvHsVqPj59S3kbPQuKRLx`, canonical alias with exact Git metadata; public parity passed. The PDF packaging revision is verified separately. |
+| Core/logic and browser workflow | [Run 52254583051](https://github.com/punith2625158-afk/briefready/actions/runs/52254583051): **2,100/2,100 Node entries passed**, zero failures, cancellations or skips; exact runtime qualification. |
+| Security regression | [Run 52254583086](https://github.com/punith2625158-afk/briefready/actions/runs/52254583086): passed. |
+| Anonymous production asset/header/PDF parity | [Run 52254583058](https://github.com/punith2625158-afk/briefready/actions/runs/52254583058): passed after source deployment synchronization. |
+| Public browser journey | [Run 52254583176](https://github.com/punith2625158-afk/briefready/actions/runs/52254583176): passed after synchronization; Chromium/WebKit mobile and desktop. |
+| Dedicated planner/documentation gate | [Run 52254583076](https://github.com/punith2625158-afk/briefready/actions/runs/52254583076): passed. |
+| PDF package | `docs/BriefReady_Round3.pdf`: nine A4 pages, 777,127 bytes, SHA-256 `68bdfc61d65826007e4546af138f0eb2b45ff0338323a6383df09f3876f26eb7`; five fresh [actual Chromium screenshots](evidence/90815eb/README.md), nine bookmarks, 19 link annotations. Pins 90815eb; document packaging verified separately. |
 
 A green branch or pull request does not itself prove the public site is current. The Git commit and source assets must match the public alias. For subsequent revisions, rerun production parity and browser tests; do not transfer these measurements to untested code.
 
@@ -54,7 +54,7 @@ Security features include a restrictive static CSP with no outbound application 
 
 | Evidence | What was measured |
 | --- | --- |
-| [Latest source qualification](https://github.com/punith2625158-afk/briefready/actions/runs/52235657071) | 1,990/1,990 Node entries, no failed, cancelled or skipped tests, plus logic/semantic and browser workflow. |
+| [Latest source qualification](https://github.com/punith2625158-afk/briefready/actions/runs/52254583051) | 2,100/2,100 Node entries, no failed, cancelled or skipped tests, plus logic/semantic and browser workflow. |
 | [1,030-case development replay](https://github.com/punith2625158-afk/briefready/blob/70f2e36b60d3e6123c722cf84b1e0a2e805f383f/qa/cross-industry-05c436c/replay-28d4c16/README.md) | **Pinned to earlier bba8e4d**, not rerun on ca1cbf5. Across 30 authored briefs, 92/98 targeted labels and 442/442 exact references; across 1,000 generated English variations, 1,872/2,000 targeted labels, 322/400 expected blocker hits, 13,196/13,196 exact references, no execution errors. Baseline 1,790/2,000 and 260/400 respectively. These are disclosed regression cases, not independent human truth or general accuracy. |
 | [10-million property checks](https://github.com/punith2625158-afk/briefready/blob/30d34b154797c29bad41d46c18ae8510b361f77c/qa/GENERATED_10M_RESULTS.md) | Historical fbd319e: 10,000,000/10,000,000 generated checks across 20 shards; not 10 million unique users, real briefs, browser journeys or security tests. |
 | [Accessibility/timing pilot](https://github.com/punith2625158-afk/briefready/blob/audit/pinned-browser-quality/qa/PINNED_BROWSER_QUALITY_RESULTS.md) | Historical 6052725: 12 automated axe states, zero detected violations; nine node instances need manual contrast review. Local click-to-second-frame median about 51 ms (360/1280px). No WCAG certification or field performance claim. |
@@ -93,7 +93,7 @@ Record whether the judge can independently locate the original evidence, disting
 | --- | --- |
 | Working project | [Canonical public product](https://briefready-team-lion.vercel.app/) |
 | Source-code repository | [Public repository](https://github.com/punith2625158-afk/briefready) |
-| Final product PDF | [Report PDF](BriefReady_Round3.pdf); public copy at [Vercel](https://briefready-team-lion.vercel.app/BriefReady_Round3.pdf); report pins 0df053c source; packaging and public parity are verified separately. |
+| Final product PDF | [Report PDF](BriefReady_Round3.pdf); public copy at [Vercel](https://briefready-team-lion.vercel.app/BriefReady_Round3.pdf); report pins 90815eb source; packaging and public parity are verified separately. |
 | Complete features | Feature list above and PDF |
 | Technical implementation | Architecture above and README |
 | Changes after Round 2 | Three mapped commitments above |
@@ -107,7 +107,7 @@ Event window: 26 Dec 2026 23:59 IST to 29 Dec 2026 23:59 IST. At 072bdbc, a fres
 
 ## Reproduce the report and its illustrations
 
-The checked-in PDF is generated by `docs/generate_round3_pdf.py`. Five actual Playwright Chromium screenshots were captured from candidate b49b527 (byte-identical runtime tree at merged source 0df053c) at 1280×900 (desktop) and 390×844 (mobile) on 28 Dec 2026, 11:25–11:26 IST; [capture workflow](https://github.com/punith2625158-afk/briefready/actions/runs/52235298552) and originals are documented in [capture provenance](evidence/b49b527/README.md). Use Python with ReportLab and Pillow and the Inter regular/bold TrueType fonts (`Inter_400Regular.ttf`, `Inter_700Bold.ttf`). Generate to a temporary path to avoid accidentally overwriting the final artifact:
+The checked-in PDF is generated by `docs/generate_round3_pdf.py`. Five actual Playwright Chromium screenshots were captured from exact runtime 90815eb at 1280×900 (desktop) and 390×844 (mobile) on 28 Dec 2026 IST; [capture evidence and reproduction](evidence/90815eb/README.md) includes the image hashes and script. Use Python with ReportLab and Pillow and the Inter regular/bold TrueType fonts (`Inter_400Regular.ttf`, `Inter_700Bold.ttf`). Generate to a temporary path to avoid accidentally overwriting the final artifact:
 
 ```sh
 python -m pip install reportlab pillow
@@ -143,7 +143,7 @@ Original planner candidate `7c98fa8fe9257a137c71c3601d8363dd9bb3d3f8` passed [fo
 
 ### Qualified observation integrity and measurement scope
 
-PR [#117](https://github.com/punith2625158-afk/briefready/pull/117) was merged as [af3e66e](https://github.com/punith2625158-afk/briefready/commit/af3e66e37e06484968787dd9edddc34e804cb15b), with exact production metadata and all five push workflows successful: [full](https://github.com/punith2625158-afk/briefready/actions/runs/52194198665), [security](https://github.com/punith2625158-afk/briefready/actions/runs/52194198568), [parity](https://github.com/punith2625158-afk/briefready/actions/runs/52194198688), [planner](https://github.com/punith2625158-afk/briefready/actions/runs/52194198668), and [public browser](https://github.com/punith2625158-afk/briefready/actions/runs/52194198663). Full job 161400709827 passed 1,848/1,848 with zero failures, cancellations or skips. At that historical checkpoint the report PDF pinned 072bdbc; the later report pinned fe64deb; the current report pins 0df053c.
+PR [#117](https://github.com/punith2625158-afk/briefready/pull/117) was merged as [af3e66e](https://github.com/punith2625158-afk/briefready/commit/af3e66e37e06484968787dd9edddc34e804cb15b), with exact production metadata and all five push workflows successful: [full](https://github.com/punith2625158-afk/briefready/actions/runs/52194198665), [security](https://github.com/punith2625158-afk/briefready/actions/runs/52194198568), [parity](https://github.com/punith2625158-afk/briefready/actions/runs/52194198688), [planner](https://github.com/punith2625158-afk/briefready/actions/runs/52194198668), and [public browser](https://github.com/punith2625158-afk/briefready/actions/runs/52194198663). Full job 161400709827 passed 1,848/1,848 with zero failures, cancellations or skips. At that historical checkpoint the report PDF pinned 072bdbc; the later report pinned fe64deb; the current report pins 90815eb.
 
 | Candidate gate | Behavior | Reproduction |
 | --- | --- | --- |
@@ -191,7 +191,7 @@ Frozen disclosed development corpus from [this versioned archive](https://github
 Window audit at fe64deb: 250/250 post-frozen-Round-2 reachable commit author and committer timestamps inside 26 Dec 23:59–29 Dec 23:59 IST, earliest 27 Dec 00:04:40 and latest 28 Dec 09:11:25 IST. The 16 pre-opening experimental commits were excluded; this is chronology evidence, not a guarantee of organizer eligibility.
 
 
-## Latest runtime: concise output and adverse-request recovery
+## Historical runtime: concise output and adverse-request recovery
 
 The user asked for less clutter. PR124 makes default Brief and Checklist concise while retaining exact source evidence, critical holds, explicit constraints and responsibilities, reopened decisions and the full questions list. Detailed generated evidence is collapsed by default and copyable; the editable draft and full-history exports remain separate. Two omissions (report recipient/time and reopened page-name warning) were reproduced in the browser and fixed before release.
 
@@ -214,3 +214,12 @@ Fresh replay on exact b49b527 (runtime tree matches 0df053c) used the same froze
 [Reproducible summary, procedure, and screenshots](evidence/b49b527/README.md). This is a disclosed development replay and projection comparison, not independent human accuracy or time-savings measurement.
 
 Window audit at runtime 0df053c: 259/259 post-frozen-Round-2 new reachable Git author and committer timestamps inside the official window (27 Dec 00:04:40 to 28 Dec 11:28:23 IST); no overlap with the 16 pre-opening experimental commits. This is timestamp and ancestry evidence, not an organizer eligibility ruling.
+
+
+## Latest qualified runtime: policy, sign-off and evidence hardening
+
+The exact 90815eb release preserves the three Round 2 commitments and all earlier validated behavior. New adversarial corrections cover personal-data declaration and export permissions, multiple approval authorities, calendar buffers (PR128); project scope sign-off with named actor, pending and withdrawn status and booking forms (PR129); cross-clause requirement contradictions and clarifications (PR131); and exact source evidence validity (PR132). See [sign-off and booking regression evidence](evidence/6ff36ca/signoff-booking-recovery.md), `policy-boundary-regressions.cjs`, `advanced-constraint-regressions.cjs`, and `evidence-offset-regressions.cjs`. The evidence-offset change is preventive hardening; it is not a claim of a reproduced security exploit.
+
+All five release workflows passed on exact 90815eb with 2,100/2,100 Node entries, as linked above. The disclosed historical replay at b49b527 remains a development benchmark; its earlier metrics are not transferred to a new revision. [Five latest screenshots, reproduction and provenance](evidence/90815eb/README.md).
+
+Window audit: 271/271 new reachable commits since frozen Round 2 a7a5635, both author and committer timestamps within the official event window (27 Dec 00:04:40–28 Dec 13:43:32 IST); zero overlap with the 16 excluded pre-opening experimental commits. This is timestamp and ancestry evidence only.
