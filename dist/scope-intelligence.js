@@ -224,19 +224,25 @@
     const projectTargets=[...new Set((base.tasks||[]).filter(id=>taskAliasesHas(id)))]
     for(const e of statements){
       const g=/^(?:please\s+)?(?:do not|don['’]t|never)\s+(?:begin|start)\s+(?:(?:the|any)\s+)?(?:development|implementation|work)\s+until\s+(?:the\s+)?([a-z][a-z-]*(?:\s+[a-z][a-z-]*){0,3})\s+(?:gives?|grants?|provides?)\s+(?:written|formal)\s+approval$/i.exec(e.quote)
-      if(!g||!validActor(g[1]))continue
-      const actor=clean(g[1]),pattern=escapeRegExp(actor)
-      const yes=new RegExp('^(?:the\\s+)?'+pattern+'\\s+has\\s+(?:given|granted|provided)\\s+(?:written|formal)\\s+approval$','i')
-      const no=new RegExp('^(?:the\\s+)?'+pattern+'\\s+(?:has not|has not yet)\\s+(?:given|granted|provided)\\s+(?:written|formal)\\s+approval$','i')
-      const related=statements.filter(e=>yes.test(e.quote)||no.test(e.quote)||/^approval is (?:still )?pending$/i.test(e.quote))
-      const approved=related.some(e=>yes.test(e.quote))&&!related.some(e=>no.test(e.quote))&&!statements.some(e=>/^approval is (?:still )?pending$/i.test(e.quote))
+      // Scope sign-off is an explicit work prerequisite, not written approval
+      // of an arbitrary asset. Keep the two status vocabularies distinct.
+      const signoff=/^(?:please\s+)?(?:do not|don['’]t|never)\s+(?:begin|start)\s+(?:(?:the|any)\s+)?(?:development|implementation|work)\s+until\s+(?:the\s+)?([a-z][a-z-]*(?:\s+[a-z][a-z-]*){0,3})\s+signs?\s+off\s+on\s+(?:the\s+)?(?:project\s+)?scope$/i.exec(e.quote)
+      const gate=g||signoff
+      if(!gate||!validActor(gate[1]))continue
+      const actor=clean(gate[1]),pattern=escapeRegExp(actor)
+      const yes=signoff?new RegExp('^(?:the\\s+)?'+pattern+'\\s+has signed off on (?:the )?(?:project )?scope$','i'):new RegExp('^(?:the\\s+)?'+pattern+'\\s+has\\s+(?:given|granted|provided)\\s+(?:written|formal)\\s+approval$','i')
+      const no=signoff?new RegExp('^(?:the\\s+)?'+pattern+'\\s+(?:(?:has not|has not yet) signed off on (?:the )?(?:project )?scope|has (?:withdrawn|revoked) sign[ -]off on (?:the )?(?:project )?scope)$','i'):new RegExp('^(?:the\\s+)?'+pattern+'\\s+(?:has not|has not yet)\\s+(?:given|granted|provided)\\s+(?:written|formal)\\s+approval$','i')
+      const pendingStatus=e=>/^approval is (?:still )?pending$/i.test(e.quote)||(signoff&&/^(?:the )?(?:project )?scope sign[ -]off is (?:still )?pending$/i.test(e.quote))
+      const related=statements.filter(e=>yes.test(e.quote)||no.test(e.quote)||pendingStatus(e))
+      const approved=related.some(e=>yes.test(e.quote))&&!related.some(e=>no.test(e.quote)||pendingStatus(e))
       refinements.push({type:'pending-approval',evidence:e})
       for(const status of related)refinements.push({type:'project-approval-status',evidence:status,approved:yes.test(status.quote)&&approved})
       if(!approved&&projectTargets.length){
-        projectTargets.forEach(task=>edge(task,'Written approval: '+actor,[e,...related],'approval','pending'))
-        issue('project-approval-pending',projectTargets,'Written approval required before work begins',
-          'The request explicitly prohibits starting development before written approval from '+actor+'. That approval is not established.',
-          [e,...related],'Has '+actor+' given the required written approval?','blocker',projectTargets)
+        const condition=signoff?'scope sign-off':'written approval';
+        projectTargets.forEach(task=>edge(task,(signoff?'Scope sign-off: ':'Written approval: ')+actor,[e,...related],'approval','pending'))
+        issue('project-approval-pending',projectTargets,(signoff?'Scope sign-off':'Written approval')+' required before work begins',
+          'The request explicitly prohibits starting development before '+condition+' from '+actor+'. That approval is not established.',
+          [e,...related],signoff?'Has '+actor+' signed off on the scope?':'Has '+actor+' given the required written approval?','blocker',projectTargets)
       }
     }
     for(const g of workGates.filter(x=>x.task==='Design'&&!requestedTarget('Design'))){
