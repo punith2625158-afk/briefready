@@ -317,8 +317,14 @@ with sync_playwright() as w:
   p.locator('#run').click()
   strip=p.get_by_role('region',name='Start here')
   expect(strip).to_contain_text('Which launch date applies?')
-  # Round 3 promise: hold the affected launch/website until dates reconcile.
-  expect(strip).to_contain_text('Website — on hold')
+  # Release dates hold the milestone, never independent implementation.
+  expect(strip).to_contain_text('Affected: Launch')
+  expect(strip.get_by_role('button',name='Show source: Website',exact=True)).to_be_visible()
+  expect(strip.get_by_role('button',name='Revise launch date',exact=True)).to_be_visible()
+  p.get_by_role('radio',name='Checklist',exact=True).click()
+  checklist=p.locator('#out').input_value()
+  assert '[ ] Build the website' in checklist and 'Launch (on hold)' in checklist
+  assert not any(line.startswith('[ ]') and 'launch' in line.lower() for line in checklist.splitlines())
   for q in ('Launch date must be May 6','Launch date must be May 23'):
    strip.get_by_role('button',name='Show source: '+q,exact=True).click()
    assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')==q
