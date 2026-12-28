@@ -39,6 +39,14 @@ try:
     actual.fill('20')
     row.get_by_role('button',name='Record observation',exact=True).click()
     expect(row.get_by_role('status')).to_contain_text('meets numerical threshold')
+    # Unrecorded edits must not be silently dropped by a backup.
+    actual.fill('21')
+    page.locator('#save-session').click()
+    expect(page.locator('#review-file-error')).to_contain_text('Record or discard unrecorded acceptance inputs')
+    expect(actual).to_have_value('21')
+    row.get_by_role('button',name='Discard unrecorded changes',exact=True).click()
+    expect(actual).to_have_value('20')
+    expect(row.get_by_role('status')).to_contain_text('meets numerical threshold')
     with page.expect_download() as download:
      page.locator('#save-session').click()
     saved=download.value.path()
@@ -86,6 +94,29 @@ try:
     if group.get_attribute('open') is None: group.locator(':scope > summary').click()
     if planner.get_attribute('open') is None: planner.locator(':scope > summary').click()
     expect(row).to_contain_text('Expected: >= 30 rows')
+    expect(row.get_by_role('status')).to_have_text('Not tested')
+    expect(actual).to_have_value('')
+    # Retired observations must survive export/restore, but never reappear as current.
+    history=page.locator('details.readiness-inputs').filter(has=page.locator('summary',has_text=re.compile(r'^Historical acceptance observations')))
+    history.locator(':scope > summary').click()
+    expect(history).to_contain_text('Prior observation; must become stale')
+    expect(history).to_contain_text('cannot verify current scope')
+    with page.expect_download() as archive_download:
+     page.locator('#save-session').click()
+    archive_path=archive_download.value.path()
+    archive_data=json.loads(Path(archive_path).read_text(encoding='utf-8'))
+    assert archive_data['acceptanceRecords']==[]
+    assert len(archive_data['acceptanceArchive'])==1
+    page.reload()
+    page.locator('#load-session').set_input_files(archive_path)
+    expect(history).to_be_visible()
+    history.locator(':scope > summary').click()
+    expect(history).to_contain_text('Prior observation; must become stale')
+    page.get_by_role('button',name='Record a client reply',exact=True).click()
+    page.locator('#undo-reply').click()
+    if group.get_attribute('open') is None: group.locator(':scope > summary').click()
+    if planner.get_attribute('open') is None: planner.locator(':scope > summary').click()
+    expect(row).to_contain_text('Expected: >= 20 rows')
     expect(row.get_by_role('status')).to_have_text('Not tested')
     expect(actual).to_have_value('')
     assert not errors,errors
