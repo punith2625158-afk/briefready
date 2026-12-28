@@ -7,8 +7,8 @@ const code=fs.readFileSync(process.env.BRIEFREADY_ADAPTER||require.resolve('./di
 
 // Inject module outputs at the browser adapter boundary. This tests defensive
 // integrity, not whether the real classifier emits malformed offsets.
-function run(source,facts,items=[],questions=[]){
- const report={facts,questions,gaps:[],scopeIntelligence:{issues:[],blockers:[],blockedTasks:[]},semanticGraph:{nodes:[],edges:[]}}
+function run(source,facts,items=[],questions=[],semanticGraph={nodes:[],edges:[]}){
+ const report={facts,questions,gaps:[],scopeIntelligence:{issues:[],blockers:[],blockedTasks:[]},semanticGraph}
  const context=vm.createContext({review:()=>report,BriefReadyScopeIntelligence:{reconcile:()=>report},assessReadiness:()=>({items})})
  vm.runInContext(code,context)
  return context.reviewProject(source)
@@ -33,6 +33,28 @@ for(const {name,quote,check} of paths){
   ['NaN',NaN,quote,false]
  ]
  for(const [label,offset,text,expected] of cases)test(name+': '+label,()=>assert.equal(check(source,{at:offset,quote:text}),expected))
+ test(name+': string zero alias',()=>assert.equal(check(quote+'!',{at:'0',quote}),false))
  test(name+': valid first-character offset',()=>assert.equal(check(quote+'!',{at:0,quote}),true))
  test(name+': valid repeated quote at second occurrence',()=>assert.equal(check(quote+'; '+quote,{at:quote.length+2,quote}),true))
 }
+
+for(const {name,quote} of paths.filter(x=>x.name.endsWith('promotion'))){
+ test(name+': valid readiness evidence cannot promote a malformed fact with the same string key',()=>{
+  const e={at:0,quote}
+  const facts=[{id:'Review wording',kind:'Unclear',at:'0',quote}]
+  const owner=name.startsWith('delivery')
+  const item={id:'Website',label:'Website',criteria:owner?[]:[{...e,state:'specified',testable:true}],checks:owner?[{id:'owner',state:'pass',evidence:[e]}]:[{id:'criteria',state:'pass'}]}
+  assert.equal(run(quote,facts,[item]).facts[0].kind,'Unclear')
+ })
+}
+
+test('acceptance promotion changes only the exact graph edge, not a malformed alias',()=>{
+ const quote='Page loads in 2 seconds'
+ const e={at:0,quote}
+ const graph={nodes:[{id:'n0',type:'category',label:'Review wording'},{id:'n1',type:'evidence',label:'0'}],edges:[{from:'n1',to:'n0',relation:'classifies',status:'Unclear',...e},{from:'n1',to:'n0',relation:'classifies',status:'Unclear',...e,at:'0'}]}
+ const item={id:'Website',label:'Website',criteria:[{...e,state:'specified',testable:true}],checks:[{id:'criteria',state:'pass'}]}
+ const output=run(quote,[{id:'Review wording',kind:'Unclear',...e}],[item],[],graph)
+ assert.equal(output.facts[0].kind,'Constraint')
+ assert.equal(output.semanticGraph.edges[0].status,'Constraint')
+ assert.equal(output.semanticGraph.edges[1].status,'Unclear')
+})
