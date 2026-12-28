@@ -794,3 +794,8 @@ footer{color:#737b8e}
 #handoff-text{height:clamp(160px,40dvh,360px);margin:8px 0 12px;resize:vertical}
 #handoff-dialog .actions{gap:8px}
 #handoff-status:empty{display:none}
+
+/* The editor defaults to a concise brief; audit detail is opt-in. */
+#output-evidence{margin-top:12px;border-top:1px solid #e1e5ec;padding-top:10px}
+#output-evidence summary{cursor:pointer;font-weight:600}
+#detailed-output{min-height:180px;max-height:320px;margin:8px 0 10px;font-size:.9rem;line-height:1.5}

@@ -18,7 +18,7 @@ const examples=[
 ]
 let report,source='',originals=[],drafts=[],selected=0,timer,held=new Set(),filter='All'
 let session=null, effectiveView=null, pendingReply=null, draftArchive=[], projectedStates=[]
-let acceptanceRecords=[], acceptanceArchive=[], acceptanceDrafts=new Map()
+let acceptanceRecords=[], acceptanceArchive=[], acceptanceDrafts=new Map(), detailedOriginals=[]
 const edited=()=>drafts.some((s,i)=>s!==originals[i])
 const workspaceChanges=()=>acceptanceRecords.length||acceptanceArchive.length||acceptanceDrafts.size||edited()||held.size||session?.events.length||draftArchive.length||$('reply-text').value.trim()
 // Register the navigation guard only while user-created work is at risk.
@@ -33,9 +33,9 @@ function syncLeaveGuard(){
  window.removeEventListener('beforeunload',warnBeforeLeave)
  if((raw.value.trim()||workspaceChanges())&&snapshot()!==exportedSnapshot)window.addEventListener('beforeunload',warnBeforeLeave)
 }
-const full=()=>{
+const full=(includeEvidence=true)=>{
  const original=session?.original||raw.value||source
- return Drafts.full(original,drafts,originals)+(session?.events.length?'\n\nClient reply evidence (accepted, rejected and undone)\n'+BriefWorkflow.history(session):'')+(draftArchive.length?'\n\nArchived manual drafts — unconfirmed\n'+draftArchive.join('\n\n'):'')+(acceptanceRecords.length?'\n\nUser-recorded acceptance observations — not independently verified\n'+acceptanceRecords.map(r=>formatObservation(AcceptanceTestPlanner.archiveRecord(r))).join('\n'):'')+(acceptanceArchive.length?'\n\nHistorical acceptance observations — stale, not evidence of current scope\n'+acceptanceArchive.map(formatObservation).join('\n'):'')
+ return Drafts.full(original,drafts,originals)+(includeEvidence&&detailedOriginals[1]?'\n\nSupporting analysis (generated; not manual edits)\n'+detailedOriginals[1]:'')+(session?.events.length?'\n\nClient reply evidence (accepted, rejected and undone)\n'+BriefWorkflow.history(session):'')+(draftArchive.length?'\n\nArchived manual drafts — unconfirmed\n'+draftArchive.join('\n\n'):'')+(acceptanceRecords.length?'\n\nUser-recorded acceptance observations — not independently verified\n'+acceptanceRecords.map(r=>formatObservation(AcceptanceTestPlanner.archiveRecord(r))).join('\n'):'')+(acceptanceArchive.length?'\n\nHistorical acceptance observations — stale, not evidence of current scope\n'+acceptanceArchive.map(formatObservation).join('\n'):'')
 }
 const formatObservation=r=>r.deliverable+' · '+r.quote+' — '+r.actual+' — '+r.evidence
 function el(tag,value,parent,cls){
@@ -85,7 +85,7 @@ function resetView(value){
  evidenceTrigger=null;raw.setAttribute('aria-describedby',requestDescription)
  $('manual-text').value=''
  if($('manual-copy').open)$('manual-copy').close()
- selected=0;drafts=[];originals=[];raw.readOnly=false;raw.value=value;out.value=''
+ selected=0;drafts=[];originals=[];detailedOriginals=[];$('detailed-output').value='';$('output-evidence').open=false;raw.readOnly=false;raw.value=value;out.value=''
  for(const id of ['facts','tabs','printout','evidence','evidence-label','evidence-location','evidence-quote'])$(id).replaceChildren()
  $('reasons').querySelector('ol').replaceChildren()
  $('source-info').hidden=$('result').hidden=$('exports').hidden=$('all').hidden=true
@@ -703,7 +703,7 @@ function renderFindings(viewOnly=false){
 function hint(){
  const diff=Drafts.changed(out.value,originals[selected])
  $('hint').textContent=diff?'Edited draft · Your changes are unconfirmed. Other sections keep their original scope.':
-   selected===3?'Edit one question per line. The most important decisions come first.':'Edit directly here. The original request and findings stay unchanged.'
+   selected===3?'Edit one question per line. The most important decisions come first.':'Edit this concise draft. Open detailed analysis below for the full evidence; findings stay unchanged.'
  $('hint').classList.toggle('warning',diff)
  $('reset').disabled=out.value===originals[selected]
  $('copy').disabled=$('shortlist').disabled=!out.value.trim()
@@ -741,6 +741,9 @@ function render(i){
  out.setAttribute('aria-label','Edit '+Drafts.titles[i])
  $('section-title').textContent=['','Project brief','Deliverables','Client questions'][i]
  $('reasons').hidden=i!==3
+ $('output-evidence').hidden=i===3
+ $('output-evidence').open=false
+ $('detailed-output').value=i===3?'':detailedOriginals[i]||''
  hint()
 }
 function generate(prepared=null,moveFocus=true){
@@ -750,10 +753,10 @@ function generate(prepared=null,moveFocus=true){
   $('msg').textContent='Enter a project request first.'
   raw.setAttribute('aria-invalid','true');raw.focus();return
  }
- let next,nextOriginals,view,nextStates
+ let next,nextOriginals,view,nextStates,nextDetail
  try{
   if(!session)session=BriefWorkflow.create(raw.value)
-  view=prepared?.view||BriefWorkflow.audit(session,held);next=view.report;nextOriginals=prepared?.drafts||Drafts.make(next);nextStates=prepared?.states||RequirementLifecycle.project(next,view.eff.text)
+  view=prepared?.view||BriefWorkflow.audit(session,held);next=view.report;nextOriginals=prepared?.drafts||Drafts.makeCompact(next);nextDetail=Drafts.make(next);nextStates=prepared?.states||RequirementLifecycle.project(next,view.eff.text)
  }catch(error){
   $('msg').textContent=error.message||'Could not review this message. Check the text and try again.'
   if(!raw.readOnly)session=null
@@ -762,7 +765,7 @@ function generate(prepared=null,moveFocus=true){
  }
  source=view.eff.text;effectiveView=view.eff;report=next;projectedStates=nextStates
  evidenceTrigger=null;raw.setAttribute('aria-describedby',requestDescription)
- originals=nextOriginals;drafts=originals.slice();syncLeaveGuard()
+ detailedOriginals=nextDetail;originals=nextOriginals;drafts=originals.slice();syncLeaveGuard()
  raw.readOnly=true
  $('run').replaceChildren(icon('edit'),document.createTextNode('Edit request'))
  $('empty').hidden=$('reminder').hidden=$('source-info').hidden=true
@@ -857,7 +860,8 @@ out.oninput=()=>{
 $('reset').onclick=()=>{if(selected){drafts[selected]=originals[selected];if(pendingReply)invalidateReply();syncLeaveGuard();render(selected);note('Original section restored')}}
 $('copy').onclick=()=>copy(Drafts.section(selected,drafts[selected],originals[selected]))
 $('shortlist').onclick=()=>copy(Drafts.shortlist(drafts[3],originals[3]))
-$('all').onclick=()=>copy(full())
+$('all').onclick=()=>copy(full(false))
+$('copy-detail').onclick=()=>copy($('detailed-output').value)
 $('download').onclick=()=>{
  try{downloadFile('BriefReady-review.txt',full(),'text/plain;charset=utf-8');note('Download requested. Check that the text file is saved.')}
  catch{note('Could not download the review. Your work is unchanged. Try copying the review or downloading again.')}
@@ -1148,7 +1152,7 @@ $('load-session').onchange=async e=>{
   const priorArchive=AcceptanceTestPlanner.restoreArchive(data.acceptanceArchive??[])
   const archive=AcceptanceTestPlanner.restoreArchive([...priorArchive,...importedRecords.filter(r=>!active.has(r.key)).map(AcceptanceTestPlanner.archiveRecord)])
   if(records.length+archive.length>100)throw Error('Invalid acceptance observations: combined observation limit exceeded.')
-  const prepared={view:restored,drafts:Drafts.make(restored.report),states:RequirementLifecycle.project(restored.report,restored.eff.text)}
+  const prepared={view:restored,drafts:Drafts.makeCompact(restored.report),states:RequirementLifecycle.project(restored.report,restored.eff.text)}
   const choice={...(data.pendingChoice||{question:'',clause:'',mode:'append'})}
   if(!['append','pages','clause'].includes(choice.mode)||typeof choice.question!=='string'||typeof choice.clause!=='string'||
    choice.question.length>200||/[\u0000-\u001f\u007f]/u.test(choice.question)||

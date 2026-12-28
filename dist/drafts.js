@@ -113,6 +113,69 @@ const Drafts = (() => {
   if(drafts.some(text=>text.length>MAX_DRAFT_LENGTH))throw Error('This request is too dense to produce a safely editable review. Split it into shorter requests or reduce repeated/conflicting rules. Your previous review is unchanged.')
   return drafts
  }
+ // Concise client-facing output: keep exact source facts and actionable
+ // decisions, but put per-check reasoning and audit history in the detail view.
+ // No assumption, inference, or user-edited text is promoted to confirmed scope.
+ function compactParts(r){
+  const facts=r.facts||[],questions=r.questions||[],waiting=r.blockedQuestions||[]
+  const assessment=r.acceptanceReadiness||(!Array.isArray(r.readiness)?r.readiness:null)
+  const scope=unique(scopeItems(r)),seen=new Set()
+  const key=e=>quote(e)+'\0'+provenance(e)
+  const evidence=e=>{const k=key(e);if(seen.has(k))return '';seen.add(k);return sourceQuote(e)}
+  const cited=list=>unique(list.map(evidence).filter(Boolean)).join(' / ')
+  const factRows=items=>items.flatMap(f=>{const q=evidence(f);return q?['- '+label(f)+' — '+q]:[]})
+  const excluded=factRows(facts.filter(f=>f.kind==='Excluded'))
+  const issues=[]
+  for(const i of r.scopeIntelligence?.issues||[]){
+   const refs=cited(i.evidence||[])
+   issues.push('- '+i.title+(i.blocking?' (blocked)':' (review)')+(refs?' — '+refs:''))
+  }
+  for(const c of r.conflicts||[]){
+   const refs=cited(c.evidence||[])
+   // Same exact source conflict is already named by scoped intelligence.
+   if(refs)issues.push('- '+c.type+(c.affected?.length?' ('+c.affected.join(', ')+')':'')+' — '+refs)
+  }
+  const hold=unique([...(r.scopeIntelligence?.blockedTasks||[]),...(r.graph?.blockedTasks||[]),...facts.filter(f=>f.held).map(label)])
+  const readinessBlocked=(assessment?.items||[]).filter(i=>i.status==='blocked'&&!hold.includes(i.label)).map(i=>i.label)
+  const constraints=factRows(facts.filter(f=>f.kind==='Constraint'||f.kind==='Owner'))
+  const unresolved=factRows(facts.filter(f=>f.kind==='Unclear'))
+  const asked=new Set([...questions,...waiting].map(q=>q.id))
+  const critical=unique([...questions,...waiting].filter(q=>q.w>=9).map(q=>waiting.includes(q)?q.q+' (after '+q.blockedBy.join(', ')+')':q.q))
+  const open=unique([...critical,...questions.map(q=>q.q),...waiting.map(q=>q.q+' (after '+q.blockedBy.join(', ')+')'),...(r.gaps||[]).filter(g=>!asked.has(g)).map(g=>'Confirm '+g.toLowerCase()+'.')])
+  const shortlist=open.slice(0,Math.max(5,critical.length))
+  const stale=unique((r.staleAnswers||[]).map(a=>'- Needs review · '+a.id+' — '+a.reason))
+  const briefQuestions=shortlist.map(q=>'- '+q).concat(open.length>shortlist.length?['- '+(open.length-shortlist.length)+' more decisions in the Questions section. Review them before agreement.']:[])
+  const limited=!!(r.limited||assessment?.summary?.reviewLimited)
+  const status=limited?'Analysis limited — split the request before committing work.':hold.length||readinessBlocked.length||questions.some(q=>q.w>=9)||waiting.some(q=>q.w>=9)||blockingIssueCount(r)||r.conflicts?.length?'Blocked by critical decisions':!scope.length?'Scope not established':open.length||unresolved.length?'Clarification needed':'No detected blockers — still requires client approval.'
+  return {scope,excluded,issues,hold,readinessBlocked,constraints,unresolved,open,briefQuestions,stale,status,limited}
+ }
+ function makeCompact(r){
+  const p=compactParts(r)
+  const brief=combine([
+   'Draft for client review — not approval or authorization to start work.',
+   block('Confirmed requirements',p.scope.length?p.scope.map(s=>'- '+s):['- No confirmed builder tasks yet.']),
+   'Status: '+p.status,
+   block('Exclusions',p.excluded),
+   block('Resolve before proceeding',p.issues.concat(p.hold.map(x=>'- '+x+' (on hold)'),p.readinessBlocked.map(x=>'- '+x+' — readiness blocked; review acceptance or prerequisites.'))),
+   block('Requirements and responsibilities',p.constraints),
+   block('Needs clarification',p.unresolved),
+   block('Reopened decisions',p.stale),
+   block('Open decisions',p.briefQuestions)
+  ])
+  const checklist=combine([
+   p.scope.length?p.scope.map(s=>'[ ] '+s).join('\n'):'No confirmed builder tasks yet.',
+   p.limited?'Analysis limited — split the request before committing work.':'',
+   block('On hold · To be confirmed',p.hold.map(x=>'- '+x+' (on hold)').concat(p.issues,p.readinessBlocked.map(x=>'- '+x+' — readiness blocked; review acceptance or prerequisites.'),p.unresolved)),
+   block('Exclusions',p.excluded),
+   block('Requirements and responsibilities',p.constraints),
+   block('Reopened decisions',p.stale),
+   block('Resolve before proceeding',unique([...(r.questions||[]),...(r.blockedQuestions||[])].filter(q=>q.w>=9).map(q=>'- '+q.q)))
+  ])
+  const questions=(r.questions||[]).map((item,i)=>(i+1)+'. '+item.q).join('\n')||'No outstanding questions detected.'
+  const result=['',brief,checklist,questions]
+  if(result.some(x=>x.length>MAX_DRAFT_LENGTH))throw Error('This request is too dense to produce a safely editable review. Split it into shorter requests.')
+  return result
+ }
  // Advisory commercial stages are derived from the same reviewed evidence as
  // per-deliverable coverage. They do not establish prices, granted approval
  // or the results of tests on completed work.
@@ -152,26 +215,18 @@ const Drafts = (() => {
  // A current-scope handoff is intentionally separate from internal history,
  // archived edits, pending replies and the full original request.
  function clientHandoff(r){
-  const facts=r.facts||[],assessment=r.acceptanceReadiness
-  const questions=r.questions||[],waiting=r.blockedQuestions||[]
-  const critical=questions.filter(q=>q.w>=9)
-  const blocked=assessment?.items.filter(i=>i.status==='blocked')||[]
-  const pending=facts.filter(f=>f.kind==='Unclear')
+  const p=compactParts(r)
   return combine([
    'Client confirmation requested — draft only, not approval or authorization to start work.',
-   assessment?.summary.reviewLimited?'Assessment limited. Review smaller, complete scopes before agreeing to a quote.':'Please review the requested work, exclusions and outstanding decisions before agreeing to a quote.',
-   block('Requested scope (subject to confirmation)',scopeItems(r).map(s=>'- '+s).concat(r.tasks.length?[]:['- No clear builder tasks identified.'])),
-   block('Excluded from scope',facts.some(f=>f.kind==='Excluded')?unique(facts.filter(f=>f.kind==='Excluded').map(bullet)):['- No explicit exclusions detected; confirm boundaries.']),
-   block('Resolve before proceeding',unique([
-    ...critical.map(q=>'- '+q.q),
-    ...blocked.map(i=>'- '+i.label+': '+i.checks.filter(c=>c.state==='blocked').map(c=>c.reason).join(' ')),
-    ...(r.scopeIntelligence?.issues||[]).filter(i=>i.blocking).map(i=>'- '+i.title+' — '+i.detail),
-    ...(r.dependencies||[]).map(d=>'- '+d.task+' depends on “'+d.prerequisite+'”.')
-   ])),
-   block('Unresolved wording and held scope',unique(pending.map(bullet))),
-   block('Recorded constraints and responsibilities',unique(facts.filter(f=>f.kind==='Constraint'||f.kind==='Owner').map(bullet))),
-   block('Open decisions',questions.filter(q=>q.w<9).map(q=>'- '+q.q).concat(waiting.map(q=>'- Waiting: '+q.q+' — first resolve '+q.blockedBy.join(', ')))),
-   'Before quoting: agree price, scope, exclusions, dates and revision limits. Before starting: confirm accountability and prerequisites. Before delivery: agree measurable acceptance conditions and verify the actual work.'
+   p.limited?'Assessment limited. Review smaller, complete scopes before agreeing to a quote.':'Please confirm the scope and outstanding decisions before agreeing to a quote.',
+   block('Requested scope (subject to confirmation)',p.scope.length?p.scope.map(s=>'- '+s):['- No clear builder tasks identified.']),
+   block('Excluded from scope',p.excluded.length?p.excluded:['- No explicit exclusions detected; confirm boundaries.']),
+   block('Resolve before proceeding',p.issues.concat(p.hold.map(x=>'- '+x+' (on hold)'),p.readinessBlocked.map(x=>'- '+x+' — readiness blocked; review acceptance or prerequisites.'))),
+   block('Recorded constraints and responsibilities',p.constraints),
+   block('Unresolved wording and held scope',p.unresolved),
+   block('Reopened decisions',p.stale),
+   block('Open decisions',p.open.length?p.open.map(q=>'- '+q):['- No outstanding question detected; confirm scope before work.']),
+   'Agree scope, price, dates, owners and measurable acceptance conditions before committing.'
   ])
  }
  // Preserve line structure because a new line can introduce a task.
@@ -228,6 +283,6 @@ const Drafts = (() => {
  .replace(/\bBearer[ \t]+[A-Za-z0-9._~+\/-]{12,}={0,2}/gi,'Bearer [TOKEN REDACTED]')
  .replace(/\b(password|passphrase|api[_ -]?key|secret|client[_ -]?secret|access[_ -]?token|refresh[_ -]?token)([ \t]*[:=][ \t]*)(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\r\n\u2028\u2029]+)/gi,'$1$2[SECRET REDACTED]');
 }
- return {titles,MAX_DRAFT_LENGTH,label,make,previewDelta,blockingIssueCount,section,full,changed,shortlist,redactExport,clientHandoff,commercialReadiness}
+ return {titles,MAX_DRAFT_LENGTH,label,make,makeCompact,previewDelta,blockingIssueCount,section,full,changed,shortlist,redactExport,clientHandoff,commercialReadiness}
 })()
 if(typeof module!=='undefined')module.exports=Drafts
