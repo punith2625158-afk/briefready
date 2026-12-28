@@ -313,8 +313,8 @@
       if((p=/^(?:please\s+)?(?:provide|add|enable|implement|build)\s+(?:an?\s+|the\s+)?(?:CSV|PDF|Excel|XLSX|JSON)\s+export\s+of\s+(?:the\s+)?(production|test|sample|demo)\s+data$/i.exec(e.quote)))exportOrders.push({object:clean(p[1]),e})
       if(/^(?:guest checkout is required|(?:add|provide|support|enable) guest checkout)$/i.test(e.quote))guestRules.push(e)
       if(/^(?:(?:all )?customers|everyone|all users)\s+must\s+(?:sign[ -]?in|log[ -]?in)\s+before\s+(?:they can\s+)?(?:checkout|check out)$/i.test(e.quote))loginRules.push(e)
-      if(/^(?:the\s+)?(?:app|application)\s+must\s+(?:run|work|operate|function)\s+(?:entirely|fully|completely)\s+offline$/i.test(e.quote))offlineRules.push(e)
-      if(/^(?:every|all)\s+app\s+(?:actions?|operations?)\s+must\s+call\s+(?:an?\s+|the\s+)?online\s+API$/i.test(e.quote))onlineRules.push(e)
+      if(/^(?:(?:build|create)\s+an?\s+|the\s+)?(?:app|application)\s+(?:that\s+)?(?:must|shall)\s+(?:run|work|operate|function)\s+(?:(?:entirely|fully|completely)\s+offline|without\s+(?:an?\s+|the\s+)?(?:internet|network)(?:\s+(?:access|connection))?)$/i.test(e.quote))offlineRules.push(e)
+      if(/^(?:every|all)\s+(?:app\s+)?(?:actions?|operations?)\s+(?:must\s+call\s+(?:an?\s+|the\s+)?online\s+API|(?:requires?|must\s+(?:have|use))\s+(?:an?\s+|the\s+)?(?:internet|network)\s+(?:connection|access))$/i.test(e.quote))onlineRules.push(e)
     }
     for(const deny of exportBans)for(const order of exportOrders.filter(x=>x.object===deny.object)){
       issue('data-export-conflict',['Export'],'Conflicting '+deny.object+' data export rules',
