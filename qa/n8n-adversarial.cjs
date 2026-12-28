@@ -1,0 +1,58 @@
+'use strict'
+// Manual synthetic QA only. Candidate expectations are not ground truth.
+const W = require('../dist/workflow.js')
+const kinds = new Set(['Required','Excluded','Unclear','Constraint','Context'])
+const str = (v,n=2000) => typeof v==='string' && v.trim().length>0 && v.length<=n
+function validate(raw) {
+ if(typeof raw!=='string'||raw.length>30000) throw Error('Invalid batch length')
+ const b=JSON.parse(raw)
+ if(!Array.isArray(b?.cases)||b.cases.length<1||b.cases.length>6) throw Error('Expected 1–6 candidates')
+ const ids=new Set(), inputs=new Set()
+ for(const c of b.cases){
+  if(!c||!/^[a-zA-Z0-9_-]{1,48}$/.test(c.id)||!str(c.input,2000)||!str(c.expected_behavior)||!str(c.forbidden_commitment)) throw Error('Invalid case')
+  const norm=c.input.normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim()
+  if(ids.has(c.id)||inputs.has(norm)) throw Error('Duplicate case')
+  ids.add(c.id);inputs.add(norm)
+  if(!Array.isArray(c.evidence)||c.evidence.length<1||c.evidence.length>8||!c.evidence.every(e=>exact(c.input,e))) throw Error('Invalid candidate evidence')
+  if(!Array.isArray(c.checks)||c.checks.length<1||c.checks.length>5) throw Error('Expected 1–5 candidate checks')
+  for(const x of c.checks){
+   if(!x||!str(x.task,100)||!['task_present','task_absent','fact_kind'].includes(x.type)) throw Error('Unknown candidate check')
+   if(x.type==='fact_kind'&&(!kinds.has(x.kind)||!str(x.quote,300)||!c.input.includes(x.quote))) throw Error('Invalid fact check')
+  }
+ }
+ return b.cases
+}
+function exact(source,e){
+ return !!e&&Number.isSafeInteger(e.at)&&e.at>=0&&str(e.quote,2000)&&source.slice(e.at,e.at+e.quote.length)===e.quote
+}
+function evaluate(c){
+ const a=W.audit(W.create(c.input)), r=a.report
+ const facts=r.facts.map(({id,kind,quote,at})=>({id,kind,quote,at}))
+ // Source fidelity is a fixed invariant, independent of model labels.
+ const invalidEvidence=facts.filter(f=>!exact(c.input,f)||!W.locate(a.eff,f.at,f.quote))
+ const checks=c.checks.map(x=>{
+  const match = x.type==='task_present'?r.tasks.includes(x.task):
+    x.type==='task_absent'?!r.tasks.includes(x.task):
+    facts.some(f=>f.id===x.task&&f.kind===x.kind&&f.quote.toLowerCase().includes(x.quote.toLowerCase()))
+  return {check:x,match}
+ })
+ return {id:c.id,input:c.input,expected_behavior:c.expected_behavior,forbidden_commitment:c.forbidden_commitment,
+   evidence:c.evidence,tasks:r.tasks,facts,questions:r.questions,conflicts:r.conflicts,
+   checks,invalidEvidence,classification:invalidEvidence.length?'engine_invariant_failed':checks.every(x=>x.match)?'candidate_expectations_matched':'candidate_discrepancy_review_required'}
+}
+function run(raw){
+ const results=validate(raw).map(evaluate)
+ return {status:'engine_executed_candidate_labels_unverified',cases:results.length,
+   discrepancies:results.filter(x=>x.classification==='candidate_discrepancy_review_required').length,
+   invariantFailures:results.filter(x=>x.invalidEvidence.length).length,results}
+}
+if(require.main===module){
+ try {
+  const result=run(process.env.BRIEFREADY_BATCH)
+  // Escape controls to keep synthetic text from being interpreted as runner commands.
+  console.log(JSON.stringify({cases:result.cases,discrepancies:result.discrepancies,invariantFailures:result.invariantFailures,status:result.status}))
+  for(const row of result.results)console.log(JSON.stringify(row))
+  if(result.invariantFailures)process.exitCode=1
+ } catch {console.error('Invalid candidate batch or engine execution error');process.exitCode=1}
+}
+module.exports={validate,evaluate,run}
