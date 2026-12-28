@@ -8,7 +8,10 @@ const scenarios=[
  ['postposed coordinated exclusion','Build an app. Search and chat are explicitly excluded.',['App'],[['Search','Excluded'],['Chat','Excluded']]],
  ['ordinary required coordination','Build an app with search and chat.',['App','Search','Chat'],[['Search','Required'],['Chat','Required']]],
  ['conditional coordinated exclusion','Build an app. Search and chat are excluded unless approved.',['App'],[['Search','Unclear'],['Chat','Unclear']]],
- ['affirmative migration','Build an app and implement database migration.',['App','Data migration'],[['Data migration','Required']]]
+ ['affirmative migration','Build an app and implement database migration.',['App','Data migration'],[['Data migration','Required']]],
+ ['Gemini second batch named source','The project scope explicitly covers the main web portal and automated notification dispatchers. Historical data migration from the legacy SQL database is strictly excluded from the current budget and timeline.',['Website','App','Notifications'],[['Data migration','Excluded']]],
+ ['migration from a named source is required','Build an app. Implement data migration from the legacy SQL database.',['App','Data migration'],[['Data migration','Required']]],
+ ['migration source conditional exclusion','Build an app. Data migration from the legacy SQL database is excluded unless approved.',['App'],[['Data migration','Unclear']]]
 ]
 for(const [name,input,tasks,expected] of scenarios)test(name,()=>{
  const r=W.audit(W.create(input)).report
