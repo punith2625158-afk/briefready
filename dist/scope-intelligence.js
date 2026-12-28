@@ -18,7 +18,7 @@
     ['login','Login'],['authentication','Login'],['export','Export'],['csv export','Export'],['pdf export','Export'],
     ['notifications','Notifications'],['notification','Notifications'],['dashboard','Dashboard'],
     ['website','Website'],['app','App'],['payments','Payments'],['payment','Payments'],['booking','Booking'],
-    ['contact form','Contact form'],['blog','Blog'],['report','Report'],['file upload','File upload'],
+    ['contact form','Contact form'],['blog','Blog'],['report','Report'],['file upload','File upload'],['file uploads','File upload'],
     ['search','Search'],['map','Map'],['gallery','Gallery'],['profile','Profile'],['chat','Chat'],
     ['data migration','Data migration'],['data pipeline','Data pipeline'],['password reset','Password reset'],
     ['cancellation','Cancellation'],['filters','Filters'],['filter','Filters'],['barcode scanning','Barcode scanning'],['scan barcodes','Barcode scanning'],
@@ -159,7 +159,7 @@
     const known=new Set(facts.map(f=>f.id))
     // Work-start approval is distinct from release. Gate references do not authorize work.
     const workGates=[],approvalEvents=[];
-    const approver='((?:[a-z][a-z-]{0,24}\\s+){0,3}(?:client|customer|lead|owner|manager|director|coordinator|supervisor|reviewer|approver|committee|team|administrator|admin|board|principal|editor))';
+    const approver='((?:[a-z][a-z-]{0,24}\\s+){0,3}(?:client|customer|lead|owner|manager|director|coordinator|supervisor|reviewer|approver|committee|team|administrator|admin|board|principal|editor|officer))';
     const workGate=new RegExp('^(?:(?:the|our|your)\\s+)?'+approver+'\\s+(?:must|shall|needs? to|is required to)\\s+approve\\s+(.+?)\\s+before\\s+(?:work|implementation|development)\\s+(?:begins|starts|can begin|can start)$','i');
     const passiveWorkGate=new RegExp('^(.+?)\\s+(?:must|shall|needs? to|is required to)\\s+be approved by\\s+(?:(?:the|our|your)\\s+)?'+approver+'\\s+before\\s+(?:work|implementation|development)\\s+(?:begins|starts|can begin|can start)$','i');
     const approvalEvent=new RegExp('^(?:(?:the|our|your)\\s+)?'+approver+'\\s+(has already approved|has approved|already approved|has not approved|has not yet approved|has revoked approval of)\\s+(.+)$','i');
