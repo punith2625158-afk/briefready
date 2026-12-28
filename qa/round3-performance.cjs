@@ -12,5 +12,5 @@ const work={
 const measurements={}
 for(const [name,fn] of Object.entries(work)){for(let i=0;i<3;i++)for(const s of sources)fn(s);measurements[name]=[]}
 for(let i=0;i<10;i++)for(const s of sources)for(const name of (i%2===0?['round2','round3']:['round3','round2'])){const start=performance.now();work[name](s);measurements[name].push(performance.now()-start)}
-const summarize=x=>{x.sort((a,b)=>a-b);const p=n=>Number(x[Math.ceil(n*x.length)-1].toFixed(3));return {samples:x.length,p50_ms:p(.5),p95_ms:p(.95),max_ms:p(1)}}
+const summarize=x=>{x.sort((a,b)=>a-b);const p=n=>Number(x[Math.ceil(n*x.length)-1].toFixed(3));return {samples:x.length,p50_ms:p(.5),p95_ms:p(.95),p99_ms:p(.99),max_ms:p(1)}}
 console.log(JSON.stringify({node:process.version,platform:process.platform,cpu:os.cpus()[0]?.model,developmentInputs:sources.length,round2:summarize(measurements.round2),round3:summarize(measurements.round3),note:'One local process, warmed; current engine includes reply evidence, readiness and ranking; not browser or network latency.'},null,2))
