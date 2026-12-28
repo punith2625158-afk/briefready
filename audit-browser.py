@@ -325,6 +325,7 @@ with sync_playwright() as w:
   checklist=p.locator('#out').input_value()
   assert '[ ] Build the website' in checklist and 'Launch (on hold)' in checklist
   assert not any(line.startswith('[ ]') and 'launch' in line.lower() for line in checklist.splitlines())
+  p.get_by_role('radio',name='Findings',exact=True).click()
   for q in ('Launch date must be May 6','Launch date must be May 23'):
    strip.get_by_role('button',name='Show source: '+q,exact=True).click()
    assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')==q
