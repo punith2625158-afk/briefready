@@ -365,3 +365,25 @@ for(const [list,kind] of [
  assert.deepEqual(r.tasks,['Website'])
  for(const id of ['Login','Filters'])assert.ok(has(r,id,kind))
 })
+
+test('n8n18: named login system is one capability, not a second app',()=>{
+ const input='Develop a high-performance login system and a notifications center. The login flow must feel exceptionally fast and modern to all users, with notifications arriving almost instantly.'
+ const r=review(input)
+ assert.deepEqual(r.tasks,['Login','Notifications'])
+ assert.ok(r.facts.some(f=>f.id==='Quality'&&f.kind==='Unclear'&&f.quote==='almost instantly'))
+ assert.ok(r.questions.some(q=>q.q.includes('almost instantly')))
+ for(const f of r.facts)assert.equal(input.slice(f.at,f.at+f.quote.length),f.quote)
+})
+for(const [input,expected] of [
+ ['Build a login system.',['Login']],
+ ['Develop an authentication system.',['Login']],
+ ['Build a notification system.',['Notifications']],
+ ['Build a booking system.',['Booking']],
+ ['Build a mobile app with a login system.',['App','Login']],
+ ['Build a system for the clinic.',['App']],
+ ['Build a login system and an app for reporting.',['App','Login']]
+]) test('n8n18: system head is not a separate deliverable — '+input,()=>{
+ const r=review(input)
+ assert.deepEqual([...r.tasks].sort(),[...expected].sort())
+ for(const f of r.facts)assert.equal(input.slice(f.at,f.at+f.quote.length),f.quote)
+})
