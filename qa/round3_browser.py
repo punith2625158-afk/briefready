@@ -140,7 +140,14 @@ def revision_checks(b,engine,width,temp):
  assert clause['quote']=='Launch date must be January 4, 2027.',clause
  reply.fill('Launch date must be January 10, 2027.')
  key('Preview changes');expect(box).to_contain_text('Approved content is still required')
- assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ layout=p.evaluate("""() => {
+  const card=document.getElementById('client-workflow')
+  return {width:innerWidth,document:document.documentElement.scrollWidth,
+   card:card.clientWidth,content:card.scrollWidth,
+   overflow:[...card.querySelectorAll('*')].filter(e=>e.scrollWidth>e.clientWidth+1&&e.clientWidth>0)
+    .map(e=>[e.tagName,e.id,e.clientWidth,e.scrollWidth]).slice(0,12)}
+ }""")
+ assert layout['document']<=layout['width'],layout
  assert not errors,errors
  assert all(m=='GET' and u.startswith(url+'/') and body is None for m,u,body in traffic),traffic
  c.close()
@@ -496,6 +503,67 @@ def compact_review_checks(b,engine,width):
  c.close()
  print(f'PASS compact review, keyboard disclosure and hold/resume focus {engine.name} {width}px',flush=True)
 
+def shop_recovery(browser,engine,width,temp):
+ c=browser.new_context(viewport={'width':width,'height':800},accept_downloads=True)
+ p=c.new_page()
+ errors=[]
+ p.on('pageerror',lambda e: errors.append(str(e)))
+ p.on('dialog',lambda d:d.accept())
+ p.goto(url)
+ shop='I need a small online shop with product search and checkout. Checkout requires login, but login must not be included. The dashboard must display at least 50 rows and at most 20 rows. Include a contact form. Deliver within 30 days. Keep the budget under ₹50,000.'
+ p.locator('#raw').fill(shop)
+ p.keyboard.press('Control+Enter')
+ start=p.locator('.first-action-grid')
+ expect(start).to_contain_text('Login is excluded')
+ expect(start).to_contain_text('Checkout requires login')
+ expect(start).to_contain_text('Contact form')
+ expect(start.locator(':scope > div').first).not_to_contain_text('Payments')
+ p.get_by_role('button',name='Record a client reply',exact=True).press('Enter')
+ p.locator('#reply-mode').select_option('multiple')
+ expect(p.locator('#reply-guidance')).to_contain_text('2 to 12')
+ p.locator('#reply-text').fill('Use guest checkout instead of login. Dashboard should show at most 50 rows.')
+ options=p.locator('#multiple-list input')
+ options.nth(1).press('Space')
+ p.locator('#preview-reply').press('Enter')
+ expect(p.locator('#reply-error')).to_contain_text('2 to 12')
+ options.nth(2).press('Space')
+ assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ password='example local backup 1234'
+ p.locator('#protect-save').press('Enter')
+ p.locator('#file-pass').fill(password)
+ p.locator('#file-repeat').fill('wrong')
+ p.locator('#lock-ok').click()
+ expect(p.locator('#lock-error')).to_contain_text('differ')
+ p.locator('#file-repeat').fill(password)
+ with p.expect_download() as download:p.locator('#lock-ok').press('Enter')
+ backup=Path(temp)/'shop.brlocked'
+ download.value.save_as(backup)
+ data=backup.read_bytes()
+ assert data.startswith(b'BRLOCK01') and b'checkout' not in data and password.encode() not in data
+ p.locator('#reply-text').fill('Keep this pending reply.')
+ for key in ['incorrect password',password]:
+  p.locator('#load-session').set_input_files(backup)
+  p.locator('#file-pass').fill(key)
+  p.locator('#lock-ok').press('Enter')
+  if key!=password:
+   expect(p.locator('#review-file-error')).to_contain_text('Unable to unlock')
+   expect(p.locator('#reply-text')).to_have_value('Keep this pending reply.')
+ expect(p.locator('#reply-text')).to_have_value('Use guest checkout instead of login. Dashboard should show at most 50 rows.')
+ expect(p.locator('#reply-mode')).to_have_value('multiple')
+ expect(p.locator('#multiple-list input:checked')).to_have_count(2)
+ p.locator('#preview-reply').press('Enter')
+ expect(p.locator('#reply-preview')).to_contain_text('Supersede original')
+ p.get_by_role('button',name='Accept reply',exact=True).press('Enter')
+ expect(p.locator('#history-count')).to_contain_text('1 active')
+ expect(start.locator(':scope > div').first).to_contain_text('Payments')
+ p.locator('#undo-reply').press('Enter')
+ expect(p.locator('#history-count')).to_contain_text('0 active')
+ expect(start).to_contain_text('Login is excluded')
+ expect(p.locator('#raw')).to_have_value(shop)
+ assert not errors,errors
+ c.close()
+ print('PASS checkout, multi-sentence preview, encrypted restore, failed unlock and undo',engine.name,width,flush=True)
+
 with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
  for engine in (w.chromium,w.webkit):
   b=engine.launch()
@@ -582,6 +650,7 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
    assert all(m=='GET' and u.startswith(url+'/') and body is None for m,u,body in traffic),traffic
    c.close()
    print(f'PASS {engine.name} {width}px: conflict, preview, accept, source, answer, duplicate, reject, undo, save/restore, invalid import, export, blocked storage, local traffic')
+   shop_recovery(b,engine,width,temp)
    compact_review_checks(b,engine,width)
    decision_checks(b,engine,width)
    bakery_checks(b,engine,width,temp)

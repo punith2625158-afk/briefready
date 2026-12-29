@@ -16,7 +16,7 @@ function validate(raw) {
   if(!Array.isArray(c.evidence)||c.evidence.length<1||c.evidence.length>8||!c.evidence.every(e=>exact(c.input,e))) throw Error('Invalid candidate evidence')
   if(!Array.isArray(c.checks)||c.checks.length<1||c.checks.length>5) throw Error('Expected 1–5 candidate checks')
   for(const x of c.checks){
-   if(!x||!str(x.task,100)||!['task_present','task_absent','fact_kind'].includes(x.type)) throw Error('Unknown candidate check')
+   if(!x||!str(x.task,100)||!['task_present','task_absent','task_blocked','fact_kind'].includes(x.type)) throw Error('Unknown candidate check')
    if(x.type==='fact_kind'&&(!kinds.has(x.kind)||!str(x.quote,300)||!c.input.includes(x.quote))) throw Error('Invalid fact check')
   }
  }
@@ -56,11 +56,12 @@ function evaluate(c){
  const checks=c.checks.map(x=>{
   const match = x.type==='task_present'?r.tasks.includes(x.task):
     x.type==='task_absent'?!r.tasks.includes(x.task):
+    x.type==='task_blocked'?!r.tasks.includes(x.task)&&r.graph.blockedTasks.includes(x.task)&&r.acceptanceReadiness.items.some(i=>i.id===x.task&&i.status==='blocked'):
     facts.some(f=>f.id===x.task&&f.kind===x.kind&&containsEvidence(c.input,f,x.quote))
   return {check:x,match}
  })
  return {id:c.id,input:c.input,expected_behavior:c.expected_behavior,forbidden_commitment:c.forbidden_commitment,
-   evidence:c.evidence,tasks:r.tasks,facts,questions:r.questions,conflicts:r.conflicts,
+   evidence:c.evidence,tasks:r.tasks,blocked:r.graph.blockedTasks,facts,questions:r.questions,conflicts:r.conflicts,
    checks,evidenceReferences:refs.length,invalidEvidence,classification:invalidEvidence.length?'engine_invariant_failed':checks.every(x=>x.match)?'candidate_expectations_matched':'candidate_discrepancy_review_required'}
 }
 function run(raw){
@@ -75,7 +76,7 @@ if(require.main===module){
   // Escape controls to keep synthetic text from being interpreted as runner commands.
   console.log(JSON.stringify({cases:result.cases,discrepancies:result.discrepancies,invariantFailures:result.invariantFailures,status:result.status}))
   for(const row of result.results)console.log(JSON.stringify(row))
-  if(result.invariantFailures)process.exitCode=1
+  if(result.invariantFailures||result.discrepancies)process.exitCode=1
  } catch {console.error('Invalid candidate batch or engine execution error');process.exitCode=1}
 }
 module.exports={validate,evaluate,run,containsEvidence,evidenceReferences}

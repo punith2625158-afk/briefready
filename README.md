@@ -17,6 +17,18 @@ BriefReady is a browser-based, privacy-first requirements review tool for freela
 
 For full source-linked findings, expand **All findings and missing decisions**; the initial review shows only the next important decision. For a second walkthrough, select **Dashboard: conflicting limits and owners** from **Try an example**. Copy the question about 20 rows minimum and 10 maximum. Replace the maximum with 30 in a client reply, preview the change and accept it. The next question asks who owns delivery. [Run the ten scripted scenarios](qa/decision-survey.md) to compare the behavior against the earlier release.
 
+## Try a blocked checkout
+
+Paste this request into the review.
+
+> Add checkout. Checkout requires login, but login must not be included. The dashboard must display at least 50 rows and at most 20 rows. Add a contact form.
+
+Checkout is on hold, Login is excluded and the dashboard limits conflict. The contact form remains in scope. Open **Add client reply**, choose **Replace several sentences together** and select the login dependency and dashboard limits. Enter this reply.
+
+> Use guest checkout instead of login. Dashboard should show at most 50 rows.
+
+Preview the exact sentences that will be retired. Accepting restores checkout without adding Login. Undo restores both original issues. Each replacement covers the entire selected sentence, including any other details in it. Select 2 to 12 sentences from the current request or accepted replies. Keep any still-applicable conditions in the new wording.
+
 ## What Round 3 delivered
 
 | Original Round 2 commitment (report p. 4) | Final product behavior |
@@ -101,7 +113,11 @@ BriefReady runs entirely in the browser. The original client message remains unc
 
 ## Boundaries and privacy
 
-Review every result with the client. Deterministic English rules do not infer arbitrary intent. Readiness coverage is neither correctness nor completion, and no approval is authenticated. The app accepts 8,000 UTF-16 units of combined request text and 24 history events; an oversized or limited analysis is refused or shown as incomplete, rather than a reassuring percentage. User edits are drafts, not source evidence. User-recorded acceptance observations are not independently verified; any effective-request change invalidates them conservatively. Explicit editable files are unencrypted and may contain observations; inspect before sharing. Redaction is best-effort.
+Review every result with the client. Deterministic English rules do not infer arbitrary intent. Readiness coverage is neither correctness nor completion, and no approval is authenticated. The app accepts 8,000 UTF-16 units of combined request text and 24 history events; an oversized or limited analysis is refused or shown as incomplete, rather than a reassuring percentage. User edits are drafts, not source evidence. User-recorded acceptance observations are not independently verified; any effective-request change invalidates them conservatively. Standard JSON files are readable and may include private observations and archived history. Redaction is best-effort. Check the client handoff before sending it.
+
+**Save with a password** creates a separate encrypted `.brlocked` backup locally over HTTPS or localhost. Use the same restore picker and password to reopen it. Keep a separate copy of the password. There is no password recovery. Other downloads and clipboard contents remain readable.
+
+The scope rules compare named load-time bounds in seconds and milliseconds separately from response time. Nested exceptions, implicit requirements and unfamiliar phrasing still need review. A privacy warning about chat retention asks for an approved handling policy. It does not determine compliance.
 
 ## Documentation
 

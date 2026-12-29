@@ -25,11 +25,15 @@ const workspaceChanges=()=>acceptanceRecords.length||acceptanceArchive.length||a
 // Register the navigation guard only while user-created work is at risk.
 function warnBeforeLeave(event){event.preventDefault();event.returnValue=''}
 let exportedSnapshot=null, restoreSequence=0
+function selectedSentences(){
+ return [...$('multiple-list').querySelectorAll('input:checked')].map(input=>JSON.parse(input.value))
+}
 function pendingChoice(){
- return {mode:$('reply-mode').value,question:$('reply-question').value,clause:$('reply-mode').value==='clause'?$('replace-clause').value:''}
+ return {...($('reply-mode').value==='multiple'?{selections:selectedSentences()}:{}),mode:$('reply-mode').value,question:$('reply-question').value,clause:$('reply-mode').value==='clause'?$('replace-clause').value:''}
 }
 const snapshot=()=>JSON.stringify([raw.value,drafts,[...held],session?.events||[],draftArchive,acceptanceRecords,acceptanceArchive,[...acceptanceDrafts],$('reply-text').value,$('reply-text').value?pendingChoice():null])
 function syncLeaveGuard(){
+ $('protect-save').hidden=!session
  $('export-history-warning').hidden=!(session?.events.length||draftArchive.length||acceptanceRecords.length||acceptanceArchive.length||acceptanceDrafts.size)
  window.removeEventListener('beforeunload',warnBeforeLeave)
  if((raw.value.trim()||workspaceChanges())&&snapshot()!==exportedSnapshot)window.addEventListener('beforeunload',warnBeforeLeave)
@@ -82,7 +86,7 @@ function resetView(value){
  fileError()
  acceptanceRecords=[];acceptanceArchive=[];acceptanceDrafts.clear();source='';report=null;held.clear();filter='All';session=null;effectiveView=null;pendingReply=null;draftArchive=[]
  clearComposer();$('client-workflow').open=false;$('reply-history').open=false
- for(const id of ['reply-outcome','reply-preview','reply-history-list','reply-question','replace-clause'])$(id).replaceChildren()
+ for(const id of ['reply-outcome','reply-preview','reply-history-list','reply-question','replace-clause','multiple-list'])$(id).replaceChildren()
  evidenceTrigger=null;raw.setAttribute('aria-describedby',requestDescription)
  $('manual-text').value=''
  if($('manual-copy').open)$('manual-copy').close()
@@ -222,7 +226,8 @@ function renderFirstAction(root){
  const hasPendingReminder=channel&&reminder.length
  const limited=facts.find(f=>f.id==='Launch date'&&f.conflict)||facts.find(f=>f.held||f.conflict)||facts.find(f=>f.dependency)
  const primaryConflict=report.conflicts?.[0]
- const primaryScope=report.scopeIntelligence?.issues.find(i=>i.blocking)||null
+ const relevant=report.scopeIntelligence?.issues.find(i=>i.blocking&&i.id===questions[0]?.issueId)
+ const primaryScope=relevant||report.scopeIntelligence?.issues.find(i=>i.blocking)||null
  const related=primaryScope?primaryScope.evidence.map(e=>({...e,id:primaryScope.title,kind:'Unclear',conflict:true})):primaryConflict?primaryConflict.evidence.map(e=>({...e,id:primaryConflict.type,kind:'Unclear',conflict:true})):limited&&facts.filter(f=>Drafts.label(f)===Drafts.label(limited)&&(f.held||f.conflict||f.dependency))
  const dependency=facts.find(f=>f.id==='Approval dependency'&&f.kind==='Constraint')||facts.find(f=>f.id==='Task dependency'&&report.graph?.blockedTasks?.length)
  const approvalQuestion=questions.find(q=>q.w>=9&&q.reason.startsWith('This feature cannot be committed'))
@@ -806,7 +811,7 @@ function generate(prepared=null,moveFocus=true){
  reasons.replaceChildren()
  for(const q of report.questions){
   const li=el('li','',reasons)
-  el('b',q.id+' · ',li)
+  el('b',decisionLabel(q.id)+' · ',li)
   li.append(q.reason||'This decision affects the proposed scope.')
   if(q.covers)el('p','Estimated coverage: '+q.marginal.join(', ')+'. Effort '+q.effort+'; score '+q.priorityScore.toFixed(2)+'.',li,'tip')
  }
@@ -931,16 +936,23 @@ safeExport.onclick=async()=>{
 
 
 // Reply UI is separate from the generated drafts. No input is written to storage.
+function decisionLabel(id){
+ if(id.startsWith('Scope · '))return report.scopeIntelligence?.issues.find(i=>'Scope · '+i.id===id)?.title||'Scope decision'
+ return id.startsWith('Review wording · ')?'Wording':id
+}
 function updateGuidance(){
  const mode=$('reply-mode').value
  $('replace-clause-box').hidden=mode!=='clause'
+ $('multiple-box').hidden=mode!=='multiple'
  $('reply-guidance').textContent=mode==='pages'?'Give one exact page count. Name the deliverable if there is more than one. Existing limits still apply.':
-  mode==='clause'?'The selected clause will be replaced in full. Include any wording that must stay in effect.':
+  mode==='multiple'?'Select 2 to 12 sentences. Your reply replaces them in full as one change. Repeat any details that still apply.':
+  mode==='clause'?($('replace-clause').value?'Replacing the full sentence “'+JSON.parse($('replace-clause').value).quote+'”':'Select a sentence below. Repeat any details that still apply.'):
   'Adds evidence alongside the original. To correct an earlier statement, choose a replacement above.'
 }
 function clearComposer(){
  invalidateReply()
  $('reply-mode').value='append';$('reply-text').value='';$('reply-question').value='';$('replace-clause').value=''
+ for(const input of $('multiple-list').querySelectorAll('input'))input.checked=false
  $('reply-outcome').hidden=true
  updateGuidance()
 }
@@ -977,10 +989,20 @@ function refreshWorkflow(){
  if([...q.options].some(o=>o.value===previous))q.value=previous
  const picker=$('replace-clause'),old=picker.value
  picker.replaceChildren(new Option('Select a source clause',''))
- for(const item of BriefWorkflow.clauses(effectiveView))picker.append(new Option(item.messageId+' · '+item.quote,JSON.stringify(item)))
+ const priorSelections=new Set(selectedSentences().map(item=>JSON.stringify(item)))
+ const list=$('multiple-list')
+ list.replaceChildren()
+ for(const item of BriefWorkflow.clauses(effectiveView)){
+  const value=JSON.stringify(item)
+  picker.append(new Option(item.messageId+' · '+item.quote,value))
+  const label=el('label','',list),input=el('input','',label)
+  input.type='checkbox';input.value=value;input.checked=priorSelections.has(value)
+  el('span',(item.messageId==='original'?'Original':item.messageId)+' · '+item.quote,label)
+ }
  if([...picker.options].some(o=>o.value===old))picker.value=old
  updateGuidance()
- $('history-count').textContent=session.events.length?' · '+session.events.length+' recorded':''
+ const activeCount=session.events.filter(e=>e.status==='accepted').length
+ $('history-count').textContent=session.events.length?' · '+activeCount+' active of '+session.events.length+' recorded':''
  $('undo-reply').disabled=!session.events.some(e=>e.status==='accepted')
  const history=$('reply-history-list');history.replaceChildren()
  if(!session.events.length)el('p','No client replies yet.',history,'tip')
@@ -993,19 +1015,21 @@ function refreshWorkflow(){
   if(replaced)el('p','Answer superseded by '+replaced.by+'. Kept for reference.',item,'tip')
   for(const r of event.replace)el('p',(event.status==='accepted'?'Superseded ':'Proposed change to ')+r.messageId+' ['+r.start+', '+r.end+'): “'+r.quote+'”',item,'tip')
  }
- for(const a of report.staleAnswers||[])el('p','Needs review: '+a.id+' — '+a.reason,history,'tip')
+ for(const a of report.staleAnswers||[])el('p','Needs review: '+decisionLabel(a.id)+' — '+a.reason,history,'tip')
 }
 function invalidateReply(){
  pendingReply=null;$('reply-preview').hidden=true;$('reply-error').textContent=''
 }
-for(const id of ['reply-text','reply-question','reply-mode','replace-clause'])$(id).addEventListener('input',()=>{
- invalidateReply();updateGuidance();syncLeaveGuard()
-})
+for(const id of ['reply-text','reply-question','reply-mode','replace-clause','multiple-list']){
+ const update=()=>{invalidateReply();updateGuidance();syncLeaveGuard()}
+ $(id).addEventListener('input',update)
+ if($(id).tagName==='SELECT')$(id).addEventListener('change',update)
+}
 $('preview-reply').onclick=()=>{
  invalidateReply()
  try{
   const p=BriefWorkflow.preview(session,$('reply-text').value,{
-   mode:$('reply-mode').value,clause:$('replace-clause').value?JSON.parse($('replace-clause').value):null,questionId:$('reply-question').value||null
+   mode:$('reply-mode').value,selections:selectedSentences(),clause:$('replace-clause').value?JSON.parse($('replace-clause').value):null,questionId:$('reply-question').value||null
   },held)
   pendingReply=p
   const box=$('reply-preview')
@@ -1019,8 +1043,8 @@ $('preview-reply').onclick=()=>{
    el('p',linked.task+' · '+label+' · '+(check?.state==='pass'&&!p.event.question.unresolved?'Conflict cleared in this preview. Verify the replacement before accepting.':'Still needs review. Check the remaining evidence.'),box,'notice')
   }
   if(proposedNext)el('p','Next question if accepted · '+proposedNext.q,box,'next-question')
-  for(const a of p.diff.superseded)el('p','Supersedes '+a.id+' from '+a.messageId+'. The earlier answer stays in history.',box,'notice')
-  for(const a of p.diff.stale)el('p',(a.messageId===p.event.id?'Still unresolved: ':'Reopens: ')+a.id+' · '+a.messageId+'. '+a.reason,box,'notice')
+  for(const a of p.diff.superseded)el('p','Supersedes '+decisionLabel(a.id)+' from '+a.messageId+'. The earlier answer stays in history.',box,'notice')
+  for(const a of p.diff.stale)el('p',(a.messageId===p.event.id?'Still unresolved: ':'Reopens: ')+decisionLabel(a.id)+' · '+a.messageId+'. '+a.reason,box,'notice')
   for(const r of p.event.replace)el('p','Supersede '+r.messageId+': “'+r.quote+'”',box)
   el('p','Added evidence: “'+p.event.text+'”',box)
   for(const c of p.diff.changes){
@@ -1121,7 +1145,53 @@ function downloadFile(name,text,mime){
   else URL.revokeObjectURL(url)
  }
 }
-$('save-session').onclick=()=>{
+// A protected backup uses the same validated JSON as the standard download.
+// File format v1: magic, random salt (16), IV (12), ciphertext with GCM tag.
+const lockMagic=new TextEncoder().encode('BRLOCK01')
+function filePassword(saving){
+ const dialog=$('file-lock'),pass=$('file-pass'),repeat=$('file-repeat')
+ $('lock-title').textContent=saving?'Protect this review':'Unlock saved review'
+ $('lock-help').textContent=saving?'Use at least 12 characters. Keep the password separately. It cannot be recovered. Only this download is protected.':'Enter the password you chose when saving this file.'
+ $('lock-ok').textContent=saving?'Save protected file':'Unlock'
+ $('repeat-box').hidden=!saving
+ $('lock-error').textContent=''
+ return new Promise(resolve=>{
+  let result=null
+  dialog.onclose=()=>{
+   pass.value=repeat.value=''
+   dialog.onclose=dialog.onkeydown=$('lock-ok').onclick=$('lock-cancel').onclick=null
+   resolve(result)
+  }
+  $('lock-cancel').onclick=()=>dialog.close()
+  $('lock-ok').onclick=()=>{
+   if(saving&&pass.value.trim().length<12){$('lock-error').textContent='Enter at least 12 characters.';pass.focus();return}
+   if(saving&&pass.value!==repeat.value){$('lock-error').textContent='The passwords differ. Enter the same password twice.';repeat.focus();return}
+   result=pass.value;dialog.close()
+  }
+  dialog.onkeydown=e=>{
+   if(e.key==='Enter'&&e.target.tagName==='INPUT'){
+    e.preventDefault()
+    if(saving&&e.target===pass)repeat.focus()
+    else $('lock-ok').click()
+   }
+  }
+  dialog.showModal();pass.focus()
+ })
+}
+async function protectedReview(bytes,saving){
+ if(!globalThis.crypto?.subtle)throw Error('Password protection requires HTTPS or localhost and Web Crypto.')
+ const password=await filePassword(saving)
+ if(password===null)return null
+ const salt=saving?crypto.getRandomValues(new Uint8Array(16)):bytes.slice(8,24)
+ const iv=saving?crypto.getRandomValues(new Uint8Array(12)):bytes.slice(24,36)
+ const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey'])
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt},material,{name:'AES-GCM',length:256},false,[saving?'encrypt':'decrypt'])
+ const params={name:'AES-GCM',iv,additionalData:lockMagic}
+ if(saving)return new Blob([lockMagic,salt,iv,await crypto.subtle.encrypt(params,key,bytes)])
+ try{return new TextDecoder('utf-8',{fatal:true}).decode(await crypto.subtle.decrypt(params,key,bytes.slice(36)))}
+ catch{throw Error('Unable to unlock this file. Check the password or select an intact backup.')}
+}
+async function saveReview(protect){
  if(!session)return
  fileError()
  if(acceptanceDrafts.size){
@@ -1141,17 +1211,37 @@ $('save-session').onclick=()=>{
  }
  const serialized=JSON.stringify({format:'briefready-review-v1',session,held:[...held],drafts,draftArchive,acceptanceRecords,acceptanceArchive,pendingText:$('reply-text').value,pendingChoice:pendingChoice()},null,2)
  if(new Blob([serialized]).size>BriefWorkflow.MAX_REVIEW_BYTES){fileError('Editable review exceeds the 2 MB restore limit. Save the full text to preserve the work, then reduce draft size.');return}
+ if(protect){
+  const saved=snapshot()
+  try{
+   const locked=await protectedReview(new TextEncoder().encode(serialized),true)
+   if(!locked)return
+   if(snapshot()!==saved)throw Error('The review changed. Save the current version again.')
+   downloadFile('BriefReady-review.brlocked',locked,'application/octet-stream')
+   exportedSnapshot=saved;syncLeaveGuard();note('Protected backup requested. Check your downloads before closing.')
+  }catch(error){fileError(error.message||'Protected download failed. No plain file was generated.')}
+  return
+ }
  try{downloadFile('BriefReady-editable-review.json',serialized,'application/json')}catch{fileError('Could not download the editable review. Your workspace is unchanged.');return}
  exportedSnapshot=snapshot();syncLeaveGuard();note('Editable review download requested. Check that the file is saved before closing. Keep it private.')
 }
-$('save-session-editor').onclick=$('save-session').onclick
+$('save-session').onclick=$('save-session-editor').onclick=()=>saveReview(false)
+$('protect-save').onclick=()=>saveReview(true)
 $('load-session').onchange=async e=>{
  const file=e.target.files?.[0];e.target.value='';if(!file)return
  const sequence=++restoreSequence, before=snapshot()
  try{
   fileError()
-  if(file.size>BriefWorkflow.MAX_REVIEW_BYTES)throw Error('Review file is too large.')
-  const contents=await file.text()
+  const locked=/\.brlocked$/i.test(file.name)
+  if(file.size>BriefWorkflow.MAX_REVIEW_BYTES+(locked?52:0))throw Error('Review file is too large.')
+  let contents
+  if(locked){
+   const bytes=new Uint8Array(await file.arrayBuffer())
+   if(sequence!==restoreSequence)return
+   if(bytes.length<=52||!lockMagic.every((v,i)=>bytes[i]===v))throw Error('Invalid protected review file.')
+   contents=await protectedReview(bytes,false)
+   if(contents===null)return
+  }else contents=await file.text()
   if(sequence!==restoreSequence)return
   if(snapshot()!==before){fileError('Your workspace changed while reading the file. Nothing was replaced. Select the file again to restore it.');return}
   const data=JSON.parse(contents)
@@ -1167,7 +1257,11 @@ $('load-session').onchange=async e=>{
   const prepared={view:restored,drafts:Drafts.makeCompact(restored.report),detail:Drafts.make(restored.report),states:RequirementLifecycle.project(restored.report,restored.eff.text)}
   if(data.pendingChoice!==undefined&&(data.pendingChoice===null||typeof data.pendingChoice!=='object'||Array.isArray(data.pendingChoice)))throw Error('Invalid saved reply selection.')
   const choice={...(data.pendingChoice||{question:'',clause:'',mode:'append'})}
-  if(!['append','pages','clause'].includes(choice.mode)||typeof choice.question!=='string'||typeof choice.clause!=='string'||
+  if(choice.mode==='multiple'){
+   const available=new Set(BriefWorkflow.clauses(restored.eff).map(item=>JSON.stringify(item)))
+   if(!Array.isArray(choice.selections)||choice.selections.some(item=>!available.delete(JSON.stringify(item))))throw Error('Invalid saved sentence selection.')
+  }
+  if(!['append','pages','clause','multiple'].includes(choice.mode)||typeof choice.question!=='string'||typeof choice.clause!=='string'||
    choice.question.length>200||/[\u0000-\u001f\u007f]/u.test(choice.question)||
    choice.clause&&(choice.mode!=='clause'||!BriefWorkflow.clauses(restored.eff).some(c=>JSON.stringify(c)===choice.clause)))throw Error('Invalid saved reply selection.')
   const retired=choice.question&&!restored.report.questions.some(q=>q.id===choice.question)
@@ -1180,6 +1274,10 @@ $('load-session').onchange=async e=>{
   const drift=data.drafts.some((draft,i)=>draft!==originals[i])
   drafts=data.drafts.slice();$('reply-text').value=data.pendingText||'';invalidateReply();render(0)
   $('reply-mode').value=choice.mode;$('reply-question').value=choice.question;$('replace-clause').value=choice.clause
+  if(choice.mode==='multiple'){
+   const selected=new Set(choice.selections.map(item=>JSON.stringify(item)))
+   for(const input of $('multiple-list').querySelectorAll('input'))input.checked=selected.has(input.value)
+  }
   updateGuidance();$('client-workflow').open=!!data.pendingText;syncLeaveGuard();note(retired||next.events.some(e=>e.historicalDecision)?'Editable review restored. Some older decision links are no longer eligible; review the history and pending reply.':drift?'Editable review restored. Saved drafts differ from regenerated scope; review findings before sharing.':'Editable review restored.')
  }catch(error){if(sequence===restoreSequence)fileError(error.message||'The selected file could not be restored.')}
 }

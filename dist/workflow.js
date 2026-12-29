@@ -226,7 +226,7 @@
   return {changes,readiness,added:after.tasks.filter(t=>!before.tasks.includes(t)),removed:before.tasks.filter(t=>!after.tasks.includes(t)),stale:after.staleAnswers.filter(a=>!before.staleAnswers.some(b=>b.messageId===a.messageId)),
    superseded:after.supersededAnswers.filter(a=>!before.supersededAnswers.some(b=>b.messageId===a.messageId))}
  }
- function preview(session,text,{mode='append',clause=null,questionId=null}={},held=new Set()){
+ function preview(session,text,{mode='append',clause=null,selections=null,questionId=null}={},held=new Set()){
   requireText(text,3000)
   if(session.events.length>=MAX_EVENTS)throw Error('Reply history is full. Export the review before starting a fresh session.')
   if(activeMessages(session).some(m=>canon(m.text)===canon(text)))throw Error('This message has already been accepted.')
@@ -237,6 +237,15 @@
    const exact=clauses(before.eff).find(x=>clause&&x.messageId===clause.messageId&&x.start===clause.start&&x.end===clause.end)
    if(!exact)throw Error('Select a current source clause to replace.')
    replace=[exact]
+  }else if(mode==='multiple'){
+   // Resolve every target against the same current revision before changing any.
+   if(!Array.isArray(selections)||selections.length<2||selections.length>12)throw Error('Select 2 to 12 sentences to replace together.')
+   const available=clauses(before.eff)
+   for(const choice of selections){
+    const exact=available.find(x=>x.messageId===choice?.messageId&&x.start===choice.start&&x.end===choice.end&&x.quote===choice.quote)
+    if(!exact||replace.includes(exact))throw Error('Choose distinct sentences from the current review.')
+    replace.push(exact)
+   }
   }else if(mode!=='append')throw Error('Unknown reply mode.')
   const q=questionId?before.report.questions.find(q=>q.id===questionId):null
   if(questionId&&!q)throw Error('This question changed. Select a current question.')
@@ -295,7 +304,7 @@
    // A rule update may retire a question. Replay exactly the same evidence,
    // but retain the old decision as inert history, never as an answered fact.
    const historical=e.historicalDecision||oldId&&!audit(s,held).report.questions.some(q=>q.id===oldId)&&oldId
-   const p=preview(s,e.text,{mode:e.mode,clause:e.mode==='clause'?e.replace?.[0]:null,questionId:historical?null:oldId||null},held)
+   const p=preview(s,e.text,{mode:e.mode,selections:e.mode==='multiple'?e.replace:null,clause:e.mode==='clause'?e.replace?.[0]:null,questionId:historical?null:oldId||null},held)
    if(JSON.stringify(p.event.replace)!==JSON.stringify(e.replace))throw Error('Replacement evidence does not match the saved messages.')
    s=commit(s,p,e.status!=='rejected')
    if(historical)s.events.at(-1).historicalDecision=historical

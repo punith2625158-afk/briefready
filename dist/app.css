@@ -127,7 +127,7 @@ dialog p{color:var(--muted)}
 dialog::backdrop{background:#151a2366}
 .notice{padding:14px;background:var(--tone);border-radius:9px;margin:18px 0 0}
 #manual-text{height:40vh;margin:15px 0}
-#status:not(:empty){position:fixed;z-index:4;bottom:16px;left:50%;transform:translateX(-50%);background:#1b213a;color:white;font-size:.94rem;text-align:center;box-shadow:0 5px 18px #21272f40;padding:12px 18px;border-radius:12px;width:max-content;max-width:calc(100% - 28px)}
+#status:not(:empty){position:fixed;z-index:4;bottom:16px;inset-inline:0;margin-inline:auto;overflow-wrap:anywhere;background:#1b213a;color:white;font-size:.94rem;text-align:center;box-shadow:0 5px 18px #21272f40;padding:12px 18px;border-radius:12px;width:max-content;max-width:calc(100% - 28px)}
 .clipboard{position:fixed;left:-9999px;top:0}
 @media(max-width:1120px){
  .wrap{width:calc(100% - 48px)}
@@ -849,3 +849,31 @@ footer a{display:inline-flex;align-items:center;min-height:44px;padding-inline:4
  .writing {margin-block:16px}
  #quick-launch-demo,#quick-demo {max-width:100%;white-space:normal;text-align:center}
 }
+
+#multiple-box{min-inline-size:0;margin:12px 0 0;padding:8px;border:1px solid var(--line);border-radius:8px}
+#multiple-list{max-height:18rem;overflow-y:auto;overscroll-behavior:contain;padding:4px}
+#multiple-list label{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;overflow-wrap:anywhere;cursor:pointer;font-weight:500}
+#multiple-list label+label{border-top:1px solid var(--line)}
+#multiple-list input{flex:0 0 20px;width:20px;height:20px;accent-color:var(--brand)}
+#multiple-list label:focus-within{outline:2px solid var(--brand);outline-offset:1px}
+@media(max-width:520px){.workflow-card summary,.review-disclosure>summary{min-height:44px;padding-block:10px}.workflow-card select{min-height:44px}}
+#file-lock input{display:block;width:100%;min-height:44px;margin:6px 0 12px;font:inherit;border:1px solid var(--muted);border-radius:6px;padding:8px}
+#file-lock input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+#file-lock #lock-error{color:#9b271e}
+#protect-save{min-height:44px;text-decoration:underline}
+@media(max-width:520px){
+ #review-guide{padding:8px 10px}
+ .workflow-card:not([open]){margin:6px 0;padding:0 10px}
+ #tabs{padding:4px}
+ #tabs button{padding:6px 4px;min-height:44px}
+ .first-action{padding:9px}
+ .first-action-grid>div{padding:9px}
+}
+/* Long source sentences must not set the minimum width of a native select. */
+#client-workflow,#replace-clause-box,#reply-preview{min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere}
+#client-workflow select{inline-size:100%;min-inline-size:0;max-inline-size:100%;text-overflow:ellipsis;overflow:hidden}
+#replace-clause-box{contain:inline-size;overflow-x:auto;padding:4px}
+#client-workflow[open]{overflow-x:auto}
+#client-workflow :is(p,li,span,pre){word-break:break-word;white-space:normal}
+#client-workflow pre.workflow-pre{white-space:pre-wrap}
+#reply-preview .actions button{min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere}

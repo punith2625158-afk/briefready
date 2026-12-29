@@ -26,6 +26,11 @@ const Drafts = (() => {
    if(id==='Website'&&values.length===1&&/^(?:web\s?site|site)$/i.test(values[0]))return label+' the website'+quantity
    if(values.length===1&&r.facts.some(f=>f.id==='Task dependency'&&f.quote===values[0]))return verbs[id]+' '+id.toLowerCase()+' after its prerequisite is available'
    if(id==='Payments'){
+    // Retain every quote in the findings while naming guest checkout once.
+    if(values.some(v=>/^guest check[ -]?out(?: only)?$/i.test(v))){
+     const generic=values.findIndex(v=>/^check[ -]?out$/i.test(v))
+     if(generic!==-1)values.splice(generic,1)
+    }
     const conditions=constraints.filter(f=>f.id==='Payment suspension')
     if(conditions.length)return label+' '+values.join(', ')+' — '+conditions.map(f=>f.quote).join(' / ')
    }
@@ -151,7 +156,7 @@ const Drafts = (() => {
   const open=unique([...critical,...questions.map(q=>q.q),...waiting.map(q=>q.q+' (after '+q.blockedBy.join(', ')+')'),...(r.gaps||[]).filter(g=>!asked.has(g)).map(g=>'Confirm '+g.toLowerCase()+'.')])
   const shortlist=open.slice(0,Math.max(5,critical.length))
   const stale=unique((r.staleAnswers||[]).map(a=>'- Needs review · '+a.id+' — '+a.reason))
-  const briefQuestions=shortlist.map(q=>'- '+q).concat(open.length>shortlist.length?['- '+(open.length-shortlist.length)+' more decisions in the Questions section. Review them before agreement.']:[])
+  const briefQuestions=shortlist.map(q=>'- '+q).concat(open.length>shortlist.length?['- '+(open.length-shortlist.length)+' more '+(open.length-shortlist.length===1?'decision':'decisions')+'. See the client handoff for the full list.']:[])
   const limited=!!(r.limited||assessment?.summary?.reviewLimited)
   const status=limited?'Analysis limited — split the request before committing work.':hold.length||readinessBlocked.length||questions.some(q=>q.w>=9)||waiting.some(q=>q.w>=9)||blockingIssueCount(r)||r.conflicts?.length?'Blocked by critical decisions':!scope.length?'Scope not established':open.length||unresolved.length?'Clarification needed':'No detected blockers — still requires client approval.'
   return {scope,excluded,issues,hold,readinessBlocked,constraints,unresolved,open,briefQuestions,stale,status,limited}
@@ -275,7 +280,9 @@ const Drafts = (() => {
  return text
  // Conventional environment variable names are matched as complete keys;
  // redact only the assigned value, keeping adjacent configuration fields.
- .replace(/(?<![\w-])(["']?)(AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN|OPENAI_API_KEY|ANTHROPIC_API_KEY|GOOGLE_API_KEY|GITHUB_TOKEN|GH_TOKEN|VERCEL_TOKEN|STRIPE_SECRET_KEY)\1([ \t]*[:=][ \t]*)("(?:\\[^\r\n]|[^"\\\r\n])*"|'(?:\\[^\r\n]|[^'\\\r\n])*'|[^\s,;'"{}\[\]]+)/g,(_,q,key,sep,value)=>q+key+q+sep+(/["']/.test(value[0])?value[0]+'[SECRET REDACTED]'+value[0]:'[SECRET REDACTED]'))
+ .replace(/(?<![\w-])(["']?)(N8N_API_KEY|N8N_ENCRYPTION_KEY|AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN|OPENAI_API_KEY|ANTHROPIC_API_KEY|GOOGLE_API_KEY|GITHUB_TOKEN|GH_TOKEN|VERCEL_TOKEN|STRIPE_SECRET_KEY)\1([ \t]*[:=][ \t]*)("(?:\\[^\r\n]|[^"\\\r\n])*"|'(?:\\[^\r\n]|[^'\\\r\n])*'|[^\s,;'"{}\[\]]+)/g,(_,q,key,sep,value)=>q+key+q+sep+(/["']/.test(value[0])?value[0]+'[SECRET REDACTED]'+value[0]:'[SECRET REDACTED]'))
+ // International numbers with explicit country prefix, including spaced groups.
+ .replace(/(?<![\w+])\+(?:\d[ .()-]?){7,14}\d(?!\d)/g,'[PHONE REDACTED]')
  // Userinfo is confined to the authority, before the final @. Apply
  // before e-mail recognition so that the destination host is retained.
  .replace(/\b(https?:\/\/)[^/\s?#<>"']+@/gi,'$1[USERINFO REDACTED]@')

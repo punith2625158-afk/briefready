@@ -36,6 +36,16 @@
       if(!quote||unsafe.test(quote))continue
       if(values.length>=200||quote.length>2000)return {values:[],limited:true}
       const start=m.index+m[0].indexOf(quote)
+      // The first pass splits contrast clauses. Keep the same source span
+      // for a complete named dependency, without splitting dates or conditions.
+      const contrast=/,?\s+but\s+/i.exec(quote)
+      if(contrast&&source[start+quote.length]!=='?'&&taskRelation(quote.slice(0,contrast.index))&&
+         !/\b(?:if|unless|except|only|when|guests?|optional|sometimes|maybe|may|might|could)\b/i.test(quote.slice(contrast.index))){
+        const right=contrast.index+contrast[0].length
+        values.push({quote:quote.slice(0,contrast.index),at:start},{quote:quote.slice(right),at:start+right})
+        if(values.length>200)return {values:[],limited:true}
+        continue
+      }
       const split=/,\s*(?:and\s+)?(?=(?:move|reschedule|change)\s+(?:the\s+)?launch(?:\s+date)?\s+to\b)/i.exec(quote)
       if(split){
         const left=quote.slice(0,split.index).trimEnd(),right=quote.slice(split.index+split[0].length)
@@ -87,7 +97,8 @@
   function taskRelation(text){
     const m=/^(?:the\s+)?(.+?)\s+(?:requires?|depends? on|needs?)\s+(?:the\s+)?(.+)$/i.exec(text)
     if(!m)return null
-    const task=taskId(m[1]),requires=taskId(m[2])
+    const operand=label=>/^check[ -]?out$/i.test(label)?'Payments':taskId(label)
+    const task=operand(m[1]),requires=operand(m[2])
     return task&&requires&&task!==requires?{task,requires}:null
   }
   function storageObject(label){
@@ -426,7 +437,7 @@
         refinements.push({type:'data-export-ban',evidence:e})
       }
       if((p=/^(?:please\s+)?(?:provide|add|enable|implement|build)\s+(?:an?\s+|the\s+)?(?:CSV|PDF|Excel|XLSX|JSON)\s+export\s+of\s+(?:the\s+)?(production|test|sample|demo)\s+data$/i.exec(e.quote)))exportOrders.push({object:clean(p[1]),e})
-      if(/^(?:guest checkout is required|(?:add|provide|support|enable) guest checkout)$/i.test(e.quote))guestRules.push(e)
+      if(facts.some(f=>f.id==='Checkout access'&&f.at===e.at)||/^(?:guest checkout is required|(?:add|provide|support|enable) guest checkout)$/i.test(e.quote))guestRules.push(e)
       if(/^(?:(?:all )?customers|everyone|all users)\s+must\s+(?:sign[ -]?in|log[ -]?in)\s+before\s+(?:they can\s+)?(?:checkout|check out)$/i.test(e.quote))loginRules.push(e)
       if(/^(?:(?:build|create)\s+an?\s+|the\s+)?(?:app|application)\s+(?:that\s+)?(?:must|shall)\s+(?:run|work|operate|function)\s+(?:(?:entirely|fully|completely)\s+offline|without\s+(?:an?\s+|the\s+)?(?:internet|network)(?:\s+(?:access|connection))?)$/i.test(e.quote)||known.has('App')&&!known.has('Website')&&/^(?:it|the app|the application)\s+must\s+(?:run|work|operate|function)\s+offline$/i.test(e.quote))offlineRules.push(e)
       if(/^(?:every|all)\s+(?:app\s+)?(?:actions?|operations?)\s+(?:must\s+call\s+(?:an?\s+|the\s+)?online\s+API|(?:requires?|must\s+(?:have|use))\s+(?:an?\s+|the\s+)?(?:internet|network)\s+(?:connection|access))$/i.test(e.quote)||/^(?:every|all)\s+(?:user|app)\s+(?:actions?|operations?)\s+(?:must|shall)\s+require\s+(?:an?\s+)?(?:active\s+)?(?:network|internet)\s+connection$/i.test(e.quote))onlineRules.push(e)
@@ -580,6 +591,17 @@
         const value=numWords.includes(clean(m[1]))?numWords.indexOf(clean(m[1])):Number(m[1])
         const deictic=/\breplace\s+that\b/i.test(s)
         if(value>0&&(!deictic||initialPages.length===1&&values[values.indexOf(e)-1]===initialPages[0].e))revisedPages.push({e,value})
+      }
+      // A conditional gate cannot safely be applied to every user.
+      const condition=!question&&/^([^,]{1,100}?)(?:,?\s+but)?\s+(?:only if|unless|except when|only when|guests? (?:may|can) skip)\s+.+$/i.exec(s)
+      const conditional=condition&&taskRelation(condition[1])
+      if(conditional){
+        const {task,requires}=conditional
+        refinements.push({type:'conditional-dependency',task,requires,evidence:e})
+        const applies=known.has(task)&&!facts.some(f=>f.id===task&&f.kind==='Excluded')
+        issue('conditional-prerequisite',[task],'Confirm the prerequisite exception',
+          'The prerequisite applies only in some circumstances. Confirm the alternative before committing this work.',
+          [e],'When is '+requires.toLowerCase()+' required for '+task.toLowerCase()+', and what should happen in the other cases?',applies?'blocker':'review',applies?[task]:[])
       }
       const relation=!question&&taskRelation(s)
       if(relation){
@@ -804,8 +826,8 @@
         const text=e.quote
         if(/^(?:(?:the )?(?:app|application|system) must maintain strict zero-knowledge privacy where )?no plaintext user data (?:may be|must be|is ever|is) stored on disk\b/i.test(text))noPlaintext.push(e)
         if(/^(?:customer support agents must be able to search all historical user messages)$|^.+no plaintext user data is ever stored on disk, while simultaneously providing real-time full[- ]text search indexing across all historical user messages for customer support agents$/i.test(text))historySearch.push(e)
-        const pii=/^(?:we|the system|the app) (?:do not|does not|must not|shall not) store (?:any )?(?:personally identifiable information|personal identifiable information|PII)$/i
-        const retention=/^(?:we require|we must retain|the system must retain) full chat history(?: retention)? for (?:\d{1,4}|one|two|three|four|five|six|seven|eight|nine|ten) (?:days?|weeks?|months?|years?)$/i
+        const pii=/^(?:(?:we|the system|the app) )?(?:do not|does not|must not|shall not|never) (?:store|retain) (?:any )?(?:personally identifiable information|personal identifiable information|personal (?:information|data)|PII)$/i
+        const retention=/^(?:we require|we must retain|the system must retain|retain|keep|store) (?:the )?full chat history(?: retention)? for (?:\d{1,4}|one|two|three|four|five|six|seven|eight|nine|ten) (?:days?|weeks?|months?|years?)$/i
         if(pii.test(text))noPII.push(e)
         if(retention.test(text))historyRetention.push(e)
         const joined=/^(.+?),\s+but\s+(.+)$/i.exec(text)
@@ -816,7 +838,7 @@
       }
       for(const e of noPlaintext)refinements.push({type:'explicit-policy',id:'Privacy',remove:[],evidence:e})
       for(const e of noPII)refinements.push({type:'explicit-policy',id:'Privacy',remove:['Store'],evidence:e})
-      for(const e of historyRetention)refinements.push({type:'explicit-policy',id:'Retention',remove:['Chat','Timing'],evidence:e})
+      for(const e of historyRetention)refinements.push({type:'explicit-policy',id:'Retention',remove:['Chat','Timing','Store'],evidence:e})
       if(noPlaintext.length&&historySearch.length){
         for(const e of historySearch)refinements.push({type:'privacy-search-review',evidence:e})
         issue('privacy-search-boundary',['Search'],'Search privacy boundary needs clarification',
@@ -1121,16 +1143,17 @@
       const groups=new Map()
       const operators='(under|over|at least|at most|no fewer than|no less than|no more than|more than|greater than|less than|fewer than|below|above|up to|exactly)'
       const rowBound=new RegExp('^'+operators+'\\s+(\\d{1,9})\\s+rows?$','i')
-      const timeBound=new RegExp('^'+operators+'\\s+(\\d{1,9}(?:\\.\\d{1,3})?)\\s*(ms|milliseconds?|s|seconds?)$','i')
+      const timeBound=new RegExp('^'+operators.replace('(under','(within|under')+'\\s+(\\d{1,9}(?:\\.\\d{1,3})?)\\s*(ms|milliseconds?|s|seconds?)$','i')
       for(const e of statements){
-        const rows=/^(?:the\s+)?(reports?|dashboard(?: reports?)?)\s+(?:must|shall)\s+(?:show|display|contain)\s+(.+)$/i.exec(e.quote)
-        const time=/^(?:the\s+)?(?:(dashboard|website|site|app|application|search|report|api)\s+)?response time\s+(?:must|shall)\s+be\s+(.+)$/i.exec(e.quote)
+        const rows=/^(?:the\s+)?(reports?|dashboard(?: reports?)?)\s+(?:must|shall|should)\s+(?:show|display|contain)\s+(.+)$/i.exec(e.quote)
+        const load=/^(?:the\s+)?(dashboard|website|site|app|application|search|report)\s+(?:must|shall)\s+load\s+(?:in\s+)?(.+)$/i.exec(e.quote)
+        const time=load||/^(?:the\s+)?(?:(dashboard|website|site|app|application|search|report|api)\s+)?response time\s+(?:must|shall)\s+be\s+(.+)$/i.exec(e.quote)
         const match=rows||time
         if(!match)continue
         const subject=clean(match[1]||'unspecified'),task=rows?(/^reports?$/.test(subject)?'Report':'Dashboard'):({'unspecified':'Unspecified','api':'API','site':'Website','application':'App'}[subject]||taskId(subject))
         if(!task)continue
         // Rows of a dashboard and rows of its reports need not be identical.
-        const metric=rows&&/reports?$/.test(subject)?'report row count':rows?'row count':'response time'
+        const metric=rows&&/reports?$/.test(subject)?'report row count':rows?'row count':load?'load time':'response time'
         const key=task+'|'+metric
         const parsed=match[2].split(/\s+and\s+/i).map(part=>{
           const m=(rows?rowBound:timeBound).exec(part)
@@ -1145,9 +1168,10 @@
             value=Number(whole)*scale+Number(decimal.padEnd(3,'0'))*scale/1000
           }
           if(!Number.isSafeInteger(value)||value<0)return null
-          return {value,lower:/^(?:at least|no fewer than|no less than|more than|greater than|above|over|exactly)$/.test(op),upper:/^(?:at most|no more than|less than|fewer than|below|under|up to|exactly)$/.test(op),strict:/^(?:under|over|more than|greater than|above|less than|fewer than|below)$/.test(op),e}
+          return {value,lower:/^(?:at least|no fewer than|no less than|more than|greater than|above|over|exactly)$/.test(op),upper:/^(?:within|at most|no more than|less than|fewer than|below|under|up to|exactly)$/.test(op),strict:/^(?:under|over|more than|greater than|above|less than|fewer than|below)$/.test(op),e}
         })
         if(!parsed.length||parsed.some(b=>!b))continue
+        if((rows||load)&&known.has(task))refinements.push({type:'explicit-policy',id:'Acceptance',remove:[],evidence:e})
         if(!groups.has(key))groups.set(key,{task,metric,rows:!!rows,bounds:[]})
         groups.get(key).bounds.push(...parsed)
       }
@@ -1214,7 +1238,7 @@
       if(missing.length){
         issue('dependency-scope-unconfirmed',[e.task,e.requires],'Dependency scope needs confirmation',
           'The explicit relationship establishes a prerequisite, not permission to build work that is only mentioned inside that relationship.',
-          e.evidence,'Confirm whether '+missing.join(' and ').toLowerCase()+' belong in this release.','blocker',[e.task])
+          e.evidence,'Should '+missing.join(' and ').toLowerCase()+' be included in this release?', 'blocker',[e.task],missing.slice().sort().join('|'))
       }
     }
     const edgeCount=taskEdges.length
@@ -1259,6 +1283,8 @@
           const excluded=standaloneFacts.some(f=>f.id===cur.id&&f.kind==='Excluded')&&!standaloneFacts.some(f=>f.id===cur.id&&(f.conflict||f.kind==='Required'))
           issue('blocked-prerequisite',[e.task],'Task has a blocked prerequisite',
             'Explicit dependency path: '+path.join(' → ')+'. Resolve the prerequisite before committing this task.',evidence,
+            excluded&&cur.id==='Login'&&e.task==='Payments'&&/checkout/i.test(e.evidence[0]?.quote)?
+             'Login is excluded. Should checkout allow guests, or should we defer checkout?':
             excluded?cur.id+' is excluded. Can '+e.task.toLowerCase()+' use an existing alternative, or should we defer it?':
              'Can '+e.task.toLowerCase()+' proceed before '+cur.id.toLowerCase()+' is resolved?','blocker',[e.task])
           queue.push({id:e.task,path,evidence})
@@ -1390,6 +1416,10 @@
           return {...rest,kind:r.type==='pages-original'?'Constraint':'Unclear',...(r.type==='pages-proposal'?{revision:'proposed'}:{})}
         })
         removeQuestions.add('Pages')
+      }else if(r.type==='conditional-dependency'){
+        for(const f of facts)if(isIn(f,e)&&f.id==='Review wording')removeQuestions.add('Review wording · '+f.at)
+        removeEvidence(e,['Review wording','Task dependency',r.task,r.requires])
+        add('Task dependency','Unclear',e)
       }else if(r.type==='task-dependency'){
         removeEvidence(e,['Review wording',r.task,r.requires]);add('Task dependency','Constraint',e)
       }else if(r.type==='cycle-subject'){
