@@ -1155,10 +1155,16 @@
     }
     function taskAliasesHas(v){return typeof v==='string'&&[...taskAliases.values()].includes(v)}
     const taskEdges=edges.filter(e=>e.relation==='dependency')
-    taskEdges.forEach(include)
     const insideTaskEdge=f=>taskEdges.some(e=>e.evidence.some(q=>f.at>=q.at&&f.at+f.quote.length<=q.at+q.quote.length))
     const standaloneFacts=facts.filter(f=>!insideTaskEdge(f))
+    // Keep stated relationships for impact analysis, but do not require
+    // prerequisites for a task unambiguously outside the current delivery.
+    // An excluded prerequisite of a still-active task remains a blocker.
+    const outsideScope=id=>standaloneFacts.some(f=>f.id===id&&f.kind==='Excluded')&&
+      !standaloneFacts.some(f=>f.id===id&&(f.conflict||f.kind==='Required'||f.kind==='Unclear'))
+    taskEdges.filter(e=>!outsideScope(e.task)).forEach(include)
     for(const e of taskEdges){
+      if(outsideScope(e.task))continue
       const available=standaloneFacts.some(f=>f.id==='Existing work'&&[...taskAliases].some(([alias,id])=>id===e.requires&&new RegExp('\\b'+escapeRegExp(alias)+'\\b','i').test(f.quote)))
       const missing=[e.task,e.requires].filter(id=>!(id===e.requires&&available)&&!standaloneFacts.some(f=>f.id===id&&['Required','Excluded','Unclear'].includes(f.kind)))
       if(missing.length){
@@ -1172,7 +1178,7 @@
       for(const g of base.graph?.edges||[]){
         // Recover an existing stated dependency clause only if it can be grounded.
         const evidence=values.filter(e=>g.task&&g.requires&&new RegExp('^'+escapeRegExp(g.task)+'\\s+(?:depends on|requires completion of|can only start after)\\s+'+escapeRegExp(g.requires)+'$','i').test(e.quote))
-        include({task:g.task,requires:g.requires,evidence:refs(evidence)})
+        if(!outsideScope(g.task))include({task:g.task,requires:g.requires,evidence:refs(evidence)})
       }
       // Explicit excluded tasks are starting blockers; do not invent tasks from dependency text alone.
       const roots=new Map(),reachable=new Set()
