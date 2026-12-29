@@ -157,7 +157,7 @@
  // phrases first so "no less than" cannot be parsed as a strict upper bound.
  const operators=Object.freeze({'within':'<=','at most':'<=','no more than':'<=','no greater than':'<=','under':'<','less than':'<','fewer than':'<','at least':'>=','no less than':'>=','no fewer than':'>=','more than':'>','greater than':'>','over':'>','exactly':'='});
  const comparison='\\b('+Object.keys(operators).join('|').replaceAll(' ','\\s+')+')\\s+';
- const comparisonWords=new RegExp(comparison+'\\d','i');
+ const comparisonWords=new RegExp(comparison+'[+−-]?(?:\\d|\\.\\d)','i');
  const measurement=new RegExp(comparison+'(\\d{1,3}(?:,\\d{3}){1,3}|\\d{1,12}(?:\\.\\d{1,9})?)\\s*(milliseconds?|ms|seconds?|minutes?|hours?|days?|users?|records?|items?|pages?|rows?|columns?|characters?|attempts?|requests?|MiB|GiB|KiB|MB|GB|KB|pixels?|px|%)(?![\\w])','gi');
  const countUnit=/^(users?|records?|items?|pages?|rows?|columns?|characters?|attempts?|requests?)$/;
  const multiplier={ms:1n,millisecond:1n,second:1000n,minute:60000n,hour:3600000n,day:86400000n};

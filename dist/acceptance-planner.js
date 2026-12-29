@@ -38,13 +38,18 @@
     // A single numeric comparison must not silently stand in for extra conditions,
     // rates, compound requirements, or a measurement with unidentified scope.
     const compound=/\b(?:and|or|unless|except|if|not|never|between|when|whenever|without|only|excluding|including|during|approximately|roughly)\b/i.test(c.quote);
+    // A threshold used to trigger another behavior does not prove that behavior.
+    const trigger=!!m&&/\b(?:reject|deny|block|refuse|disable|lock)\b[^.!?]{0,100}\b(?:after|with|containing|having)\s*$/i.test(c.quote.slice(0,m.index));
+    const impossible=!!m&&m.operator==='<'&&decimal(m.value)===0n;
     const suffix=m?c.quote.slice(m.index+m.limit.length).trim():'';
     const residual=!!m&&!/^[.!?]*$/.test(suffix);
     const percentage=!!m&&m.unit==='%';
     const unsupported=m?!unitPattern.test(m.unit)&&!percentage:!matches.length&&comparisonWords.test(c.quote);
-    const bound=m&&!compound&&!residual&&!percentage&&!unsupported&&c.state==='specified'&&c.testable?{operator:m.operator,value:m.value,unit:m.unit}:null;
+    const bound=m&&!compound&&!trigger&&!impossible&&!residual&&!percentage&&!unsupported&&c.state==='specified'&&c.testable?{operator:m.operator,value:m.value,unit:m.unit}:null;
     const missing=[];
     if(compound||matches.length>1||residual)missing.push('Confirm each condition, scope and measurement separately');
+    if(trigger)missing.push('Verify the triggering condition and the resulting behavior separately');
+    if(impossible)missing.push('A non-negative measurement cannot be strictly below zero');
     if(percentage)missing.push('Define the percentage metric, denominator and measurement period');
     if(unsupported)missing.push('Confirm a supported unit and numerical precision');
     if(bound&&/\b(?:load|respond|latency|response time)\w*\b/i.test(c.quote))missing.push('Measurement start and end','Device and network','Representative data volume','Cache conditions');
