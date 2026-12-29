@@ -139,9 +139,21 @@ function dateIsUncertain(token) {
  return !month||month>12||!day||day>new Date(Date.UTC(year||2000,month,0)).getUTCDate()
 }
 
+// A comma inside an explicit payment launch fallback joins the condition
+// to its consequence. Do not turn the consequence into a global exclusion.
+const paymentLaunchFallback=/^(?:however,? )?if (?:the )?(?:third-party )?payment gateway(?: integration)? (?:fails|does not pass) (?:the )?security review,\s*(?:we will|the (?:store|app) will) launch without payments?(?: functionality)?(?: entirely)?$/i
 function *clauses(source) {
  for(const line of source.matchAll(paragraphs)){
-  for(const part of line[0].matchAll(segments)){
+  const parts=[...line[0].matchAll(segments)]
+  for(let i=0;i<parts.length;i++){
+   let part=parts[i]
+   if(i+1<parts.length){
+    const next=parts[i+1]
+    const joined=line[0].slice(part.index,next.index+next[0].length)
+    if(paymentLaunchFallback.test(joined.trim().replace(/[.]$/,''))){
+     part=Object.assign([joined],{index:part.index});i++
+    }
+   }
    const quote=part[0].replace(/^\s*(?:(?:but|however)\s+|[-•*]\s+)/i,'').trim()
      .replace(/(?:\s+(but|however|and)|[.,])$/i,'').trim()
    if(!quote)continue
@@ -392,6 +404,7 @@ function review(source,held=new Set(),{separateReleaseDates=false,taskRelation=n
   if(/^(?:however,? )?if [a-z -]{1,65} (?:fails|is rejected)(?: by [a-z0-9 -]{1,24})?, payments must be disabled(?: entirely)?(?: until further notice)?$/i.test(words)){
    add('Payment suspension','Constraint',s,at);continue
   }
+  if(paymentLaunchFallback.test(words)){add('Payment suspension','Constraint',s,at);continue}
   if(/^(?:the |our )?[a-z -]{0,28}(?:director|manager|lead|officer) has given (?:formal )?approval for [a-z -]{1,120}$/i.test(words)&&!/\b(?:if|unless|until|but|must|add|build|implement|create|not|without)\b/i.test(words)){
    add('Approval','Constraint',s,at);continue
   }
