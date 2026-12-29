@@ -160,19 +160,19 @@ const Drafts = (() => {
   const p=compactParts(r)
   const brief=combine([
    'Draft for client review — not approval or authorization to start work.',
-   block('Confirmed requirements',p.scope.length?p.scope.map(s=>'- '+s):['- No confirmed builder tasks yet.']),
+   block('Confirmed requirements',p.scope.length?p.scope.map(s=>'- '+s):['- No clear tasks yet.']),
    'Status: '+p.status,
    block('Exclusions',p.excluded),
-   block('Resolve before proceeding',p.issues.concat(p.hold.map(x=>'- '+x+' (on hold)'),p.readinessBlocked.map(x=>'- '+x+' — readiness blocked; review acceptance or prerequisites.'))),
+   block('Resolve before proceeding',p.issues.concat(p.hold.map(x=>'- '+x+' (on hold)'),p.readinessBlocked.map(x=>'- '+x+' — check what must be agreed or done first.'))),
    block('Requirements and responsibilities',p.constraints),
    block('Needs clarification',p.unresolved),
    block('Reopened decisions',p.stale),
    block('Open decisions',p.briefQuestions)
   ])
   const checklist=combine([
-   p.scope.length?p.scope.map(s=>'[ ] '+s).join('\n'):'No confirmed builder tasks yet.',
-   p.limited?'Analysis limited — split the request before committing work.':'',
-   block('On hold · To be confirmed',p.hold.map(x=>'- '+x+' (on hold)').concat(p.issues,p.readinessBlocked.map(x=>'- '+x+' — readiness blocked; review acceptance or prerequisites.'),p.unresolved)),
+   p.scope.length?p.scope.map(s=>'[ ] '+s).join('\n'):'No clear tasks yet.',
+   p.limited?'This request is too complex to review fully. Split it before agreeing to work.':'',
+   block('On hold · To be confirmed',p.hold.map(x=>'- '+x+' (on hold)').concat(p.issues,p.readinessBlocked.map(x=>'- '+x+' — check what must be agreed or done first.'),p.unresolved)),
    block('Exclusions',p.excluded),
    block('Requirements and responsibilities',p.constraints),
    block('Reopened decisions',p.stale),
@@ -226,9 +226,9 @@ const Drafts = (() => {
   return combine([
    'Client confirmation requested — draft only, not approval or authorization to start work.',
    p.limited?'Assessment limited. Review smaller, complete scopes before agreeing to a quote.':'Please confirm the scope and outstanding decisions before agreeing to a quote.',
-   block('Requested scope (subject to confirmation)',p.scope.length?p.scope.map(s=>'- '+s):['- No clear builder tasks identified.']),
+   block('Requested scope (subject to confirmation)',p.scope.length?p.scope.map(s=>'- '+s):['- No clear tasks identified.']),
    block('Excluded from scope',p.excluded.length?p.excluded:['- No explicit exclusions detected; confirm boundaries.']),
-   block('Resolve before proceeding',p.issues.concat(p.hold.map(x=>'- '+x+' (on hold)'),p.readinessBlocked.map(x=>'- '+x+' — readiness blocked; review acceptance or prerequisites.'))),
+   block('Resolve before proceeding',p.issues.concat(p.hold.map(x=>'- '+x+' (on hold)'),p.readinessBlocked.map(x=>'- '+x+' — check what must be agreed or done first.'))),
    block('Recorded constraints and responsibilities',p.constraints),
    block('Unresolved wording and held scope',p.unresolved),
    block('Reopened decisions',p.stale),
