@@ -17,7 +17,7 @@
   const taskAliases=new Map([
     ['login','Login'],['authentication','Login'],['export','Export'],['csv export','Export'],['pdf export','Export'],
     ['notifications','Notifications'],['notification','Notifications'],['dashboard','Dashboard'],
-    ['website','Website'],['app','App'],['checkout','Payments'],['payments','Payments'],['payment','Payments'],['booking','Booking'],
+    ['website','Website'],['app','App'],['payments','Payments'],['payment','Payments'],['booking','Booking'],
     ['contact form','Contact form'],['blog','Blog'],['report','Report'],['file upload','File upload'],['file uploads','File upload'],
     ['search','Search'],['map','Map'],['gallery','Gallery'],['profile','Profile'],['chat','Chat'],
     ['data migration','Data migration'],['data pipeline','Data pipeline'],['password reset','Password reset'],
@@ -39,7 +39,8 @@
       // The first pass splits contrast clauses. Keep the same source span
       // for a complete named dependency, without splitting dates or conditions.
       const contrast=/,?\s+but\s+/i.exec(quote)
-      if(contrast&&source[start+quote.length]!=='?'&&taskRelation(quote.slice(0,contrast.index))){
+      if(contrast&&source[start+quote.length]!=='?'&&taskRelation(quote.slice(0,contrast.index))&&
+         !/\b(?:if|unless|except|only|when|guests?|optional|sometimes|maybe|may|might|could)\b/i.test(quote.slice(contrast.index))){
         const right=contrast.index+contrast[0].length
         values.push({quote:quote.slice(0,contrast.index),at:start},{quote:quote.slice(right),at:start+right})
         if(values.length>200)return {values:[],limited:true}
@@ -96,7 +97,8 @@
   function taskRelation(text){
     const m=/^(?:the\s+)?(.+?)\s+(?:requires?|depends? on|needs?)\s+(?:the\s+)?(.+)$/i.exec(text)
     if(!m)return null
-    const task=taskId(m[1]),requires=taskId(m[2])
+    const operand=label=>/^check[ -]?out$/i.test(label)?'Payments':taskId(label)
+    const task=operand(m[1]),requires=operand(m[2])
     return task&&requires&&task!==requires?{task,requires}:null
   }
   function storageObject(label){
@@ -589,6 +591,17 @@
         const value=numWords.includes(clean(m[1]))?numWords.indexOf(clean(m[1])):Number(m[1])
         const deictic=/\breplace\s+that\b/i.test(s)
         if(value>0&&(!deictic||initialPages.length===1&&values[values.indexOf(e)-1]===initialPages[0].e))revisedPages.push({e,value})
+      }
+      // A conditional gate cannot safely be applied to every user.
+      const condition=!question&&/^([^,]{1,100}?)(?:,?\s+but)?\s+(?:only if|unless|except when|only when|guests? (?:may|can) skip)\s+.+$/i.exec(s)
+      const conditional=condition&&taskRelation(condition[1])
+      if(conditional){
+        const {task,requires}=conditional
+        refinements.push({type:'conditional-dependency',task,requires,evidence:e})
+        const applies=known.has(task)&&!facts.some(f=>f.id===task&&f.kind==='Excluded')
+        issue('conditional-prerequisite',[task],'Confirm the prerequisite exception',
+          'The prerequisite applies only in some circumstances. Confirm the alternative before committing this work.',
+          [e],'When is '+requires.toLowerCase()+' required for '+task.toLowerCase()+', and what should happen in the other cases?',applies?'blocker':'review',applies?[task]:[])
       }
       const relation=!question&&taskRelation(s)
       if(relation){
@@ -1132,7 +1145,7 @@
       const rowBound=new RegExp('^'+operators+'\\s+(\\d{1,9})\\s+rows?$','i')
       const timeBound=new RegExp('^'+operators.replace('(under','(within|under')+'\\s+(\\d{1,9}(?:\\.\\d{1,3})?)\\s*(ms|milliseconds?|s|seconds?)$','i')
       for(const e of statements){
-        const rows=/^(?:the\s+)?(reports?|dashboard(?: reports?)?)\s+(?:must|shall)\s+(?:show|display|contain)\s+(.+)$/i.exec(e.quote)
+        const rows=/^(?:the\s+)?(reports?|dashboard(?: reports?)?)\s+(?:must|shall|should)\s+(?:show|display|contain)\s+(.+)$/i.exec(e.quote)
         const load=/^(?:the\s+)?(dashboard|website|site|app|application|search|report)\s+(?:must|shall)\s+load\s+(?:in\s+)?(.+)$/i.exec(e.quote)
         const time=load||/^(?:the\s+)?(?:(dashboard|website|site|app|application|search|report|api)\s+)?response time\s+(?:must|shall)\s+be\s+(.+)$/i.exec(e.quote)
         const match=rows||time
@@ -1158,6 +1171,7 @@
           return {value,lower:/^(?:at least|no fewer than|no less than|more than|greater than|above|over|exactly)$/.test(op),upper:/^(?:within|at most|no more than|less than|fewer than|below|under|up to|exactly)$/.test(op),strict:/^(?:under|over|more than|greater than|above|less than|fewer than|below)$/.test(op),e}
         })
         if(!parsed.length||parsed.some(b=>!b))continue
+        if((rows||load)&&known.has(task))refinements.push({type:'explicit-policy',id:'Acceptance',remove:[],evidence:e})
         if(!groups.has(key))groups.set(key,{task,metric,rows:!!rows,bounds:[]})
         groups.get(key).bounds.push(...parsed)
       }
@@ -1269,6 +1283,8 @@
           const excluded=standaloneFacts.some(f=>f.id===cur.id&&f.kind==='Excluded')&&!standaloneFacts.some(f=>f.id===cur.id&&(f.conflict||f.kind==='Required'))
           issue('blocked-prerequisite',[e.task],'Task has a blocked prerequisite',
             'Explicit dependency path: '+path.join(' → ')+'. Resolve the prerequisite before committing this task.',evidence,
+            excluded&&cur.id==='Login'&&e.task==='Payments'&&/checkout/i.test(e.evidence[0]?.quote)?
+             'Login is excluded. Should checkout allow guests, or should we defer checkout?':
             excluded?cur.id+' is excluded. Can '+e.task.toLowerCase()+' use an existing alternative, or should we defer it?':
              'Can '+e.task.toLowerCase()+' proceed before '+cur.id.toLowerCase()+' is resolved?','blocker',[e.task])
           queue.push({id:e.task,path,evidence})
@@ -1400,6 +1416,10 @@
           return {...rest,kind:r.type==='pages-original'?'Constraint':'Unclear',...(r.type==='pages-proposal'?{revision:'proposed'}:{})}
         })
         removeQuestions.add('Pages')
+      }else if(r.type==='conditional-dependency'){
+        for(const f of facts)if(isIn(f,e)&&f.id==='Review wording')removeQuestions.add('Review wording · '+f.at)
+        removeEvidence(e,['Review wording','Task dependency',r.task,r.requires])
+        add('Task dependency','Unclear',e)
       }else if(r.type==='task-dependency'){
         removeEvidence(e,['Review wording',r.task,r.requires]);add('Task dependency','Constraint',e)
       }else if(r.type==='cycle-subject'){

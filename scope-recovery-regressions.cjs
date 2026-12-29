@@ -59,7 +59,7 @@ test('asks about private chat retention without inventing a chat implementation'
 test('multiple reviewed sentences are reversible together, repeated undo and replay preserve unrelated work',()=>{
  let s=W.create(demo)
  const targets=W.clauses(W.effective(s)).slice(1,3)
- const text='Use guest checkout. The dashboard must display at most 50 rows.'
+ const text='Use guest checkout instead of login. Dashboard should show at most 50 rows.'
  const preview=selections=>W.preview(s,text,{mode:'multiple',selections})
  assert.throws(()=>preview([targets[0],targets[0]]))
  assert.throws(()=>preview([{...targets[0],start:4},targets[1]]))
@@ -72,6 +72,8 @@ test('multiple reviewed sentences are reversible together, repeated undo and rep
  s=W.undo(s)
  assert.ok(!W.audit(s).report.tasks.includes('Chat'))
  assert.ok(W.audit(s).report.tasks.includes('Payments'))
+ assert.ok(!W.audit(s).report.tasks.includes('Login'))
+ assert.ok(W.audit(s).report.facts.some(f=>f.id==='Acceptance'&&f.kind==='Constraint'&&f.quote.includes('50 rows')))
  assert.ok(!W.audit(s).report.scopeIntelligence.issues.some(i=>['blocked-prerequisite','metric-bounds-conflict'].includes(i.kind)))
  const bad=JSON.parse(W.serialize(s));bad.events[0].replace[0].quote='not in the request'
  assert.throws(()=>W.deserialize(JSON.stringify(bad)))
@@ -83,4 +85,18 @@ test('redact sample local identifiers and credentials from exports',()=>{
  const r=D.redactExport('N8N_API_KEY=sample-credential\nContact +91 98765 43210 or qa@example.test. Budget ₹50,000.')
  assert.doesNotMatch(r,/sample-credential|98765|qa@/)
  assert.match(r,/50,000/)
+})
+test('conditional login stays a decision and does not create an unconditional edge',()=>{
+ for(const tail of [', but only if a member signs in',', but guests can skip login',' unless the customer uses guest checkout']){
+  const r=review('Add checkout. Checkout requires login'+tail+'.')
+  assert.equal(r.scopeIntelligence.edges.length,0)
+  assert.ok(r.scopeIntelligence.issues.some(i=>i.kind==='conditional-prerequisite'))
+  assert.ok(!r.tasks.includes('Login')&&!r.tasks.includes('Payments'))
+ }
+})
+test('guest checkout does not commission login or override separately ordered login',()=>{
+ assert.deepEqual(review('Use guest checkout instead of login.').tasks,['Payments'])
+ assert.ok(review('Add login. Use guest checkout instead of login.').tasks.includes('Login'))
+ const r=review('Add checkout pending legal approval.')
+ assert.equal(r.questions.filter(q=>/approve|approval/i.test(q.q)).length,1)
 })

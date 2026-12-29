@@ -492,6 +492,14 @@ function review(source,held=new Set(),{separateReleaseDates=false,taskRelation=n
   if(/^(?:please )?(?:show|display) (?:booking|appointment|reservation) (?:statistics|metrics|totals|counts)$/i.test(words)){
    add('Dashboard metrics','Constraint',s,at);continue
   }
+  // A checkout-specific alternative does not exclude an independently
+  // requested account login elsewhere in the project.
+  if(/^(?:please )?(?:use|provide|support|enable|add) guest checkout (?:instead of|rather than) (?:mandatory |requiring )?(?:login|sign[ -]?in|log[ -]?in)$/i.test(words)&&source[at+s.length]!=='?'){
+   const index=words.search(/guest checkout/i)
+   add('Payments','Required',s.slice(index,index+14),at+index)
+   add('Checkout access','Constraint',s,at)
+   continue
+  }
   const providerLogo=/^(?:please )?(?:use|display|show) (?:a|the) payment provider logo in the footer(?:,? (not (?:a )?checkout))?$/i.exec(words)
   if(providerLogo){
    if(providerLogo[1]){

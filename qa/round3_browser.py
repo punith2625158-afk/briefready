@@ -140,7 +140,7 @@ def revision_checks(b,engine,width,temp):
  assert clause['quote']=='Launch date must be January 4, 2027.',clause
  reply.fill('Launch date must be January 10, 2027.')
  key('Preview changes');expect(box).to_contain_text('Approved content is still required')
- assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),p.evaluate("[...document.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>[e.tagName,e.id,e.className,e.getBoundingClientRect().width]).slice(0,15)")
  assert not errors,errors
  assert all(m=='GET' and u.startswith(url+'/') and body is None for m,u,body in traffic),traffic
  c.close()
@@ -514,7 +514,7 @@ def shop_recovery(browser,engine,width,temp):
  p.get_by_role('button',name='Record a client reply',exact=True).press('Enter')
  p.locator('#reply-mode').select_option('multiple')
  expect(p.locator('#reply-guidance')).to_contain_text('2 to 12')
- p.locator('#reply-text').fill('Use guest checkout. The dashboard must display at most 50 rows.')
+ p.locator('#reply-text').fill('Use guest checkout instead of login. Dashboard should show at most 50 rows.')
  options=p.locator('#multiple-list input')
  options.nth(1).press('Space')
  p.locator('#preview-reply').press('Enter')
@@ -541,6 +541,7 @@ def shop_recovery(browser,engine,width,temp):
   if key!=password:
    expect(p.locator('#review-file-error')).to_contain_text('Unable to unlock')
    expect(p.locator('#reply-text')).to_have_value('Keep this pending reply.')
+ expect(p.locator('#reply-text')).to_have_value('Use guest checkout instead of login. Dashboard should show at most 50 rows.')
  expect(p.locator('#reply-mode')).to_have_value('multiple')
  expect(p.locator('#multiple-list input:checked')).to_have_count(2)
  p.locator('#preview-reply').press('Enter')

@@ -861,3 +861,16 @@ footer a{display:inline-flex;align-items:center;min-height:44px;padding-inline:4
 #file-lock input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
 #file-lock #lock-error{color:#9b271e}
 #protect-save{min-height:44px;text-decoration:underline}
+@media(max-width:520px){
+ #review-guide{padding:8px 10px}
+ .workflow-card:not([open]){margin:6px 0;padding:0 10px}
+ #tabs{padding:4px}
+ #tabs button{padding:6px 4px;min-height:44px}
+ .first-action{padding:9px}
+ .first-action-grid>div{padding:9px}
+}
+/* Long source sentences must not set the minimum width of a native select. */
+#client-workflow,#replace-clause-box,#reply-preview{min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere}
+#client-workflow select{inline-size:0;min-inline-size:100%;max-inline-size:100%;text-overflow:ellipsis}
+#replace-clause-box{contain:inline-size}
+#reply-preview .actions button{min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere}
