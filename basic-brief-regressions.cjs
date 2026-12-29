@@ -335,3 +335,22 @@ test('Client reply persists across save, restore and undo with the original scop
   assert.ok(prior.tasks.includes('Gallery')&&!prior.tasks.includes('Contact form'))
   assert.equal(D.make(prior)[2],D.make(W.audit(s).report)[2])
 })
+
+for(const [list,ids] of [
+  ['Login and payments are optional',['Login','Payments']],
+  ['Blog and a contact form are optional',['Blog','Contact form']],
+  ['Login, search and payments would be nice',['Login','Search','Payments']],
+  ['Search and filters are nice-to-have',['Search','Filters']],
+  ['A gallery and a map are nice to have',['Gallery','Map']],
+  ['Chat and notifications are under consideration',['Chat','Notifications']]
+])test('No commitments from optional lists — '+list,()=>{
+  const r=review('Build a website. '+list+'.')
+  assert.deepEqual(r.tasks,['Website'])
+  for(const id of ids)assert.ok(has(r,id,'Unclear'),id)
+  assert.deepEqual(D.make(r)[2].split('\n').filter(x=>x.startsWith('[ ]')),['[ ] Build the website'])
+})
+test('Independent required work survives a nearby optional list',()=>{
+  const r=review('Login is required. Search and payments are optional.')
+  assert.deepEqual(r.tasks,['Login'])
+  assert.ok(has(r,'Search','Unclear')&&has(r,'Payments','Unclear'))
+})
