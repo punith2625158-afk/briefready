@@ -140,7 +140,14 @@ def revision_checks(b,engine,width,temp):
  assert clause['quote']=='Launch date must be January 4, 2027.',clause
  reply.fill('Launch date must be January 10, 2027.')
  key('Preview changes');expect(box).to_contain_text('Approved content is still required')
- assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),p.evaluate("[...document.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>[e.tagName,e.id,e.className,e.getBoundingClientRect().width]).slice(0,15)")
+ layout=p.evaluate("""() => {
+  const card=document.getElementById('client-workflow')
+  return {width:innerWidth,document:document.documentElement.scrollWidth,
+   card:card.clientWidth,content:card.scrollWidth,
+   overflow:[...card.querySelectorAll('*')].filter(e=>e.scrollWidth>e.clientWidth+1&&e.clientWidth>0)
+    .map(e=>[e.tagName,e.id,e.clientWidth,e.scrollWidth]).slice(0,12)}
+ }""")
+ assert layout['document']<=layout['width'],layout
  assert not errors,errors
  assert all(m=='GET' and u.startswith(url+'/') and body is None for m,u,body in traffic),traffic
  c.close()

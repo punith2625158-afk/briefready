@@ -26,6 +26,11 @@ const Drafts = (() => {
    if(id==='Website'&&values.length===1&&/^(?:web\s?site|site)$/i.test(values[0]))return label+' the website'+quantity
    if(values.length===1&&r.facts.some(f=>f.id==='Task dependency'&&f.quote===values[0]))return verbs[id]+' '+id.toLowerCase()+' after its prerequisite is available'
    if(id==='Payments'){
+    // Retain every quote in the findings while naming guest checkout once.
+    if(values.some(v=>/^guest check[ -]?out(?: only)?$/i.test(v))){
+     const generic=values.findIndex(v=>/^check[ -]?out$/i.test(v))
+     if(generic!==-1)values.splice(generic,1)
+    }
     const conditions=constraints.filter(f=>f.id==='Payment suspension')
     if(conditions.length)return label+' '+values.join(', ')+' — '+conditions.map(f=>f.quote).join(' / ')
    }

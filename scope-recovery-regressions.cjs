@@ -100,3 +100,11 @@ test('guest checkout does not commission login or override separately ordered lo
  const r=review('Add checkout pending legal approval.')
  assert.equal(r.questions.filter(q=>/approve|approval/i.test(q.q)).length,1)
 })
+test('guest alternative refines the checklist but still conflicts with compulsory sign-in',()=>{
+ const r=review('Add checkout. Use guest checkout instead of login.')
+ assert.match(D.makeCompact(r)[2],/^\[ \] Support guest checkout$/m)
+ assert.equal(r.facts.filter(f=>f.id==='Payments').length,2)
+ const conflict=review('Use guest checkout instead of login. All customers must log in before checkout.')
+ assert.ok(conflict.scopeIntelligence.issues.some(i=>i.kind==='guest-checkout-conflict'))
+ assert.ok(!conflict.tasks.includes('Payments'))
+})

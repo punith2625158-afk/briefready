@@ -437,7 +437,7 @@
         refinements.push({type:'data-export-ban',evidence:e})
       }
       if((p=/^(?:please\s+)?(?:provide|add|enable|implement|build)\s+(?:an?\s+|the\s+)?(?:CSV|PDF|Excel|XLSX|JSON)\s+export\s+of\s+(?:the\s+)?(production|test|sample|demo)\s+data$/i.exec(e.quote)))exportOrders.push({object:clean(p[1]),e})
-      if(/^(?:guest checkout is required|(?:add|provide|support|enable) guest checkout)$/i.test(e.quote))guestRules.push(e)
+      if(facts.some(f=>f.id==='Checkout access'&&f.at===e.at)||/^(?:guest checkout is required|(?:add|provide|support|enable) guest checkout)$/i.test(e.quote))guestRules.push(e)
       if(/^(?:(?:all )?customers|everyone|all users)\s+must\s+(?:sign[ -]?in|log[ -]?in)\s+before\s+(?:they can\s+)?(?:checkout|check out)$/i.test(e.quote))loginRules.push(e)
       if(/^(?:(?:build|create)\s+an?\s+|the\s+)?(?:app|application)\s+(?:that\s+)?(?:must|shall)\s+(?:run|work|operate|function)\s+(?:(?:entirely|fully|completely)\s+offline|without\s+(?:an?\s+|the\s+)?(?:internet|network)(?:\s+(?:access|connection))?)$/i.test(e.quote)||known.has('App')&&!known.has('Website')&&/^(?:it|the app|the application)\s+must\s+(?:run|work|operate|function)\s+offline$/i.test(e.quote))offlineRules.push(e)
       if(/^(?:every|all)\s+(?:app\s+)?(?:actions?|operations?)\s+(?:must\s+call\s+(?:an?\s+|the\s+)?online\s+API|(?:requires?|must\s+(?:have|use))\s+(?:an?\s+|the\s+)?(?:internet|network)\s+(?:connection|access))$/i.test(e.quote)||/^(?:every|all)\s+(?:user|app)\s+(?:actions?|operations?)\s+(?:must|shall)\s+require\s+(?:an?\s+)?(?:active\s+)?(?:network|internet)\s+connection$/i.test(e.quote))onlineRules.push(e)

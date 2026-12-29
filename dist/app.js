@@ -946,7 +946,7 @@ function updateGuidance(){
  $('multiple-box').hidden=mode!=='multiple'
  $('reply-guidance').textContent=mode==='pages'?'Give one exact page count. Name the deliverable if there is more than one. Existing limits still apply.':
   mode==='multiple'?'Select 2 to 12 sentences. Your reply replaces them in full as one change. Repeat any details that still apply.':
-  mode==='clause'?'Select a sentence below. Repeat any details that still apply.':
+  mode==='clause'?($('replace-clause').value?'Replacing the full sentence “'+JSON.parse($('replace-clause').value).quote+'”':'Select a sentence below. Repeat any details that still apply.'):
   'Adds evidence alongside the original. To correct an earlier statement, choose a replacement above.'
 }
 function clearComposer(){
