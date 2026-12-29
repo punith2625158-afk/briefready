@@ -110,7 +110,7 @@ const criteria = /\b(?:acceptance criteria|done when|approved when|complete when
 const owns = /^(?:(?:the|our|your|also|and|plus)\s+){0,2}(?:we|i|client|you|team|customer|owner|builder|designer)(?:['’]ll|\s+(?:will|can|shall|must|will not|won't|already|currently|do not|would|may|might|should|are going to))?\s+(?:supply|send|provide|share|write|handle|deliver|have|prepare|supplies|provides|has|sends|writes)\b(?! (?:time|room|budget)\b)|\b(?:provided|supplied|written) by\b/i
 const urls = /(?:https?:\/\/|www\.)[^\s<>]+|[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/gi
 const pageName = /\b(?:home|about(?: us)?|services|pricing|contact(?: us)?|shop|portfolio|FAQ|testimonials|team|products|gallery)\b/gi
-const vague = /\b(?:modern|simple|clean|fast|nice|beautiful|professional|quickly|soon|asap|urgent(?:ly)?|cheap|affordable|user[- ]friendly|easy|sleek|minimal(?:ist)?|intuitive|attractive|cool|basic|scalable|premium|secure|quick|lightweight|high[- ]quality|better|(?:next|this) (?:week|month|weekend)|end of (?:the )?(?:week|month)|tomorrow|today|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/ig
+const vague = /\b(?:modern|simple|clean|fast|nice|beautiful|professional|almost instantly|quickly|soon|asap|urgent(?:ly)?|cheap|affordable|user[- ]friendly|easy|sleek|minimal(?:ist)?|intuitive|attractive|cool|basic|scalable|premium|secure|quick|lightweight|high[- ]quality|better|(?:next|this) (?:week|month|weekend)|end of (?:the )?(?:week|month)|tomorrow|today|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/ig
 const dateWord = /soon|quickly|asap|urgent|tomorrow|next |this |end of|day$/i
 const fieldNames = [
  ['name',/\bnames?\b/i],['email address',/\be-?mails?(?: addresses?)?\b/i],
@@ -757,6 +757,8 @@ function review(source,held=new Set(),{separateReleaseDates=false,taskRelation=n
     if(id==='Payments'&&paymentEmail&&hit.index===paymentEmail.index)continue
     if(id==='Login'&&/^sign[ -]?up$/i.test(hit[0])&&/\b(?:on|during|at)\s*$/i.test(words.slice(0,hit.index)))continue
     if(id==='Store'&&/^e-?commerce$/i.test(hit[0])&&/\bstore\b/i.test(words))continue
+    // A named feature followed by 'system' is one deliverable, not a second app.
+    if(id==='App'&&/^systems?$/i.test(hit[0])&&/\b(?:log[ -]?in|sign[ -]?in|authentication|notifications?|booking|appointment|reservation)\s+$/i.test(words.slice(0,hit.index)))continue
     if(id==='App'&&/^system$/i.test(hit[0])&&approves.test(words))continue
     if(id==='App'&&/^api$/i.test(hit[0])&&(datasets.test(words)||/^(?:the )?api response time (?:must|shall) be /i.test(words)))continue
     // A report as a deliverable differs from a verb such as "report errors".
