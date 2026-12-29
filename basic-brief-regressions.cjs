@@ -76,3 +76,89 @@ test('Conditional exclusions and questions remain open for review',()=>{
     for(const id of ['Login','Payments'])assert.ok(has(r,id,'Unclear'))
   }
 })
+
+// Defect Hunter 13 supplies inputs only. Assertions describe reviewed behavior.
+test('Telemetry storage and an external stream require a transfer decision',()=>{
+  const input='The Website platform must store all user telemetry and personal analytics locally on European servers to comply with regional mandates. Simultaneously, another requirement specifies streaming all raw client telemetry logs directly to an external third-party US analytics vendor in real-time.'
+  const r=review(input)
+  assert.deepEqual(r.tasks,['Website'])
+  const transfer=issue(r,'telemetry-transfer')
+  assert.equal(transfer.severity,'review')
+  assert.equal(transfer.evidence.length,2)
+  for(const e of transfer.evidence)assert.equal(input.slice(e.at,e.at+e.quote.length),e.quote)
+  assert.ok(!issue(review(input.split('.')[0]+'. Do not stream raw telemetry to a US vendor.'),'telemetry-transfer'))
+})
+test('Production sign-off blocks launch without inventing a design task',()=>{
+  const r=review('Build a dashboard. The main Dashboard project requires sign-off from the Security Director before production deployment. The Project Manager clarifies that this review is a release prerequisite and gate, not an added engineering deliverable or design change.')
+  assert.deepEqual(r.tasks,['Dashboard'])
+  assert.deepEqual(r.scopeIntelligence.blockedTasks,['Launch'])
+  assert.match(issue(r,'release-signoff').question,/Security Director/)
+})
+test('Plural pipeline work survives a separate migration exclusion',()=>{
+  const r=review('We need a modern reporting dashboard and automated daily data pipelines for business intelligence. Legacy database migration is explicitly out of scope for this SOW, as historical records will be archived manually by the internal IT team.')
+  assert.ok(r.tasks.includes('Data pipeline'))
+  assert.ok(has(r,'Data migration','Excluded'))
+})
+test('Message speed is quality, not a project due date',()=>{
+  const r=review('The new Chat feature must deliver messages quickly and maintain a high standard of user satisfaction. While performance is important, no numeric latency thresholds or specific usability survey metrics have been defined by the product owner.')
+  assert.ok(has(r,'Quality','Unclear'))
+  assert.ok(!has(r,'Timing','Unclear'))
+})
+test('Separate mandatory and optional features preserve their own status',()=>{
+  const r=review('Login is optional, payments are required.')
+  assert.deepEqual(r.tasks,['Payments'])
+  assert.ok(has(r,'Login','Unclear'))
+})
+test('Withdrawn permission pauses only the named work and survives restoration',()=>{
+  const s=W.create('Add search and login. The client approved search yesterday. The client withdrew approval for search today.')
+  const r=W.audit(W.deserialize(W.serialize(s))).report
+  assert.deepEqual(r.tasks,['Login'])
+  assert.equal(issue(r,'approval-withdrawn').evidence.length,2)
+  assert.doesNotMatch(D.make(r)[2],/^\[ \].*search/im)
+  assert.ok(!issue(review('Add search. Has the client withdrawn approval for search?'),'approval-withdrawn'))
+})
+test('A replacement decision clears a withdrawn approval and undo reinstates it',()=>{
+  const s=W.create('Add search. The client revoked approval for search.')
+  const p=W.preview(s,'The client has approved search.',{mode:'clause',clause:W.clauses(W.effective(s))[1]})
+  const now=W.commit(s,p,true)
+  assert.deepEqual(W.audit(now).report.tasks,['Search'])
+  assert.ok(issue(W.audit(W.undo(now)).report,'approval-withdrawn'))
+})
+for(const [max,min,conflict] of [['under 1 second','at least 1200 ms',true],['under 0.5 s','at least 500 milliseconds',true],['at most 0.5 s','at least 500 ms',false],['under 1 second','over 999 ms',false]]){
+  test('Response bounds '+max+' and '+min,()=>{
+    const r=review('Build a dashboard. Dashboard response time must be '+max+'. Dashboard response time must be '+min+'.')
+    assert.equal(!!issue(r,'metric-bounds-conflict'),conflict)
+  })
+}
+test('An unnamed response target is not assigned to unrelated named services',()=>{
+  const r=review('Response time must be under 1 second. Response time must be at least 1200 ms.')
+  assert.ok(issue(r,'metric-bounds-conflict'))
+  assert.ok(!issue(review('API response time must be under 1 second. App response time must be at least 1200 ms.'),'metric-bounds-conflict'))
+})
+test('Persistent user identifiers trigger a tracking review across sentences',()=>{
+  const input='Do not track users across sessions. Retain raw clickstream logs with persistent user IDs for 30 days.'
+  assert.equal(issue(review(input),'tracking-retention').evidence.length,2)
+  assert.ok(!issue(review(input.replace('with persistent user IDs','without user IDs')),'tracking-retention'))
+})
+test('Checkout retains the bank-transfer-only market exception',()=>{
+  const r=review('The client requests a fully functioning e-commerce store with integrated checkout. The functional overview notes that credit card processing is required for all regions, except that the Latin American market will launch initially with offline bank transfers only.')
+  assert.ok(r.tasks.includes('Payments'))
+  assert.match(issue(r,'regional-payment-exception').detail,/Latin American/)
+})
+test('Rollout support above an always-on ceiling requires a capacity decision',()=>{
+  const input='We are building a new Customer Portal application. The system must support up to 5,000 active users simultaneously during the initial rollout. However, a later section of the specification states that peak capacity must not exceed 1,000 concurrent users at any given time.'
+  const r=review(input)
+  assert.equal(issue(r,'rollout-capacity').evidence.length,2)
+  assert.ok(!issue(review(input.replace('5,000','1,000')),'rollout-capacity'))
+  assert.ok(!issue(review(input.replace('at any given time','during the pilot')),'rollout-capacity'))
+})
+test('API response limits are distinct from app work',()=>{
+  const r=review('The API response time must be below 0.5 seconds. The API response time must be at least 500 milliseconds.')
+  assert.ok(issue(r,'metric-bounds-conflict'))
+  assert.deepEqual(r.tasks,[])
+})
+test('A previous client decision cannot commission a new search feature',()=>{
+  const note='The client approved search yesterday.'
+  assert.deepEqual(review(note).tasks,[])
+  assert.deepEqual(review(note+' Add search.').tasks,['Search'])
+})

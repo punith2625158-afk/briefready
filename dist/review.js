@@ -53,7 +53,7 @@ const terms = [
  ['Barcode scanning',/\b(?:barcode scanning|scan barcodes?|QR code scanning)\b/i],
  ['Data retention',/\b(?:data retention policy|retention period|data deletion policy)\b/i],
  ['Data migration',/\b(?:database migration|data migration|migration utility)\b/i],
- ['Data pipeline',/\b(?:data pipeline|ETL pipeline|data ingestion pipeline)\b/i],
+ ['Data pipeline',/\b(?:data pipeline|ETL pipeline|data ingestion pipeline)s?\b/i],
  ['Dashboard',/\b(?:(?:sales|revenue|admin|analytics|inventory) )?dashboards?\b/i],
  ['Contact form',/\b(?:newsletter )?(?:contact |feedback |enquiry |inquiry |lead |signup |registration |sign-up )forms?\b|(?<!\b(?:booking|appointment|reservation)\s+)\bforms?\b/i],
  ['Blog',/\bblogs?\b/i],
@@ -148,7 +148,11 @@ function *clauses(source) {
    const at=line.index+part.index+part[0].indexOf(quote)
    // A new directive ends a leading exclusion. Preserve literal quote offsets.
    const reset=/^((?:no|without|exclude|omit|skip|do not (?:add|include))\s+[^,!?;]{1,100}),\s*((?:(?:please\s+)?(?:add|build|create|include|enable|implement)|just|only)\s+.+)$/i.exec(quote)
-   if(reset&&!/\b(?:if|unless|until|when|except|or|provided)\b/i.test(reset[1])){
+   const parallel=/^([a-z -]{1,40} (?:is|are) (?:optional|required|needed|excluded)),\s*([a-z -]{1,40} (?:is|are) (?:optional|required|needed|excluded))$/i.exec(quote)
+   if(parallel&&!/\b(?:if|unless|until|when|except|or|provided|whether)\b/i.test(quote)){
+    yield {quote:parallel[1],at}
+    yield {quote:parallel[2],at:at+quote.length-parallel[2].length}
+   }else if(reset&&!/\b(?:if|unless|until|when|except|or|provided)\b/i.test(reset[1])){
     yield {quote:reset[1].trimEnd(),at}
     yield {quote:reset[2],at:at+quote.length-reset[2].length}
    }else yield {quote,at}
@@ -323,7 +327,7 @@ function semanticGraph(facts){
  }
  return {nodes,edges}
 }
-function review(source,held=new Set(),{separateReleaseDates=false,taskRelation=null}={}) {
+function review(source,held=new Set(),{separateReleaseDates=false,taskRelation=null,releaseSignoff=null}={}) {
  if(typeof source!=='string'||source.length>8000)throw new RangeError('Enter a request of at most 8,000 characters.')
  const facts=[],gaps=[],questions=new Map(),seen=new Set(),decisions=[]
  const taskTerms=terms.filter(([id])=>!constraintIds.has(id)),termCache=new Map()
@@ -368,8 +372,11 @@ function review(source,held=new Set(),{separateReleaseDates=false,taskRelation=n
   if(/^(?:hello|hi(?: there)?|thank you|thanks|regards|(?:client |project |scope |meeting |review |draft from )?(?:note|notes|intake|brief|request|message|email):)$/i.test(s))continue
   // Blank links with spaces of the same length, including UTF-16 surrogate pairs.
   const words=s.replace(urls,t=>' '.repeat(t.length))
+  if(releaseSignoff?.(words)){
+   add('Approval dependency','Constraint',s,at);continue
+  }
   // Record completed decisions before deriving tasks and role questions.
-  const signed=/^(?:the |our )?(?:product manager|product lead|security lead|client|owner) (?:has )?signed off on (.{1,150}?)(?: yesterday| last week| today)?$/i.exec(words)
+  const signed=/^(?:the |our )?(?:product manager|product lead|security lead|client|owner) (?:has )?(?:signed off on|approved) (.{1,150}?)(?: yesterday| last week| today)?$/i.exec(words)
   if(signed&&signed[1].split(/\s+and\s+|,\s*/i).every(label=>{
    const noun=label.replace(/^(?:the )?(?:new )?/i,'').replace(/ (?:feature|workflow|module)$/i,'')
    return taskTerms.some(([,re])=>new RegExp('^(?:'+re.source+')$','i').test(noun))
@@ -676,7 +683,8 @@ function review(source,held=new Set(),{separateReleaseDates=false,taskRelation=n
   const namedPages=words.replace(/\b(?:contact|enquiry|signup|registration|feedback) forms?\b/gi,'').replace(/\b(?:photo|image) galler(?:y|ies)\b/gi,'')
   if(/\bpages?\b/i.test(namedPages)&&(namedPages.match(pageName)||[]).length>=2&&!/\b(?:with a|with an|form and a|a gallery)\b/i.test(words))context('Page details')
   for(const v of words.matchAll(vague)){
-   const isDate=dateWord.test(v[0])
+   const runtimeSpeed=/^quickly$/i.test(v[0])&&/\b(?:deliver messages|respond|load|render|process requests)\s+$/i.test(words.slice(0,v.index))
+   const isDate=!runtimeSpeed&&dateWord.test(v[0])
    add(isDate?'Timing':'Quality','Unclear',v[0],at+v.index)
   }
   const collect=/\b(?:collects?|captures?|asks? for|records?|fields?\s*(?:include|are|:))\s*(.*)/i.exec(words)
@@ -713,12 +721,14 @@ function review(source,held=new Set(),{separateReleaseDates=false,taskRelation=n
     // prohibit the separate capability to make a booking.
     if(id==='Booking'&&reminderAction&&/^\s+reminders?\b/i.test(words.slice(hit.index+hit[0].length)))continue
     // Explicit order-history storage is a data policy, not a storefront.
+    if(id==='App'&&/^platform$/i.test(hit[0])&&/\bwebsite\s+$/i.test(words.slice(0,hit.index)))continue
+    if(id==='Store'&&/^store$/i.test(hit[0])&&/^\s+(?:all |the )?(?:user |client |raw )?(?:telemetry|analytics|clickstream)\b/i.test(words.slice(hit.index+hit[0].length)))continue
     if(id==='Store'&&/^store$/i.test(hit[0])&&/^(?:please\s+)?(?:(?:do not|don't|don’t|never|must not)\s+)?store\s+(?:(?:the|any|all)\s+)?order histor(?:y|ies)$/i.test(words))continue
     if(id==='Payments'&&paymentEmail&&hit.index===paymentEmail.index)continue
     if(id==='Login'&&/^sign[ -]?up$/i.test(hit[0])&&/\b(?:on|during|at)\s*$/i.test(words.slice(0,hit.index)))continue
     if(id==='Store'&&/^e-?commerce$/i.test(hit[0])&&/\bstore\b/i.test(words))continue
     if(id==='App'&&/^system$/i.test(hit[0])&&approves.test(words))continue
-    if(id==='App'&&/^api$/i.test(hit[0])&&datasets.test(words))continue
+    if(id==='App'&&/^api$/i.test(hit[0])&&(datasets.test(words)||/^(?:the )?api response time (?:must|shall) be /i.test(words)))continue
     // A report as a deliverable differs from a verb such as "report errors".
     // Require an explicit deliverable command, passive requirement or direct exclusion.
     if(id==='Report'){
@@ -731,6 +741,8 @@ function review(source,held=new Set(),{separateReleaseDates=false,taskRelation=n
      if(!commission&&!stated&&!excluded)continue
     }
     if(id==='Design'&&datasets.test(words)&&/^spreadsheet/i.test(hit[0]))continue
+    if(id==='App'&&/^platform$/i.test(hit[0])&&/\bwebsite\s+$/i.test(words.slice(0,hit.index)))continue
+    if(id==='Store'&&/^store$/i.test(hit[0])&&/^\s+(?:all |the )?(?:user |client |raw )?(?:telemetry|analytics|clickstream)\b/i.test(words.slice(hit.index+hit[0].length)))continue
     if(id==='Store'&&/^store$/i.test(hit[0])&&/\bstore\s+(?:(?:a|an|the|all|any|user|session)\s+)*(?:data|personal|submissions|emails?|responses|files|cookies?|tokens?|credentials?|passwords?|records?|logs?|preferences?|settings?)\b/i.test(words))continue
     if(id==='Timing'&&/^if .{1,85}\boutage (?:exceeding|lasting|longer than|over) .{1,38}\b(?:seconds?|minutes?|hours?|days?),\s*fall ?back to /i.test(words)&&hit.index<words.indexOf(','))continue
     if(id==='Timing'&&/\bWCAG\s*$/i.test(words.slice(0,hit.index)))continue
