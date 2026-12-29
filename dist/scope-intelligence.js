@@ -77,6 +77,10 @@
     if(/\b(?:maybe|if|unless|not|no|only|possibly|all|some|other|additional|any|either|or)\b/i.test(role))return null
     return role.replace(/staff members?$/,'staff').replace(/\b(supervisors|contractors|auditors|analysts|administrators|admins|managers|users|customers|members|agents|owners|operators|editors|coordinators|vendors|viewers|guests|physicians|doctors|nurses|clinicians|receptionists|clerks|processors|practitioners)$/g,v=>v.slice(0,-1)).replace(/^administrator$/,'admin')
   }
+  function releaseSignoff(text){
+    const signoff=/^(?:the )?(?:main )?([a-z -]{1,36}?) (?:project )?requires sign[- ]off from (?:the )?([a-z -]{1,45}) before (?:production deployment|deployment to production|launch|release)$/i.exec(text)
+    return signoff&&taskId(signoff[1])&&!/\b(?:maybe|if|unless|and|or|not|never|no)\b/i.test(signoff[2])?signoff:null
+  }
   function taskId(label){return taskAliases.get(clean(label).replace(/^(?:the |an? )/,''))}
   // A named dependency describes sequencing. Neither operand is a build order.
   // Keep the exact alias grammar shared with the first-pass classifier.
@@ -170,7 +174,7 @@
     const approver='((?:[a-z][a-z-]{0,24}\\s+){0,3}(?:client|customer|lead|owner|manager|director|coordinator|supervisor|reviewer|approver|committee|team|administrator|admin|board|principal|editor|officer))';
     const workGate=new RegExp('^(?:(?:the|our|your)\\s+)?'+approver+'\\s+(?:must|shall|needs? to|is required to)\\s+approve\\s+(.+?)\\s+before\\s+(?:work|implementation|development)\\s+(?:begins|starts|can begin|can start)$','i');
     const passiveWorkGate=new RegExp('^(.+?)\\s+(?:must|shall|needs? to|is required to)\\s+be approved by\\s+(?:(?:the|our|your)\\s+)?'+approver+'\\s+before\\s+(?:work|implementation|development)\\s+(?:begins|starts|can begin|can start)$','i');
-    const approvalEvent=new RegExp('^(?:(?:the|our|your)\\s+)?'+approver+'\\s+(has already approved|has approved|already approved|has not approved|has not yet approved|has revoked approval of)\\s+(.+)$','i');
+    const approvalEvent=new RegExp('^(?:(?:the|our|your)\\s+)?'+approver+'\\s+(has already approved|has approved|already approved|has not approved|has not yet approved|has revoked approval of|approved|(?:withdrew|revoked|has withdrawn|has revoked) approval (?:for|of))\\s+(.+)$','i');
     const validActor=s=>!/\b(?:maybe|possibly|someone|anyone|not|never|no|if|unless|or|either|and|any|some|other)\b/i.test(s);
     for(const e of values){
       if(/^[ \t]*\?/.test(source.slice(e.at+e.quote.length)))continue;
@@ -182,8 +186,8 @@
         const task=taskId(p[1]);
         if(task)workGates.push({task,actor:clean(p[2]),e});
       }else if(a&&validActor(a[1])){
-        const task=taskId(a[3]);
-        if(task)approvalEvents.push({task,actor:clean(a[1]),positive:!/\b(?:not|revoked)\b/i.test(a[2]),e});
+        const task=taskId(a[3].replace(/ (?:today|yesterday|last week)$/i,''));
+        if(task)approvalEvents.push({task,actor:clean(a[1]),positive:!/\b(?:not|revoked|withdrew|withdrawn)\b/i.test(a[2]),withdrawn:/\b(?:revoked|withdrew|withdrawn)\b/i.test(a[2]),e});
       }
     }
     const approvalClauses=[...workGates,...approvalEvents].map(x=>x.e);
@@ -205,6 +209,16 @@
       if(!direct.length)return false;
       refinements.push({type:'work-approval-request',task,evidence:e,held:direct.some(f=>f.held)});
       return true;
+    }
+    // A withdrawal remains unresolved until explicitly corrected in the brief.
+    for(const a of approvalEvents.filter(x=>x.withdrawn)){
+      const relevant=approvalEvents.filter(x=>x.task===a.task&&x.actor===a.actor)
+      for(const x of relevant)refinements.push({type:'explicit-policy',id:'Approval',remove:[x.task,'Timing'],evidence:x.e})
+      if(workGates.some(g=>g.actor===a.actor&&g.task===a.task))continue
+      issue('approval-withdrawn',[a.task],a.task+' approval withdrawn',
+        'The request records withdrawn permission. Confirm the current decision before including this work.',
+        relevant.map(x=>x.e),'Does the '+a.actor+' now authorize '+a.task+', and which decision supersedes the withdrawal?',
+        'blocker',[a.task],a.actor+'|'+a.task)
     }
     for(const gate of workGates){
       const relevant=approvalEvents.filter(a=>a.actor===gate.actor&&a.task===gate.task);
@@ -639,6 +653,24 @@
         if(!groups.has(key))groups.set(key,{task,metric,stage,bounds:[]})
         groups.get(key).bounds.push({e,value,lower:/^(?:exactly|at least|a minimum of)$/.test(mode),upper:/^(?:exactly|at most|up to|a maximum of|within)$/.test(mode)})
       }
+      // Supporting a load and capping admission differ. Treat an unspecified
+      // system boundary as a question before concluding either number is wrong.
+      const rollouts=[],ceilings=[]
+      for(const e of statements){
+        const rollout=/^(?:the |our )?system must (?:support|handle) up to (\d{1,9}|\d{1,3}(?:,\d{3}){1,2}) (?:active users simultaneously|concurrent users) during (?:the )?(?:initial )?rollout$/i.exec(e.quote)
+        const ceiling=/(?:^|\bstates that )peak capacity must not exceed (\d{1,9}|\d{1,3}(?:,\d{3}){1,2}) concurrent users at (?:any given|all) times?$/i.exec(e.quote)
+        if(rollout||ceiling)(rollout?rollouts:ceilings).push({e,n:Number((rollout||ceiling)[1].replace(/,/g,''))})
+      }
+      if(rollouts.length&&ceilings.length){
+        const largest=Math.max(...rollouts.map(x=>x.n)),smallest=Math.min(...ceilings.map(x=>x.n))
+        if(largest>smallest){
+          const evidence=[...rollouts.filter(x=>x.n===largest),...ceilings.filter(x=>x.n===smallest)].map(x=>x.e)
+          for(const e of evidence)refinements.push({type:'explicit-policy',id:'Capacity',remove:['App'],evidence:e,unclear:true})
+          issue('rollout-capacity',['Capacity'],'Confirm rollout capacity',
+            'The rollout target of '+largest+' simultaneous users exceeds the stated peak limit of '+smallest+'.',
+            evidence,'Do these limits apply to the same system, and what concurrent load should the rollout test use?')
+        }
+      }
       const connections=statements.flatMap(e=>{
         const m=/^(?:(?:but|however),? )?(?:our current infrastructure budget restricts peak concurrency capacity to|the infrastructure supports) a maximum of (\d{1,9}) simultaneous connections$/i.exec(e.quote)
         return m?[{e,value:Number(m[1])}]:[]
@@ -700,6 +732,15 @@
       const namedTitle='(?:product lead|legal compliance director|legal director|security lead|compliance officer)'
       const decision=new RegExp('^(?:the |our )?'+namedTitle+' (?:has )?(approved|rejected|declined|vetoed|has not approved|not approved) (?:the )?(.+)$','i')
       for(const e of statements){
+        const signoff=releaseSignoff(e.quote)
+        if(signoff){
+          const target=taskId(signoff[1]),actor=signoff[2]
+          refinements.push({type:'explicit-policy',id:'Approval dependency',remove:[target],evidence:e})
+          edge('Launch',actor+' sign-off',[e],'approval','pending')
+          issue('release-signoff',['Launch',target],'Release requires sign-off',
+            'Deployment of '+target+' requires approval. This prerequisite applies to release only.',
+            [e],'Has the '+actor+' signed off on '+target+' for production?', 'blocker',['Launch'])
+        }
         const signature=/^(?:the )?(?:final )?(?:deployment(?: to production)?|release|launch) (?:is|remains) blocked until (?:the )?([a-z][a-z -]{0,44}) signs (?:the )?([a-z][a-z -]{0,60})$/i.exec(e.quote)
         if(signature){
           const [,actor,record]=signature
@@ -747,6 +788,33 @@
           'Raw events may allow activity to be linked across sessions. The permitted fields and safeguards are unspecified.',
           [e],'Which fields may be logged, how will identifiers be removed, and when must raw events be deleted?')
       }
+    }
+    // A global default and a regional exception need separate acceptance tests.
+    for(const e of statements){
+      const region=/\b(?:credit )?card processing is required (?:for|in) all regions, except that (?:the )?([a-z -]{1,36}) market will launch (?:initially )?with (?:offline )?bank transfers only$/i.exec(e.quote)
+      if(region){
+        refinements.push({type:'explicit-policy',id:'Payment coverage',remove:[],evidence:e})
+        issue('regional-payment-exception',['Payments'],'Confirm region-specific checkout rules',
+          'The card requirement has a bank-transfer-only launch exception for the '+region[1]+' market.',
+          [e],'Which countries use bank transfer only at launch, and when should card processing be enabled there?')
+      }
+    }
+    // Storage location alone does not prove an export ban. Ask about both flows.
+    {
+      const local=statements.filter(e=>/\b(?:must|shall) store (?:all )?(?:user |client )?telemetry\b.{0,80}\b(?:locally|on European servers|in the EU)\b/i.test(e.quote))
+      const external=statements.filter(e=>/\b(?:specifies|requires|must|shall) stream(?:ing)? (?:all )?(?:raw )?(?:user |client )?telemetry\b.{0,45}\bto (?:an? )?(?:external|third-party|US)\b/i.test(e.quote))
+      if(local.length&&external.length){
+        const evidence=refs([...local,...external])
+        for(const e of evidence)refinements.push({type:'explicit-policy',id:'Data transfer policy',remove:[],evidence:e,unclear:true})
+        issue('telemetry-transfer',['Data storage'],'Confirm the telemetry transfer boundary',
+          'Local storage and external processing may have different location and consent rules.',
+          evidence,'May telemetry leave the specified region, and which fields and destinations are approved?')
+      }
+      const noTracking=statements.filter(e=>/^(?:do not|never) track users across sessions$/i.test(e.quote))
+      const linked=statements.filter(e=>/^(?:store|retain|keep) (?:raw )?(?:event|clickstream|activity) logs with (?:persistent|stable) user (?:ids|identifiers)\b/i.test(e.quote))
+      if(noTracking.length&&linked.length)issue('tracking-retention',['Data storage'],'Check cross-session tracking',
+        'A stable user identifier can link events across sessions even if the logs are used only for debugging.',
+        [...noTracking,...linked],'Can the logs omit stable user identifiers or use identifiers that expire after each session?')
     }
     // Capture explicit service targets and exceptions without pretending
     // their measurement policy has already been agreed.
@@ -913,15 +981,15 @@
     // unrelated scopes, units, conditional wording, or unrecognized clauses.
     {
       const groups=new Map()
-      const operators='(at least|at most|no fewer than|no less than|no more than|more than|greater than|less than|fewer than|below|above|up to|exactly)'
+      const operators='(under|over|at least|at most|no fewer than|no less than|no more than|more than|greater than|less than|fewer than|below|above|up to|exactly)'
       const rowBound=new RegExp('^'+operators+'\\s+(\\d{1,9})\\s+rows?$','i')
       const timeBound=new RegExp('^'+operators+'\\s+(\\d{1,9}(?:\\.\\d{1,3})?)\\s*(ms|milliseconds?|s|seconds?)$','i')
       for(const e of statements){
         const rows=/^(?:the\s+)?(reports?|dashboard(?: reports?)?)\s+(?:must|shall)\s+(?:show|display|contain)\s+(.+)$/i.exec(e.quote)
-        const time=/^(?:the\s+)?(dashboard|website|site|app|application|search|report)\s+response time\s+(?:must|shall)\s+be\s+(.+)$/i.exec(e.quote)
+        const time=/^(?:the\s+)?(?:(dashboard|website|site|app|application|search|report|api)\s+)?response time\s+(?:must|shall)\s+be\s+(.+)$/i.exec(e.quote)
         const match=rows||time
         if(!match)continue
-        const subject=clean(match[1]),task=rows?(/^reports?$/.test(subject)?'Report':'Dashboard'):({'site':'Website','application':'App'}[subject]||taskId(subject))
+        const subject=clean(match[1]||'unspecified'),task=rows?(/^reports?$/.test(subject)?'Report':'Dashboard'):({'unspecified':'Unspecified','api':'API','site':'Website','application':'App'}[subject]||taskId(subject))
         if(!task)continue
         // Rows of a dashboard and rows of its reports need not be identical.
         const metric=rows&&/reports?$/.test(subject)?'report row count':rows?'row count':'response time'
@@ -939,7 +1007,7 @@
             value=Number(whole)*scale+Number(decimal.padEnd(3,'0'))*scale/1000
           }
           if(!Number.isSafeInteger(value)||value<0)return null
-          return {value,lower:/^(?:at least|no fewer than|no less than|more than|greater than|above|exactly)$/.test(op),upper:/^(?:at most|no more than|less than|fewer than|below|up to|exactly)$/.test(op),strict:/^(?:more than|greater than|above|less than|fewer than|below)$/.test(op),e}
+          return {value,lower:/^(?:at least|no fewer than|no less than|more than|greater than|above|over|exactly)$/.test(op),upper:/^(?:at most|no more than|less than|fewer than|below|under|up to|exactly)$/.test(op),strict:/^(?:under|over|more than|greater than|above|less than|fewer than|below)$/.test(op),e}
         })
         if(!parsed.length||parsed.some(b=>!b))continue
         if(!groups.has(key))groups.set(key,{task,metric,rows:!!rows,bounds:[]})
@@ -954,9 +1022,11 @@
         }
         if(!incompatible.length)continue
         const evidence=refs(incompatible)
-        issue('metric-bounds-conflict',[task],'Conflicting '+task.toLowerCase()+' '+metric+' limits',
+        const label=task==='Unspecified'?'the same operation':task==='API'?'the API':task.toLowerCase()
+        const targets=task==='Unspecified'||task==='API'?['Acceptance']:[task]
+        issue('metric-bounds-conflict',targets,'Conflicting '+metric+' limits for '+label,
           'The explicit limits for this same '+metric+' have no common feasible value'+(rows?' for an integer row count.':' after normalizing seconds and milliseconds.'),
-          evidence,'Which '+metric+' bounds apply to '+task.toLowerCase()+'?', 'blocker',[task],task+'|'+metric)
+          evidence,'Which '+metric+' bounds apply to '+label+'?', 'blocker',targets,task+'|'+metric)
         for(const e of evidence)refinements.push({type:'metric-bounds-conflict',evidence:e})
       }
       // A direct status of release approval is separate from design (or other
@@ -1341,6 +1411,6 @@
     })
     return {nodes,edges}
   }
-  return {analyze,reconcile,taskRelation}
+  return {analyze,reconcile,taskRelation,releaseSignoff}
 })
 
