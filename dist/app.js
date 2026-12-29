@@ -439,6 +439,7 @@ function renderFirstAction(root){
   else if(inputs.state==='partial')el('p','Some inputs are stated. Confirm remaining assets or suppliers; no delivery owner is inferred.',group,'tip')
   else el('p','Stated input responsibility does not establish who owns implementation or approves delivery.',group,'tip')
  }
+ let observationIndex=0
  const acceptancePlans=new Map(AcceptanceTestPlanner.plan(source,assessment).map(p=>[p.deliverable,p]))
  const activeKeys=new Set([...acceptancePlans.values()].flatMap(p=>p.checks.map(t=>AcceptanceTestPlanner.recordKey(source,t))))
  const retired=acceptanceRecords.filter(r=>!activeKeys.has(r.key))
@@ -482,12 +483,13 @@ function renderFirstAction(root){
     const key=AcceptanceTestPlanner.recordKey(source,test)
     const saved=acceptanceRecords.find(r=>r.key===key)
     const describeObservation=(value)=>{const outcome=AcceptanceTestPlanner.evaluate(test,value);return 'User-recorded observation: '+value+(outcome===null?' — manual review':outcome?' — meets numerical threshold':' — outside numerical threshold')+'; not independently verified.'}
-    const result=el('p',saved?describeObservation(saved.actual):'Not tested',row,'tip');result.setAttribute('role','status')
+    const result=el('p',saved?describeObservation(saved.actual):'Not tested',row,'tip');result.setAttribute('role','status');result.id='acceptance-observation-status-'+(++observationIndex)
     if(test.status!=='clarify'){
-     const actualLabel=el('label','Observed result',row)
+     const actualLabel=el('label','Observed result',row,'observation-field')
      const actual=el('input','',actualLabel);actual.type='text';actual.maxLength=120;actual.value=acceptanceDrafts.get(key)?.actual??saved?.actual??'';actual.autocomplete='off';actual.spellcheck=false
-     const evidenceLabel=el('label','Supporting evidence or observation',row)
+     const evidenceLabel=el('label','Supporting evidence or observation',row,'observation-field')
      const evidence=el('textarea','',evidenceLabel);evidence.maxLength=1000;evidence.value=acceptanceDrafts.get(key)?.evidence??saved?.evidence??'';evidence.spellcheck=false
+     actual.setAttribute('aria-describedby',result.id);evidence.setAttribute('aria-describedby',result.id)
      const draftNotice=el('p','Unrecorded input. Record it or discard changes before saving the editable review.',row,'tip')
      draftNotice.hidden=!acceptanceDrafts.has(key)
      const save=el('button','Record observation',row);save.type='button'
