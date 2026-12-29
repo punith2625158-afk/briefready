@@ -10,6 +10,51 @@ server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory='dist'))
 Thread(target=server.serve_forever,daemon=True).start()
 url=os.environ.get('BRIEFREADY_TEST_URL',f'http://127.0.0.1:{server.server_port}').rstrip('/')
 source='Build a three-page website. Build a five-page website. Add a contact form.'
+def bakery_checks(b,engine,width,temp):
+ # A small business owner revises scope. Use only visible controls and a real download.
+ c=b.new_context(viewport={'width':width,'height':850},accept_downloads=True)
+ p=c.new_page()
+ errors=[]
+ p.on('pageerror',lambda e:errors.append(str(e)))
+ p.goto(url)
+ request="Hi! We need a website for our bakery. We don't need a blog, just a gallery. Thanks!"
+ p.locator('#raw').fill(request)
+ p.keyboard.press('Control+Enter')
+ def checklist():
+  p.get_by_role('radio',name='Checklist',exact=True).click()
+  return p.locator('#out').input_value()
+ def composer():
+  if not p.locator('#client-workflow').evaluate('(e)=>e.open'):
+   p.locator('#client-workflow summary').first.click()
+ before=checklist()
+ tasks=[line.lower() for line in before.splitlines() if line.startswith('[ ]')]
+ assert any('gallery' in line for line in tasks) and not any('blog' in line for line in tasks),before
+ assert 'Exclusions' in before and 'blog' in before.lower()
+ composer()
+ p.locator('#reply-text').fill('Please add a contact form.')
+ p.locator('#preview-reply').press('Enter')
+ expect(p.locator('#reply-preview')).to_be_visible()
+ assert p.locator('#out').input_value()==before
+ p.get_by_role('button',name='Accept reply',exact=True).click()
+ expect(p.locator('#reply-error')).to_contain_text('Reply accepted')
+ after=checklist()
+ assert '[ ] Implement the contact form' in after and '[ ] Include gallery' in after,after
+ with p.expect_download() as download:p.locator('#save-session').click()
+ saved=Path(temp)/f'bakery-{engine.name}-{width}.json'
+ download.value.save_as(saved)
+ p.reload()
+ expect(p.locator('#raw')).to_have_value('')
+ p.locator('#load-session').set_input_files(saved)
+ expect(p.locator('#raw')).to_have_value(request)
+ assert checklist()==after
+ composer()
+ p.locator('#undo-reply').click()
+ assert checklist()==before
+ assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ assert not errors,errors
+ c.close()
+ print(f'PASS bakery scope, preview, acceptance, file restore and undo {engine.name} {width}px')
+
 def revision_checks(b,engine,width,temp):
  # Real controls only. A fresh context per viewport has no login or browser state.
  c=b.new_context(viewport={'width':width,'height':850},accept_downloads=True)
@@ -480,6 +525,7 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
    c.close()
    print(f'PASS {engine.name} {width}px: conflict, preview, accept, source, answer, duplicate, reject, undo, save/restore, invalid import, export, blocked storage, local traffic')
    decision_checks(b,engine,width)
+   bakery_checks(b,engine,width,temp)
    revision_checks(b,engine,width,temp)
    channel_reply_checks(b,engine,width)
    handoff_recovery_checks(b,engine,width,temp)
