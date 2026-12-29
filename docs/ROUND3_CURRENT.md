@@ -1,17 +1,48 @@
 # BriefReady — Round 3 release & submission evidence
 
 **Team Lion · Purushothaman R · CodeUnited India 2026**  
-Status recorded 29 December 2026, 20:54 IST: qualified production release `32b05e8`; the published PDF retains its historical runtime and screenshot pins. This page is the current evidence index. Historical results are not additive.
+29 December 2026 · [Public product](https://briefready-team-lion.vercel.app/) · [Updated product report](BriefReady_Round3.pdf) · [Original Round 2 commitments](BriefReady_Round2.pdf)
 
-[Open public product](https://briefready-team-lion.vercel.app/) · [Product PDF](BriefReady_Round3.pdf) · [Repository](https://github.com/punith2625158-afk/briefready) · [Original Round 2 commitments](BriefReady_Round2.pdf)
+## Checkout and client correction release
 
-## Current production checkpoint — 783bdef
+The public Vercel alias was READY at [`9ea94d1`](https://github.com/punith2625158-afk/briefready/commit/9ea94d1cb81314c0a4e22a0dae70b3a2103c0e0c) on deployment `dpl_7p9hjxjzsytb6kEKaiZn34TBMoaR`. The [implementation review](https://github.com/punith2625158-afk/briefready/pull/169) used [`dd773b0`](https://github.com/punith2625158-afk/briefready/commit/dd773b038df913ab74f2b3a6331c9a86bd489471). This report update is a separate documentation and test revision. Follow the [production checks](https://github.com/punith2625158-afk/briefready/actions) for deployment verification after the report is published.
+
+| Check | Verified outcome |
+| --- | --- |
+| [Core and browser CI](https://github.com/punith2625158-afk/briefready/actions/runs/52573826627) | 2,350 Node entries passed. Chromium and WebKit exercised corrections and restore at phone and desktop widths. |
+| [Synthetic engine checks](https://github.com/punith2625158-afk/briefready/actions/runs/52574538017) | 6 requests, 21 assertions. Checks cover excluded prerequisites, blocked dependents and independent features. |
+| [Dependency matrix](../qa/checkout-matrix.cjs) | Run `node qa/checkout-matrix.cjs` for 135 blocked cases and 45 controls. All passed locally. |
+| Scripted comparisons | 16 of 16 semantic fixtures, 12 domain cases, 28 disclosed replay cases and 10 scripted decision journeys passed locally. The suites can overlap. |
+| [Product report](BriefReady_Round3.pdf) | 10 pages, 781,683 bytes. SHA-256 `46dbadb32bc721aa4bab3ab55ddc2a328939ad0d71bb2e03c0fbacf0c717692f`. Page 10 references the verified implementation. Screenshots and older benchmarks retain their original source versions. |
+
+### What changed in review
+
+| Area | Reproduction and expected outcome | Evidence |
+| --- | --- | --- |
+| Dependencies | Checkout requires excluded login, both inline and as separate sentences. Hold Payments, leave Login excluded, keep independent work available. | [Shop and graph tests](../scope-recovery-regressions.cjs) |
+| Reasoning | Shared prerequisites ask once. A cycle holds both ends. A conditional login gate asks for its exception. A guest checkout correction cannot request login incidentally. | Positive and negative controls in the same regression file |
+| Measurements and privacy | Compare seconds and milliseconds for the same load-time subject. Separate response time from page loading. Flag possible privacy conflicts in full chat retention. | Strict and inclusive boundaries, independent subjects and anonymous aggregate controls |
+| Reviewed replies | Select 2 to 12 complete sentences from the current request or earlier replies. Verify them in preview, accept as one event and undo together. | [Browser journey](../qa/round3_browser.py) and validated history replay |
+| User experience | Show evidence for the top-ranked blocker, use readable decision labels and distinguish active replies from recorded history. The complete list of pending issues is in the handoff. | Keyboard and narrow-screen review at 320, 360 and 1280 CSS pixels in local Chromium |
+| File handling | Standard JSON stays readable. **Save with a password** creates a local encrypted backup. A failed unlock leaves the current workspace intact. | Incorrect password, valid restore, preview and undo in the shop journey |
+| Synthetic QA | Assert actual dependency holds in the graph and readiness results, exact exclusions and unrelated positive controls. Mismatches fail the job for review. | [Runner tests](../n8n-adversarial-regressions.cjs) and [runner](../qa/n8n-adversarial.cjs) |
+
+The password option uses Web Crypto with AES-256-GCM, PBKDF2-HMAC-SHA-256, 600,000 iterations, a random 16-byte salt and a random 12-byte IV for each backup. It requires HTTPS or localhost. Only the protected download is encrypted. The original JSON limit still applies after unlocking. A forgotten password cannot be recovered. Redaction covers additional n8n credential assignments and selected international phone formats. Check every export manually.
+
+### Evidence limits
+
+The local review included 36 automated accessibility scans across three widths, with no reported violations. Twenty-five incomplete contrast findings received computed-style and nine-point visibility checks on 44 reported elements. The minimum sampled contrast was 6.21:1. These checks cannot establish WCAG conformance or screen-reader usability. The scripted walkthroughs do not include independent participants. Independent penetration testing remains outstanding.
+
+Rules support specific English phrasing. Nested exceptions, unfamiliar aliases, inferred privacy restrictions and unstated measurement contexts require human judgment. Preserve any other part of a selected sentence that must survive a reply. The tool never chooses replacements automatically.
+
+
+## Historical production checkpoint — 783bdef
 
 The canonical production alias was verified READY at `783bdefd64a72c41fb989dc30e20e9c6808140c9` (Vercel `dpl_9xCoXZHL7WpcweNWPzXLMZP2Gbxm`). [Core CI](https://github.com/punith2625158-afk/briefready/actions/runs/52553455385) passed 2,334/2,334 Node entries (zero failed, skipped or cancelled) and 10,000/10,000 generated checks. [Security](https://github.com/punith2625158-afk/briefready/actions/runs/52553455445), [accessibility](https://github.com/punith2625158-afk/briefready/actions/runs/52553455331), [asset parity](https://github.com/punith2625158-afk/briefready/actions/runs/52553455329) and [production browser smoke](https://github.com/punith2625158-afk/briefready/actions/runs/52553455421) passed. [Dedicated acceptance planner workflow](https://github.com/punith2625158-afk/briefready/actions/runs/52553455323) was rerunning after cancellation during browser installation; no final pass is claimed at this checkpoint.
 
 The contact-export permission correction is included in this runtime. Warm Chromium analysis plus synchronous DOM update (90 requests, three repetitions): median 2.3 ms, p95 3.0 ms, maximum 5.3 ms; excludes network, paint and input. Runner variability prevents attributing differences to optimization. Accessibility: 30 scans, zero detected violations, 19 inconclusive rule instances. Independent human usability and full manual WCAG verification remain outstanding. The PDF is a historical snapshot, not the current runtime report.
 
-## Latest qualified production release — 32b05e8
+## Historical qualified production release — 32b05e8
 
 The canonical Vercel deployment was READY at `32b05e88040310110b321e9d44aaa67284b583c3` (`dpl_GJCUEMWL84npr2CBRgzkocyggtyj`). All six push gates passed: [core and browser CI](https://github.com/punith2625158-afk/briefready/actions/runs/52546403101) (2,329/2,329, zero failed/cancelled/skipped; generated 10,000/10,000), [security](https://github.com/punith2625158-afk/briefready/actions/runs/52546403159) (33 passed), [accessibility](https://github.com/punith2625158-afk/briefready/actions/runs/52546403141) (30 scans, no detected violations, 19 inconclusive contrast checks), [acceptance planner](https://github.com/punith2625158-afk/briefready/actions/runs/52546403225), [public parity](https://github.com/punith2625158-afk/briefready/actions/runs/52546403242) and [live browser smoke](https://github.com/punith2625158-afk/briefready/actions/runs/52546403158). The n8n fixes below are part of this verified release. These are prior release results, not evidence that any subsequent change is deployed.
 
@@ -25,7 +56,7 @@ An anonymous browser walkthrough used a volunteer scheduling portal with coordin
 
 The exact PR head `a41016591293c53a0fd33dd0b6c7b8019b8d5cb1` passed [2,329/2,329 Node entries and browser CI](https://github.com/punith2625158-afk/briefready/actions/runs/52545436734), including both new tests, with zero failures, skips or cancellations. Security, accessibility and acceptance planner PR workflows also passed. The squash merge is [`ee93e60`](https://github.com/punith2625158-afk/briefready/commit/ee93e6094db68e6de50c5b283b7d958ef011fdce). Track [merged source CI](https://github.com/punith2625158-afk/briefready/actions/runs/52546099604), [production parity](https://github.com/punith2625158-afk/briefready/actions/runs/52546099692) and [public browser smoke](https://github.com/punith2625158-afk/briefready/actions/runs/52546099516). At this checkpoint production still served the preceding revision; do not transfer candidate results to production until parity passes. The PDF remains the explicitly pinned historical snapshot. Gemini schema guidance was corrected in the engineering-only n8n workflow; the next execution encountered a provider 503, so external rerun success is not claimed.
 
-## Latest qualified runtime — 2947152
+## Historical qualified runtime — 2947152
 
 | Gate | Exact source evidence |
 | --- | --- |
@@ -40,7 +71,7 @@ The exact PR head `a41016591293c53a0fd33dd0b6c7b8019b8d5cb1` passed [2,329/2,329
 
 The later runtime preserves the three Round 2 promises and adds safer conditional payment fallback, explicit release-verification gates, scoped capacity and retention reasoning, revised accessibility tests, and the compact Findings view. Use **Readiness, risks and acceptance tests** to open supporting analysis or **All findings and missing decisions** to inspect source evidence; the initial review remains decision-first. See [PR #153](https://github.com/punith2625158-afk/briefready/pull/153), [PR #155](https://github.com/punith2625158-afk/briefready/pull/155), and [the final n8n-discovered fixes](https://github.com/punith2625158-afk/briefready/commit/2947152d8ca31e3dec84fcae2409f14d1ebc62dd). The prior production parity and smoke attempts timed out while the deployment was older; both were rerun successfully against the exact revision.
 
-**Report distinction:** [Final product PDF](BriefReady_Round3.pdf) remains the 10-page historical evidence snapshot (page 10 runtime f4445f7). Its anonymously verified SHA-256 is `510c38b38ca1aca63ca0ebd56377905531f589f410c2b175f775ae6ef408964a`. The newer test totals above are not claimed to appear in that PDF. No independent human usability study, manual full WCAG conformance or external penetration-test certification is claimed.
+**Earlier document:** The report at this checkpoint was the 10-page historical evidence snapshot (page 10 runtime f4445f7). Its anonymously verified SHA-256 is `510c38b38ca1aca63ca0ebd56377905531f589f410c2b175f775ae6ef408964a`. The newer test totals above are not claimed to appear in that PDF. No independent human usability study, manual full WCAG conformance or external penetration-test certification is claimed.
 
 ## Historical qualified runtime — f4445f7
 
@@ -56,7 +87,7 @@ The later runtime preserves the three Round 2 promises and adds safer conditiona
 
 The release adds scoped numerical consistency, uptime and pixel-bound contradictions (PR #136), explicit coordinated and source-qualified migration exclusions, evidence-occurrence and downstream-association validation, and adversarial QA coverage. CI uses Ubuntu 24.04 for the full runner. Reproduce: `node --test measurement-alias-regressions.cjs coordinated-exclusion-regressions.cjs semantic-boundary-regressions.cjs n8n-adversarial-regressions.cjs`. n8n is an engineering-only QA aid, not a production runtime dependency.
 
-**Product report:** the 10-page PDF includes final runtime evidence on page 10; earlier screenshots and measurements retain their historical pins. 782,162 bytes, SHA-256 `510c38b38ca1aca63ca0ebd56377905531f589f410c2b175f775ae6ef408964a`, 10 bookmarks and 26 link annotations. Report source and actual deployment packaging are distinct revisions; the latter must be qualified separately. Earlier evidence is not additive.
+**Archived report:** the earlier 10-page PDF included runtime evidence on page 10; earlier screenshots and measurements retain their historical pins. 782,162 bytes, SHA-256 `510c38b38ca1aca63ca0ebd56377905531f589f410c2b175f775ae6ef408964a`, 10 bookmarks and 26 link annotations. Report source and actual deployment packaging are distinct revisions; the latter must be qualified separately. Earlier evidence is not additive.
 
 ## Historical release identification — 0d6aa6b
 
@@ -101,7 +132,7 @@ The exact short names below follow page 4 of the repository's Round 2 PDF. The l
 
 The product serves plain HTML/CSS/JavaScript from Vercel. Parsing, conflict recognition, readiness, revisions and draft generation happen locally in the browser. Source spans remain associated with their original request or separately reviewed reply. Modules: see [README architecture](../README.md#architecture). No server-side client analysis, paid model, external data flow or persistent account is necessary.
 
-Security features include a restrictive static CSP with no outbound application connections, text-only untrusted rendering, input and history bounds, validated imports and revision replay. Explicit JSON exports are unencrypted. Redaction and approval handling are not security certifications or legal authorization.
+Security features include a restrictive static CSP with no outbound application connections, text-only untrusted rendering, input and history bounds, validated imports and revision replay. Standard JSON exports are readable. Password-protected backups are optional. Redaction and approval handling are not security certifications or legal authorization.
 
 ## Measured evidence and limits
 
@@ -122,7 +153,7 @@ These are measurable targets, **not achieved results**.
 | --- | --- | --- |
 | 30 days | Real user adoption & workflow fit | Approx. 20 target users; report independent task completion (aim at least 95%), SUS (aim at least 90), task time and errors vs manual brief preparation. |
 | 60 days | Generalization and accessibility | Freeze 1,000 independently annotated briefs, separate development set, target 99% accuracy and 100% valid evidence refs on that defined bank. Manual WCAG 2.2 AA review incl. keyboard, focus and screen-reader behavior. |
-| 90 days | Secure collaboration | Threat-model and independently test opt-in encrypted local persistence and multi-reviewer decision trails. Preserve private offline use; no unencrypted automatic client storage. |
+| 90 days | Secure collaboration | Independently review the protected backup format and multi-reviewer decision trails. Preserve private offline use; no unencrypted automatic client storage. |
 
 ### Roadmap execution gates
 
@@ -269,7 +300,7 @@ Fresh replay on exact b49b527 (runtime tree matches 0df053c) used the same froze
 Window audit at runtime 0df053c: 259/259 post-frozen-Round-2 new reachable Git author and committer timestamps inside the official window (27 Dec 00:04:40 to 28 Dec 11:28:23 IST); no overlap with the 16 pre-opening experimental commits. This is timestamp and ancestry evidence, not an organizer eligibility ruling.
 
 
-## Latest qualified runtime: policy, sign-off and evidence hardening
+## Historical qualified runtime: policy, sign-off and evidence hardening
 
 The exact 90815eb release preserves the three Round 2 commitments and all earlier validated behavior. New adversarial corrections cover personal-data declaration and export permissions, multiple approval authorities, calendar buffers (PR128); project scope sign-off with named actor, pending and withdrawn status and booking forms (PR129); cross-clause requirement contradictions and clarifications (PR131); and exact source evidence validity (PR132). See [sign-off and booking regression evidence](evidence/6ff36ca/signoff-booking-recovery.md), `policy-boundary-regressions.cjs`, `advanced-constraint-regressions.cjs`, and `evidence-offset-regressions.cjs`. The evidence-offset change is preventive hardening; it is not a claim of a reproduced security exploit.
 
