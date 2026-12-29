@@ -551,8 +551,8 @@ with sync_playwright() as w:
   source='Build a website. No payments. Contact alice@example.com. password=ExampleSecret123. Bearer abcdefghijklmnop.\nAuthorization: Basic ZmFrZTpmYWtl\npassphrase: synthetic pass phrase\nBuild an independent report.'
   p.locator('#raw').fill(source)
   p.locator('#run').click()
-  expect(p.get_by_label('Implementation readiness',exact=True)).to_be_visible()
   if p.locator('#analysis-details').get_attribute('open') is None: p.locator('#analysis-details > summary').click()
+  expect(p.get_by_label('Implementation readiness',exact=True)).to_be_visible()
   p.get_by_text('Simulate a scope change',exact=True).click()
   p.get_by_role('textbox',name='Hypothetical client request').fill('Build a website. Add payments.')
   p.get_by_role('button',name='Compare scope').click()
