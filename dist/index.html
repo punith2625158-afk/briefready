@@ -40,7 +40,7 @@
 <main class="wrap">
  <div class="intro">
   <div><h1>Turn client requests into actionable briefs</h1>
-  <p>Paste a client message. Check scope, missing decisions and blockers before agreeing to a quote or starting work. Share an editable project brief.</p></div>
+  <p>Paste a client message. See what they want, what is unclear and what you need to ask before starting work.</p></div>
   <div class="actions" id="exports" hidden>
    <button id="save-session" class="primary">Save editable review file</button>
    <button class="plain" id="print-review" aria-describedby="export-history-warning"><svg aria-hidden="true" focusable="false"><use href="#print-icon"/></svg>Print</button>
@@ -59,7 +59,7 @@
      </select><svg aria-hidden="true"><use href="#select"/></svg>
     </div>
    </div>
-   <p id="request-guide" class="tip">1. Paste a client message in English (up to 8,000 characters), then select Review request. No message ready? Try an example.</p>
+   <p id="request-guide" class="tip">1. Paste a message in English (up to 8,000 characters), or try an example. Then select Review request.</p>
    <div class="writing">
     <textarea id="raw" autocomplete="off" spellcheck="false" aria-describedby="request-guide msg count reminder" placeholder="Paste a client email or chat message here…"></textarea>
     <div id="placeholder" aria-hidden="true">For example, “We need a modern website with a contact form ASAP. Maybe add a blog, but no payments.”</div>
@@ -83,7 +83,7 @@
   <section id="panel" tabindex="-1" aria-label="Review workspace">
    <div id="empty">
     <div class="sample-head"><span>Example review · Not your results</span></div>
-    <p class="tip">2. Check confirmed requirements, uncertainties and missing decisions against the original message.</p>
+    <p class="tip">2. See what is clear, what is unclear and what you need to ask.</p>
     <div class="paper">
      <blockquote>“Build a <mark class="unclear">simple</mark> <mark class="confirmed">appointment page</mark>. Collect name and email. Send reminders, but never send email.”</blockquote>
      <div class="preview-row"><b class="confirmed"><svg aria-hidden="true" focusable="false"><use href="#ok"/></svg>Confirmed</b><span>Build an appointment page</span></div>
@@ -94,10 +94,10 @@
     <button id="quick-demo"><svg aria-hidden="true" focusable="false"><use href="#book"/></svg>Try a simple example</button>
    </div>
    <div id="result" hidden>
-    <p class="tip" id="review-guide">2. Check the highlighted decision, then copy a question or record the client’s reply. Save an editable review to continue later.</p>
+    <p class="tip" id="review-guide">2. Check the first problem. Copy a question or add the client’s answer. Save your review to continue later.</p>
     <details id="client-workflow" class="workflow-card">
      <summary><strong>Add client reply</strong><span id="history-count" class="tip"></span></summary>
-     <p class="tip">Paste the client's answer to clarify what they want or change an earlier decision. Preview the changes before accepting them. Your original message stays unchanged.</p>
+     <p class="tip">Paste the client's answer. Check the changes before accepting them. Your original message stays unchanged.</p>
      <section id="reply-outcome" aria-label="Current review" hidden></section>
      <label for="reply-question">Decision this reply addresses (optional)</label>
      <select id="reply-question"><option value="">General update</option></select>

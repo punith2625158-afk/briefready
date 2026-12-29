@@ -827,3 +827,24 @@ footer a{display:inline-flex;align-items:center;min-height:44px;padding-inline:4
 #findings-details #filtered-findings{padding-top:6px}
 .first-action .handoff-action{margin:8px 0}
 .first-action .review-heading h3{margin-bottom:0}
+
+/* User feedback: clearer hierarchy and purposeful colour, without changing workflow. */
+@media screen and (forced-colors:none){
+ :root{--brand:#4338ca;--tone:#eef2ff;--ink:#17233b;--muted:#526078;--line:#d9deea;--green:#166534;--mint:#dcfce7;--orange:#854d0e;--peach:#fef3c7;--rose:#9f1239;--pink:#ffe4e6}
+ body{background:#f5f7ff}
+ header{border-bottom:2px solid #dcdfff}
+ .intro h1{color:#202b59}
+ #empty{background:linear-gradient(145deg,#eef2ff,#f0fdfa)}
+ .request,#panel{border-radius:14px}
+ button.primary,#run{background:#4338ca;border-color:#4338ca;color:#fff}
+ button.primary:hover:not(:disabled),#run:hover:not(:disabled){background:#3730a3;border-color:#3730a3}
+ #run:disabled{background:#52616b;border-color:#52616b}
+ #tabs button[aria-checked=true]{background:#eef2ff;color:#3730a3;box-shadow:inset 0 -3px #4338ca}
+ .first-action{background:#f8faff;border-color:#b9c5ed}
+ .first-action-grid>div{background:#fff;border-color:#d9deea}
+ .first-action-grid>div:last-child{background:#ecfdf5;border-color:#a7d8bd}
+ .workflow-card{background:#f8faff;border-color:#d9deea}
+ .review-disclosure>summary{color:#3730a3}
+ .fact.chosen,.fact.chosen:hover{background:#eef2ff;box-shadow:inset 3px 0 0 #4338ca}
+ button:focus-visible,select:focus-visible,summary:focus-visible,#panel:focus-visible{outline-color:#4338ca}
+}
