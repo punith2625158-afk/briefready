@@ -53,6 +53,33 @@ try:
                 print(width, state, report, flush=True)
                 assert not report["violations"], report
                 assert not report["overflow"], report
+                for rule in report["incomplete"]:
+                    if rule["id"] != "color-contrast":
+                        continue
+                    for node in rule["nodes"]:
+                        target = node["target"]
+                        if len(target) != 1 or not isinstance(target[0], str):
+                            continue
+                        result = page.locator(target[0]).first.evaluate("""el => {
+                            const c = getComputedStyle(el);
+                            const rgb = s => (s.match(/[\\d.]+/g)||[]).map(Number);
+                            const fg = rgb(c.color);
+                            let bg = rgb(c.backgroundColor);
+                            let parent = el.parentElement;
+                            while (bg.length === 4 && bg[3] === 0 && parent) {
+                                bg = rgb(getComputedStyle(parent).backgroundColor);
+                                parent = parent.parentElement;
+                            }
+                            if (fg.length !== 3 || (bg.length !== 3 && !(bg.length === 4 && bg[3] === 1)))
+                                return {verified:false};
+                            const lum = a => a.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+                                .reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+                            const a=lum(fg), b=lum(bg);
+                            return {verified:true,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
+                        }""")
+                        print(width, state, "computed text contrast", target, result, flush=True)
+                        if result["verified"]:
+                            assert result["ratio"] >= 4.5, (target, result)
                 states += 1
                 incomplete += len(report["incomplete"])
 
