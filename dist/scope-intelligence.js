@@ -73,7 +73,7 @@
   }
   const ownerName=s=>s?clean(s).replace(/^the /,''):null
   function scopeRole(actor){
-    const role=clean(actor).replace(/^the /,'')
+    const role=clean(actor).replace(/^the /,'').replace(/^all staff$/,'staff')
     if(/\b(?:maybe|if|unless|not|no|only|possibly|all|some|other|additional|any|either|or)\b/i.test(role))return null
     return role.replace(/staff members?$/,'staff').replace(/\b(supervisors|contractors|auditors|analysts|administrators|admins|managers|users|customers|members|agents|owners|operators|editors|coordinators|vendors|viewers|guests|physicians|doctors|nurses|clinicians|receptionists|clerks|processors|practitioners)$/g,v=>v.slice(0,-1)).replace(/^administrator$/,'admin')
   }
@@ -397,6 +397,11 @@
       if(/^no data (?:may|must|can|shall) leave (?:the|this) device$/i.test(e.quote))localRules.push(e)
       if(/^(?:please\s+)?(?:send|upload|transmit|transfer)\s+(?:all\s+)?(?:analytics |usage |customer |user )?data\s+to\s+(?:our|the|a|an)\s+cloud(?:\s+service|\s+server)?$/i.test(e.quote))cloudOrders.push(e)
     }
+    const localRecords=statements.filter(e=>/^(?:please )?keep customer records (?:on-device|on the device|locally) only$/i.test(e.quote))
+    const cloudRecords=statements.filter(e=>/^(?:please )?(?:send|upload|transmit|transfer) customer records to (?:a|the|our) cloud(?: service| server)?$/i.test(e.quote))
+    if(localRecords.length&&cloudRecords.length)issue('local-data-conflict',['Data transmission'],'Local customer records conflict with cloud transmission',
+      'The same customer records are restricted to the device and directed to the cloud.',
+      [...localRecords,...cloudRecords],'May customer records leave the device, or should cloud transmission be excluded?','blocker',['Data transmission'])
     const comparePermissions=(rules,kind,target,id,label,remove)=>{
       const exclusive=rules.filter(a=>a.only), conflicts=[]
       for(const a of exclusive)for(const b of rules)if(a.actor!==b.actor){
@@ -440,6 +445,14 @@
       issue('offline-runtime-conflict',['App'],'Fully offline operation conflicts with online calls',
         'The app is required to work offline while every action requires a network connection or an online API.',
         [...offlineRules,...onlineRules],'Which actions must work without Internet access, and which may require a connection?','blocker',['App'])
+    }
+    const offlineTargets=['App','Website','Dashboard'].filter(t=>(base.tasks||[]).includes(t))
+    if(offlineTargets.length===1){
+      const offline=statements.filter(e=>(!/^the (?:app|website|dashboard) /i.test(e.quote)||e.quote.toLowerCase().startsWith('the '+offlineTargets[0].toLowerCase()+' '))&&/^(?:it |the (?:app|website|dashboard) )?(?:must|shall) (?:work|operate|function) offline$/i.test(e.quote))
+      const online=statements.filter(e=>(!/^the (?:app|website|dashboard) /i.test(e.quote)||e.quote.toLowerCase().startsWith('the '+offlineTargets[0].toLowerCase()+' '))&&/^(?:it |the (?:app|website|dashboard) )?(?:must |shall )?require(?:s)? (?:an? )?(?:internet|network) connection at all times$/i.test(e.quote))
+      if(offline.length&&online.length)issue('offline-runtime-conflict',offlineTargets,'Offline operation conflicts with mandatory connection',
+        'Offline operation and a mandatory connection at all times cannot both be satisfied for the same deliverable.',[...offline,...online],
+        'Which functions must work offline, and when is a connection required?','blocker',offlineTargets)
     }
     // An active actor-first release gate concerns launch, not implementation.
     // "After launch" is a later obligation, never a prerequisite to launching.
@@ -520,10 +533,10 @@
         deliveries.push({e,asset:assetName(m[1]),owner:null,date:completeDate(m[2]),plain:true})
       // A universal export rule can overlap a named role in either direction.
       // Keep it local to exports so unrelated actor grammars stay bounded.
-      if(!question&&(m=new RegExp('^(everyone|all users|every user)\\s+'+modalWords+'\\s+export\\s+(reports|CSV|PDF|Excel|XLSX|JSON)$','i').exec(s))){
+      if(!question&&(m=new RegExp('^(everyone|all users|every user|all employees|every employee)\\s+'+modalWords+'\\s+export\\s+(reports|CSV|PDF|Excel|XLSX|JSON)$','i').exec(s))){
         const deny=/^(?:must not|cannot|can not|may not)$/i.test(m[2])
-        scope.push({type:'permission',actor:'everyone',action:'export',object:clean(m[3]).replace(/^xlsx$/,'excel'),mode:deny?'deny':'allow',evidence:e})
-      }else if(!question&&(m=new RegExp('^(?:please\\\s+)?(only\\\s+)?'+roleWords+'\\\s+'+modalWords+'\\\s+(approve\\\s+refunds?|export\\\s+(?:reports|CSV|PDF|Excel|XLSX|JSON)|(?:view|read|access)\\s+(?:patient records|medical records|appointment details|personal data))$','i').exec(s))){
+        scope.push({type:'permission',actor:/employee/i.test(m[1])?'employee':'everyone',action:'export',object:clean(m[3]).replace(/^xlsx$/,'excel'),mode:deny?'deny':'allow',evidence:e})
+      }else if(!question&&(m=new RegExp('^(?:please\\\s+)?(only\\\s+)?'+roleWords+'\\\s+'+modalWords+'\\\s+(approve\\\s+refunds?|export\\\s+(?:reports|CSV|PDF|Excel|XLSX|JSON)|(?:view|read|access)\\s+(?:patient records|medical records|appointment details|personal data|reports))$','i').exec(s))){
         const deny=/^(?:must not|cannot|can not|may not)$/i.test(m[3]),actor=scopeRole(m[2]),action=/^export/i.test(m[4])?'export':/^approve/i.test(m[4])?'approve':'read'
         const object=action==='export'?clean(m[4]).split(' ')[1].replace(/^xlsx$/,'excel'):action==='approve'?'refunds':clean(m[4]).replace(/^(?:view|read|access) /,'')
         if(actor&&!(m[1]&&deny))scope.push({type:'permission',actor,action,object,mode:deny?'deny':m[1]?'only':'allow',evidence:e})
@@ -538,9 +551,9 @@
         const object=storageObject(m[2])
         if(object&&!question)scope.push({type:'storage',object,mode:m[1]?'deny':'allow',evidence:e})
       }
-      if(!question&&(m=/^(?:please\s+)?(retain|keep|delete|remove)\s+(.+?)\s+(?:for|after)\s+(\d{1,5})\s+(hour|day|week)s?$/i.exec(s))){
+      if(!question&&(m=/^(?:please\s+)?(retain|keep|delete|remove)\s+(.+?)\s+(?:for(?:\s+at least)?|after|within)\s+(\d{1,5})\s+(hour|day|week)s?$/i.exec(s))){
         const object=retentionObject(m[2])
-        if(object&&!(object==='order history'&&question))scope.push({type:'retention',object,mode:/^(?:delete|remove)$/i.test(m[1])?'delete':'retain',days:Number(m[3])*({hour:1,day:24,week:168}[clean(m[4])])/24,evidence:e})
+        if(object&&!(object==='order history'&&question)&&(!/\bwithin\b/i.test(s)||/^(?:please )?(?:delete|remove)\b/i.test(s))&&(!/\bat least\b/i.test(s)||/^(?:please )?(?:retain|keep)\b/i.test(s)))scope.push({type:'retention',object,mode:/^(?:delete|remove)$/i.test(m[1])?'delete':'retain',days:Number(m[3])*({hour:1,day:24,week:168}[clean(m[4])])/24,evidence:e})
       }
       if(!question&&(m=/^(.+?)\s+(?:should|must|shall)\s+be (?:kept|retained)\s+for\s+(?:no more than|at most)\s+(\d{1,5})\s+(hour|day|week)s?$/i.exec(s))){
         const object=retentionObject(m[1])
@@ -628,7 +641,7 @@
     // even when each original clause was already recognized by the classifier.
     if(budgetRules.some(b=>b.extended||facts.some(f=>f.id==='Budget'&&f.conflict&&f.at===b.evidence.at&&f.quote===b.evidence.quote)))scope.push(...budgetRules)
     const extendedExport=new Set(scope.filter(p=>p.action==='export'&&(p.object==='reports'||!['manager','viewer','admin'].includes(p.actor))).map(p=>p.object))
-    const extendedRead=new Set(scope.filter(p=>p.action==='read'&&!['doctor','receptionist','admin','patient','staff','guest','customer'].includes(p.actor)).map(p=>p.object))
+    const extendedRead=new Set(scope.filter(p=>p.action==='read'&&(p.object==='reports'||!['doctor','receptionist','admin','patient','staff','guest','customer'].includes(p.actor))).map(p=>p.object))
     for(let i=scope.length-1;i>=0;i--)if(scope[i].action==='export'&&!extendedExport.has(scope[i].object)||scope[i].action==='read'&&!extendedRead.has(scope[i].object))scope.splice(i,1)
     const uniquePolicies=new Map()
     for(const policy of scope){
