@@ -150,6 +150,24 @@ try:
      actual.fill(count)
      row.get_by_role('button',name='Record observation',exact=True).click()
      expect(row.get_by_role('status')).to_contain_text(outcome)
+    # A threshold is not proof of a triggered behavior, and impossible counts
+    # must never be presented as ready for a numerical observation.
+    for phrase,reason in (
+     ('display less than 0 rows','A non-negative measurement cannot be strictly below zero'),
+     ('reject requests containing more than 20 rows','Verify the triggering condition and the resulting behavior separately'),
+     ('display exactly -1 rows','Confirm a supported unit and numerical precision'),
+    ):
+     page.reload()
+     page.locator('#raw').fill('Build a dashboard. Dashboard owner: Alice. Dashboard acceptance: '+phrase+'.')
+     page.locator('#run').click()
+     group.locator(':scope > summary').click()
+     planner.locator(':scope > summary').click()
+     clarification=planner.locator('.readiness-row').filter(has_text=phrase)
+     expect(clarification).to_have_count(1)
+     expect(clarification).to_contain_text('Needs clarification')
+     expect(clarification).to_contain_text(reason)
+     expect(clarification.get_by_role('button',name='Record observation',exact=True)).to_have_count(0)
+     expect(clarification).not_to_contain_text('Illustrative boundary')
     assert not errors,errors
     context.close()
     print(f'PASS acceptance observation lifecycle {engine.name} {width}px')
