@@ -149,7 +149,7 @@ function toggleHold(key){
   return
  }
  const replacement=[...$('facts').querySelectorAll('[data-hold-key]')].find(button=>button.dataset.holdKey===key)
- if(replacement){replacement.focus({preventScroll:true});replacement.scrollIntoView({block:'nearest'})}
+ if(replacement){$('findings-details').open=true;replacement.focus({preventScroll:true});replacement.scrollIntoView({block:'nearest'})}
  else focusPanel()
  note(paused?'Moved to Unclear. Checklist and questions updated.':'Restored to the checklist.')
 }
@@ -261,8 +261,8 @@ function renderFirstAction(root){
    link(e.evidence?.quote||e.quote,{...e,id:ask.id,kind:'Unclear',conflict:true},pause)
   }
  }else if(blocker){
-  el('p',blocker+(followup?' needs an allowed channel.':''),pause)
-  if(primaryScope?.tasks.length&&!followup)el('p','Affected: '+primaryScope.tasks.join(', ')+' — review the blocking scope issue.',pause,'tip')
+  el('p',primaryScope?.kind==='blocked-prerequisite'?'Prerequisite unavailable':blocker+(followup?' needs an allowed channel.':''),pause)
+  if(primaryScope?.tasks.length&&!followup)el('p','Affected: '+primaryScope.tasks.join(', ')+' — blocked',pause,'tip')
   else if(primaryConflict?.affected.length)el('p','Affected: '+primaryConflict.affected.join(', ')+' — on hold',pause,'tip')
   const evidence=followup?[...reminder,...facts.filter(f=>f.id==='Outbound email'&&(f.kind==='Excluded'||f.conflict))]:related||[dependency||approvalFact]
   const quotes=[...new Map(evidence.filter(Boolean).map(f=>[f.at+':'+f.quote,f])).values()]
@@ -279,7 +279,7 @@ function renderFirstAction(root){
  const next=el('div','',grid)
  el('b','Ask next',next)
  el('p',ask?.q||'No clarification question generated.',next)
- if(ask?.reason)el('p',ask.reason,next,'tip')
+ if(ask?.reason&&!blocker&&!ask.decision)el('p',ask.reason,next,'tip')
  if(ask){
   const single=el('button','Copy this question',next,'primary copy-question')
   single.id='copy-question'
@@ -306,8 +306,13 @@ function renderFirstAction(root){
   $('handoff-status').textContent=''
   $('handoff-dialog').showModal()
  }
+ const analysis=el('details','',strip,'review-disclosure')
+ analysis.id='analysis-details'
+ const coverage=report.acceptanceReadiness.summary
+ el('summary','Readiness, risks and acceptance tests'+(coverage.reviewLimited?' · assessment withheld':coverage.total?' · '+coverage.passed+'/'+coverage.total+' checks met':''),analysis)
+ if(ask?.reason)el('p','Why ask: '+ask.reason,analysis,'tip')
  if(report.scopeIntelligence?.issues.length){
-  const section=el('details','',strip,'dependency-graph')
+  const section=el('details','',analysis,'dependency-graph')
   el('summary','Evidence-backed scope issues · '+report.scopeIntelligence.issues.length,section)
   for(const issue of report.scopeIntelligence.issues){
    const row=el('div','',section,'readiness-row')
@@ -318,7 +323,7 @@ function renderFirstAction(root){
   }
  }
  if(report.conflicts?.length>1){
-  const allConflicts=el('details','',strip,'dependency-graph')
+  const allConflicts=el('details','',analysis,'dependency-graph')
   el('summary','All '+report.conflicts.length+' conflicts',allConflicts)
   for(const conflict of report.conflicts){
    const row=el('div','',allConflicts,'readiness-row')
@@ -328,7 +333,7 @@ function renderFirstAction(root){
   }
  }
  if(report.dependencies?.length){
-  const graph=el('section','',strip,'dependency-graph')
+  const graph=el('section','',analysis,'dependency-graph')
   graph.setAttribute('aria-label','Blocked dependency graph')
   el('b','Blocked dependency graph',graph)
   el('p','Confirmed work is separated from work that depends on unresolved approval.',graph,'tip')
@@ -341,7 +346,7 @@ function renderFirstAction(root){
   }
  }
  const statesForReadiness=projectedStates
- const lifecycle=el('details','',strip,'dependency-graph')
+ const lifecycle=el('details','',analysis,'dependency-graph')
  el('summary','Requirement states',lifecycle)
  el('p','Confirmed means detected in the request. Client approval is still needed before implementation.',lifecycle,'tip')
  try{
@@ -373,7 +378,7 @@ function renderFirstAction(root){
  }
 
  if(report.inference?.length){
-  const reasoning=el('details','',strip,'dependency-graph')
+  const reasoning=el('details','',analysis,'dependency-graph')
   el('summary','Why work is blocked',reasoning)
   for(const trace of report.inference){
    el('p',trace.path.join(' → ')+' (unresolved prerequisite)',reasoning)
@@ -381,7 +386,7 @@ function renderFirstAction(root){
   }
  }
  if(report.graph?.impact?.length){
-  const impact=el('details','',strip,'dependency-graph')
+  const impact=el('details','',analysis,'dependency-graph')
   el('summary','Requirement change impact',impact)
   el('p','Explore which tasks may need review if a prerequisite changes. Paths use explicit client wording only; they do not imply automatic scope changes.',impact,'tip')
   for(const entry of report.graph.impact){
@@ -395,7 +400,7 @@ function renderFirstAction(root){
    }
   }
  }
- const readiness=el('section','',strip,'judge-proof')
+ const readiness=el('section','',analysis,'judge-proof')
  readiness.setAttribute('aria-label','Implementation readiness')
  el('b','Implementation readiness',readiness)
  const assessment=report.acceptanceReadiness
@@ -409,7 +414,7 @@ function renderFirstAction(root){
  const commercial=el('section','',readiness,'workflow-deliverables')
  commercial.setAttribute('aria-label','Commercial decisions')
  el('strong','Commercial decisions',commercial)
- el('p','No detected blocker still requires review; this is not approval or verified delivery.',commercial,'tip')
+ el('p','These checks support decisions about quoting, starting work and verifying delivery. Client approval is still required.',commercial,'tip')
  const stageStatus={'review-required':'No detected blocker — review required','needs-decision':'Needs decision','blocked':'Blocked','withheld':'Assessment withheld'}
  for(const stage of Drafts.commercialReadiness(report)){
   const group=el('details','',commercial)
@@ -561,7 +566,7 @@ function renderFirstAction(root){
   el('summary','Questions waiting on prerequisites',blocked)
   for(const q of report.blockedQuestions)el('p',q.q+' — first resolve '+q.blockedBy.join(', '),blocked)
  }
- const simulation=el('details','',strip,'dependency-graph')
+ const simulation=el('details','',analysis,'dependency-graph')
  el('summary','Simulate a scope change',simulation)
  el('p','Compare a hypothetical replacement request without changing the current review or its evidence.',simulation,'tip')
  const candidate=el('textarea','',simulation)
@@ -620,7 +625,7 @@ function renderFirstAction(root){
    el('p','Hypothetical only. Existing hold keys are carried into the comparison where they match; no changes have been applied.',delta,'tip')
   }catch{el('p','Unable to compare this request safely.',delta)}
  }
- const proof=el('section','',strip,'judge-proof')
+ const proof=el('section','',analysis,'judge-proof')
  proof.setAttribute('aria-label','Scope safety summary')
  const excluded=facts.filter(f=>f.kind==='Excluded').length
  const unresolved=facts.filter(f=>f.kind==='Unclear'||f.held||f.conflict).length
@@ -640,6 +645,7 @@ function renderFirstAction(root){
 }
 
 function focusFilters(){
+ $('findings-details').open=true
  const filters=$('filtered-findings').querySelector('.filters')
  filters.querySelector('[aria-pressed=true]').focus({preventScroll:true})
  filters.scrollIntoView({block:'start'})
@@ -654,9 +660,11 @@ function renderFindings(viewOnly=false){
  if(!viewOnly){
   panel.replaceChildren()
   renderFirstAction(panel)
-  el('div','',panel).id='filtered-findings'
+  const details=el('details','',panel,'review-disclosure')
+  details.id='findings-details'
+  el('summary','All findings and missing decisions · '+(report.facts.length+report.gaps.length),details)
+  el('div','',details).id='filtered-findings'
  }
- panel.firstElementChild.hidden=filter!=='All'
  const root=$('filtered-findings')
  root.replaceChildren()
  const {facts,gaps,questions}=report
@@ -672,6 +680,7 @@ function renderFindings(viewOnly=false){
  const back=el('button','Back to summary',root,'plain return-summary')
  back.onclick=()=>{
   if(filter!=='All'){filter='All';renderFindings(true)}
+  $('findings-details').open=false
   focusPanel()
  }
  el('p',filter==='Missing'?'These decisions need a client answer.':'Select a quote to locate it. Hold a task to ask the client first.',root,'tip')
