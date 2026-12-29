@@ -269,3 +269,43 @@ test('Unknown or conditional migration exclusions fail closed and retain evidenc
     for(const f of r.facts)assert.equal(input.slice(f.at,f.at+f.quote.length),f.quote)
   }
 })
+
+const bakery="Hi! We need a website for our bakery. We don't need a blog, just a gallery. Thanks!"
+test('The bakery brief keeps the requested gallery and ignores standalone pleasantries',()=>{
+  const r=review(bakery)
+  assert.ok(has(r,'Gallery','Required')&&has(r,'Blog','Excluded'))
+  assert.ok(!r.facts.some(f=>f.id==='Review wording'))
+  for(const f of r.facts)assert.equal(bakery.slice(f.at,f.at+f.quote.length),f.quote)
+})
+for(const [text,excluded,task] of [
+  ['No need for a blog, a contact form is enough.','Blog','Contact form'],
+  ['No login, guest checkout only.','Login','Payments'],
+  ['No payments, contact form only.','Payments','Contact form'],
+  ["Don't include payments, a contact form will do.",'Payments','Contact form'],
+  ['No need for login, search is required.','Login','Search'],
+  ['I don’t want a blog, just a gallery.','Blog','Gallery'],
+  ['Please remove the blog and keep the contact form.','Blog','Contact form'],
+  ['No blog or login, just a contact form.','Login','Contact form']
+]){
+  test('Scope reset — '+text,()=>{
+    const r=review(text)
+    assert.deepEqual(r.tasks,[task])
+    assert.ok(has(r,excluded,'Excluded'))
+    for(const f of r.facts)assert.equal(text.slice(f.at,f.at+f.quote.length),f.quote)
+    if(text.includes('guest checkout'))assert.match(D.make(r)[2],/^\[ \].*guest checkout/im)
+  })
+}
+test('Negated lists and uncertain requests do not become unconditional work',()=>{
+  for(const input of ['No login or payments.','No blog, just add search if there is time.','No blog, only if search is approved.','No blog, a gallery is optional.']){
+    assert.deepEqual(review(input).tasks,[],input)
+  }
+})
+test('Client reply persists across save, restore and undo with the original scope intact',()=>{
+  const s=W.create(bakery),p=W.preview(s,'Please add a contact form.',{mode:'append'})
+  const restored=W.deserialize(W.serialize(W.commit(s,p,true)))
+  const r=W.audit(restored).report
+  assert.ok(r.tasks.includes('Contact form')&&r.tasks.includes('Gallery'))
+  const prior=W.audit(W.undo(restored)).report
+  assert.ok(prior.tasks.includes('Gallery')&&!prior.tasks.includes('Contact form'))
+  assert.equal(D.make(prior)[2],D.make(W.audit(s).report)[2])
+})
