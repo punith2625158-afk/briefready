@@ -531,6 +531,14 @@
         deliveries.push({e,asset:assetName(m[2]),owner:ownerName(m[1]),date:completeDate(m[3]),plain:true})
       if((m=new RegExp('^(?:the\\s+)?(?:required\\s+)?'+assetWords+'\\s+(?:will arrive|arrives?|will be delivered|are due|is due)\\s+(?:(?:on|by)\\s+)?(.+)$','i').exec(s)))
         deliveries.push({e,asset:assetName(m[1]),owner:null,date:completeDate(m[2]),plain:true})
+      // Compare explicit contact-data permissions for the same named audience.
+      // Keep this grammar separate from format-based permissions and never
+      // infer a role hierarchy or permission from a question or hypothetical.
+      if(!question&&(m=/^(only\s+)?(?:the\s+)?(coordinators?|volunteers?|admins?|administrators?|managers?|staff|members?|customers?|patients?|users?)\s+(may|can|must be allowed to|must be able to|must not|cannot|can not|may not)\s+export\s+(?:all\s+)?(?:the\s+)?((?:volunteer|customer|patient|member|user) contact details)$/i.exec(s))){
+        const deny=/^(?:must not|cannot|can not|may not)$/i.test(m[3])
+        const actor=clean(m[2]).replace(/s$/,'').replace(/^administrator$/,'admin')
+        if(!(m[1]&&deny))scope.push({type:'permission',actor,action:'export',object:clean(m[4]),mode:deny?'deny':m[1]?'only':'allow',evidence:e})
+      }
       // A universal export rule can overlap a named role in either direction.
       // Keep it local to exports so unrelated actor grammars stay bounded.
       if(!question&&(m=new RegExp('^(everyone|all users|every user|all employees|every employee)\\s+'+modalWords+'\\s+export\\s+(reports|CSV|PDF|Excel|XLSX|JSON)$','i').exec(s))){
@@ -668,7 +676,7 @@
       const a=scope[i],b=scope[j]
       if(a.type!==b.type)continue
       if(a.type==='permission'&&a.action===b.action&&a.object===b.object){
-        const task=a.action==='export'?'Export':a.action==='read'?'Access rules':'Refund approval',label=a.action==='export'?(a.object==='reports'?'report':a.object.toUpperCase())+' export':a.action==='read'?'access to '+a.object:'refund approval'
+        const task=a.action==='export'?'Export':a.action==='read'?'Access rules':'Refund approval',label=a.action==='export'?(a.object==='reports'?'report':a.object.endsWith(' contact details')?a.object:a.object.toUpperCase())+' export':a.action==='read'?'access to '+a.object:'refund approval'
         if(a.actor!==b.actor&&(a.actor==='everyone'||b.actor==='everyone')&&(a.mode==='deny')!==(b.mode==='deny')){
           conflicted.add(a);conflicted.add(b)
           issue('permission-overlap',[task],'Check who can use '+label,
@@ -681,9 +689,9 @@
             [a.evidence,b.evidence],'Which '+label+' rule applies to '+a.actor+'?','blocker',[task],label+a.actor)
         }else if(a.actor!==b.actor&&(a.mode==='only'&&b.mode!=='deny'||b.mode==='only'&&a.mode!=='deny')){
           conflicted.add(a);conflicted.add(b)
-          issue('permission-overlap',[task],'Exclusive '+label+' role needs clarification',
+          issue('permission-overlap',[task],a.object.endsWith(' contact details')?'Who can export '+a.object+'?':'Exclusive '+label+' role needs clarification',
             'One clause restricts '+label+' to a role while another grants a different role access. Role membership or exceptions are not established.',
-            [a.evidence,b.evidence],'For '+label+', are the additional roles included in the exclusive role, explicit exceptions, or prohibited?','blocker',[task],label+(a.mode==='only'?a.actor:b.actor))
+            [a.evidence,b.evidence],a.object.endsWith(' contact details')?'May '+(a.mode==='only'?b.actor:a.actor)+' also export '+a.object+', or is that limited to '+(a.mode==='only'?a.actor:b.actor)+'?':'For '+label+', are the additional roles included in the exclusive role, explicit exceptions, or prohibited?','blocker',[task],label+(a.mode==='only'?a.actor:b.actor))
         }
       }else if(a.type==='storage'&&a.mode!==b.mode&&(a.object===b.object||customerDataOverlap(a.object,b.object))){
         conflicted.add(a);conflicted.add(b)
