@@ -28,6 +28,7 @@ jobs:
           node --test *regressions.cjs tests.cjs benchmark.cjs generated-audit.cjs
           node expanded-audit.cjs
           node qa/round3-ordering.cjs
+          node qa/adversarial-fresh.cjs
       - name: Enforce semantic quality gate
         env:
           STRICT_SEMANTIC_GATE: '1'
