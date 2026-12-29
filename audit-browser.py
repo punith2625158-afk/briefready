@@ -74,6 +74,7 @@ def assert_commercial_stages(browser):
   p.goto(url)
   p.locator('#raw').fill('Build a dashboard showing sales and revenue. Use data from CSV files. Deliver by January 10, 2027. Dashboard acceptance: display at least 10 rows.')
   p.locator('#run').click()
+  if p.locator('#analysis-details').get_attribute('open') is None: p.locator('#analysis-details > summary').click()
   region=p.get_by_role('region',name='Commercial decisions',exact=True)
   expect(region.locator('[data-stage="quote"] summary')).to_have_text('Before quoting · No detected blocker — review required')
   expect(region.locator('[data-stage="start"] summary')).to_have_text('Before starting work · Needs decision')
@@ -88,6 +89,7 @@ def assert_commercial_stages(browser):
   source='Build a website. Add login. Login depends on security review. Add notifications. Notifications depend on login.'
   p.locator('#raw').fill(source)
   p.locator('#run').click()
+  if p.locator('#analysis-details').get_attribute('open') is None: p.locator('#analysis-details > summary').click()
   region=p.get_by_role('region',name='Commercial decisions',exact=True)
   start=region.locator('[data-stage="start"]')
   expect(start.locator('summary')).to_have_text('Before starting work · Blocked')
@@ -118,6 +120,7 @@ with sync_playwright() as w:
   p.locator('#quick-demo').focus()
   p.keyboard.press('Enter')
   expect(p.locator('#facts')).to_contain_text('Outbound email · Excluded')
+  if p.locator('#analysis-details').get_attribute('open') is None: p.locator('#analysis-details > summary').click()
   expect(p.get_by_role('region',name='Scope safety summary')).to_contain_text('source-linked findings')
   assert p.locator('#panel').evaluate('(el)=>el===document.activeElement')
   p.reload()
@@ -127,6 +130,7 @@ with sync_playwright() as w:
   p.locator('#run').click();expect(p.locator('#facts')).to_contain_text('Contact fields · Required')
   expect(p.locator('#facts')).to_contain_text('Outbound email · Excluded')
   expect(p.locator('#facts')).to_contain_text('Reminder channel')
+  if p.locator('#findings-details').get_attribute('open') is None: p.locator('#findings-details > summary').click()
   p.get_by_role('button',name='Contact fields · Required · name',exact=False).click()
   assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')=='Collect name and email'
   p.get_by_role('radio',name='Checklist',exact=True).click();assert '[ ] Outbound email' not in p.locator('#out').input_value()
@@ -194,7 +198,9 @@ with sync_playwright() as w:
   p.reload()
   p.locator('#raw').fill('Build a website. Collect phone numbers. Send reminders via SMS. Never send SMS.')
   p.locator('#run').click()
+  if p.locator('#findings-details').get_attribute('open') is None: p.locator('#findings-details > summary').click()
   expect(p.get_by_role('button',name='Outbound SMS · Excluded',exact=False)).to_be_visible()
+  if p.locator('#findings-details').get_attribute('open') is None: p.locator('#findings-details > summary').click()
   p.get_by_role('button',name='Outbound SMS · Excluded',exact=False).click()
   assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')=='Never send SMS'
   p.get_by_role('radio',name='Questions',exact=True).click()
@@ -219,9 +225,12 @@ with sync_playwright() as w:
   p.reload()
   p.locator('#raw').fill('Add a contact form. Record name. Never collect phone numbers.')
   p.locator('#run').click()
+  if p.locator('#findings-details').get_attribute('open') is None: p.locator('#findings-details > summary').click()
   expect(p.get_by_role('button',name='Contact fields · Required · name',exact=False)).to_be_visible()
+  if p.locator('#findings-details').get_attribute('open') is None: p.locator('#findings-details > summary').click()
   expect(p.get_by_role('button',name='Contact fields · Excluded · phone number',exact=False)).to_be_visible()
   if width==1280: p.screenshot(path='briefready-judge.png',full_page=True)
+  if p.locator('#findings-details').get_attribute('open') is None: p.locator('#findings-details > summary').click()
   p.get_by_role('button',name='Contact fields · Excluded · phone number',exact=False).click()
   assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')=='Never collect phone numbers'
   p.get_by_role('radio',name='Questions',exact=True).click()
@@ -236,6 +245,7 @@ with sync_playwright() as w:
   brief='Build a quote request page for solar installation. The installer must approve quotes before they reach the customer. Do not accept payments.'
   p.locator('#raw').fill(brief)
   p.locator('#run').click()
+  if p.locator('#findings-details').get_attribute('open') is None: p.locator('#findings-details > summary').click()
   p.get_by_role('button',name='Approval · Constraint',exact=False).click()
   assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')=='The installer must approve quotes before they reach the customer'
   p.get_by_role('radio',name='Checklist',exact=True).click()
@@ -250,6 +260,7 @@ with sync_playwright() as w:
   p.reload()
   p.locator('#raw').fill('A migration status page is required. The draft must be approved by the release coordinator before publication.')
   p.locator('#run').click()
+  if p.locator('#findings-details').get_attribute('open') is None: p.locator('#findings-details > summary').click()
   expect(p.get_by_role('button',name='Approval · Constraint',exact=False)).to_be_visible()
   p.get_by_role('radio',name='Checklist',exact=True).click()
   assert '[ ] Build migration status page' in p.locator('#out').input_value()
@@ -279,6 +290,7 @@ with sync_playwright() as w:
   expect(strip).to_contain_text('Confirmed scope')
   expect(strip).to_contain_text('Reminder delivery')
   expect(strip).to_contain_text('Which channel is permitted?')
+  if p.locator('#analysis-details').get_attribute('open') is None: p.locator('#analysis-details > summary').click()
   proof=strip.get_by_role('region',name='Scope safety summary')
   expect(proof.locator('.proof-metric').filter(has_text='excluded').locator('strong')).to_have_text('1')
   expect(proof).to_contain_text('needs decision')
@@ -310,6 +322,7 @@ with sync_playwright() as w:
   p.reload()
   p.locator('#raw').fill('Build a website. Add a contact form.')
   p.locator('#run').click()
+  if p.locator('#findings-details').get_attribute('open') is None: p.locator('#findings-details > summary').click()
   hold=p.get_by_role('button',name='Hold Website',exact=True)
   expect(hold).to_be_visible()
   p.evaluate("() => { window.savedReview=review; review=()=>{throw Error('Injected failure')}; }")
@@ -344,6 +357,7 @@ with sync_playwright() as w:
   p.reload()
   p.locator('#raw').fill('Build a website. The compliance lead needs to approve the form before launch.')
   p.locator('#run').click()
+  if p.locator('#findings-details').get_attribute('open') is None: p.locator('#findings-details > summary').click()
   expect(p.get_by_role('button',name='Approval · Constraint',exact=False)).to_be_visible()
   p.get_by_role('radio',name='Checklist',exact=True).click()
   scoped=p.locator('#out').input_value().lower()
@@ -355,7 +369,9 @@ with sync_playwright() as w:
    if conflict:
     expect(p.locator('#facts')).to_contain_text('Which version applies?')
    else:
+    if p.locator('#findings-details').get_attribute('open') is None: p.locator('#findings-details > summary').click()
     expect(p.get_by_role('button',name='App · Required',exact=False)).to_be_visible()
+    if p.locator('#findings-details').get_attribute('open') is None: p.locator('#findings-details > summary').click()
     expect(p.get_by_role('button',name='Payments · Excluded',exact=False)).to_be_visible()
     p.get_by_role('radio',name='Checklist',exact=True).click()
     assert '[ ] Build the portal' in p.locator('#out').input_value()
@@ -388,6 +404,7 @@ with sync_playwright() as w:
   p.locator('#raw').fill('Set up a weekly PDF report from our Excel sales sheet. Send it to the finance team every Monday at 9 am. The controller must approve the report before it is sent. Do not upload it to the client portal.')
   p.locator('#run').click()
   for label,quote in [('Report recipient','the finance team'),('Report schedule','every Monday at 9 am')]:
+   if p.locator('#findings-details').get_attribute('open') is None: p.locator('#findings-details > summary').click()
    p.get_by_role('button',name=label+' · Constraint',exact=False).click()
    assert p.locator('#raw').evaluate('(el)=>el.value.slice(el.selectionStart,el.selectionEnd)')==quote
   p.get_by_role('radio',name='Questions',exact=True).click()
@@ -480,7 +497,8 @@ with sync_playwright() as w:
   chain='Add payments. Add booking. Add notifications. No payments. Booking depends on payments. Notifications depend on booking.'
   p.locator('#raw').fill(chain)
   p.locator('#run').click()
-  impact=p.locator('details').filter(has=p.locator('summary',has_text='Requirement change impact')).first
+  if p.locator('#analysis-details').get_attribute('open') is None: p.locator('#analysis-details > summary').click()
+  impact=p.locator('details.dependency-graph').filter(has=p.locator('summary',has_text='Requirement change impact')).first
   impact.locator('summary').first.click()
   group=impact.locator('details').filter(has=p.locator('summary',has_text='Payments')).first
   group.locator('summary').first.click()
@@ -491,6 +509,7 @@ with sync_playwright() as w:
   assert p.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
   assert not errors,errors
   # Counterfactual impact must expose indirect consequences without changing the original.
+  if p.locator('#analysis-details').get_attribute('open') is None: p.locator('#analysis-details > summary').click()
   p.get_by_text('Simulate a scope change',exact=True).click()
   p.get_by_role('textbox',name='Hypothetical client request').fill('Add payments. Add booking. Add notifications. Booking depends on payments. Notifications depend on booking.')
   p.get_by_role('button',name='Compare scope').click()
@@ -533,6 +552,7 @@ with sync_playwright() as w:
   p.locator('#raw').fill(source)
   p.locator('#run').click()
   expect(p.get_by_label('Implementation readiness',exact=True)).to_be_visible()
+  if p.locator('#analysis-details').get_attribute('open') is None: p.locator('#analysis-details > summary').click()
   p.get_by_text('Simulate a scope change',exact=True).click()
   p.get_by_role('textbox',name='Hypothetical client request').fill('Build a website. Add payments.')
   p.get_by_role('button',name='Compare scope').click()
