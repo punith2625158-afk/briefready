@@ -513,14 +513,19 @@
         deliveries.push({e,asset:assetName(m[2]),owner:ownerName(m[1]),date:completeDate(m[3]),plain:true})
       if((m=new RegExp('^(?:the\\s+)?(?:required\\s+)?'+assetWords+'\\s+(?:will arrive|arrives?|will be delivered|are due|is due)\\s+(?:(?:on|by)\\s+)?(.+)$','i').exec(s)))
         deliveries.push({e,asset:assetName(m[1]),owner:null,date:completeDate(m[2]),plain:true})
-      if((m=new RegExp('^(?:please\\\s+)?(only\\\s+)?'+roleWords+'\\\s+'+modalWords+'\\\s+(approve\\\s+refunds?|export\\\s+(?:CSV|PDF|Excel|XLSX|JSON)|(?:view|read|access)\\s+(?:patient records|medical records|appointment details|personal data))$','i').exec(s))){
+      // A universal export rule can overlap a named role in either direction.
+      // Keep it local to exports so unrelated actor grammars stay bounded.
+      if(!question&&(m=new RegExp('^(everyone|all users|every user)\\s+'+modalWords+'\\s+export\\s+(reports|CSV|PDF|Excel|XLSX|JSON)$','i').exec(s))){
+        const deny=/^(?:must not|cannot|can not|may not)$/i.test(m[2])
+        scope.push({type:'permission',actor:'everyone',action:'export',object:clean(m[3]).replace(/^xlsx$/,'excel'),mode:deny?'deny':'allow',evidence:e})
+      }else if(!question&&(m=new RegExp('^(?:please\\\s+)?(only\\\s+)?'+roleWords+'\\\s+'+modalWords+'\\\s+(approve\\\s+refunds?|export\\\s+(?:reports|CSV|PDF|Excel|XLSX|JSON)|(?:view|read|access)\\s+(?:patient records|medical records|appointment details|personal data))$','i').exec(s))){
         const deny=/^(?:must not|cannot|can not|may not)$/i.test(m[3]),actor=scopeRole(m[2]),action=/^export/i.test(m[4])?'export':/^approve/i.test(m[4])?'approve':'read'
         const object=action==='export'?clean(m[4]).split(' ')[1].replace(/^xlsx$/,'excel'):action==='approve'?'refunds':clean(m[4]).replace(/^(?:view|read|access) /,'')
         if(actor&&!(m[1]&&deny))scope.push({type:'permission',actor,action,object,mode:deny?'deny':m[1]?'only':'allow',evidence:e})
       }
       // A narrow coordinated clause shares an explicit actor. Preserve the
       // complete quotation and leave the separate view wording for review.
-      if((m=new RegExp('^'+roleWords+'\\s+(?:may|can)\\s+(?:view|read|access)\\s+(?:data|reports?|records?|(?:the )?dashboard)\\s+but\\s+(?:must not|cannot|can not|may not)\\s+export\\s+(CSV|PDF|Excel|XLSX|JSON)$','i').exec(s))){
+      if(!question&&(m=new RegExp('^'+roleWords+'\\s+(?:may|can)\\s+(?:view|read|access)\\s+(?:data|reports?|records?|(?:the )?dashboard)\\s+but\\s+(?:must not|cannot|can not|may not)\\s+export\\s+(CSV|PDF|Excel|XLSX|JSON)$','i').exec(s))){
         const actor=scopeRole(m[1])
         if(actor)scope.push({type:'permission',actor,action:'export',object:clean(m[2]).replace(/^xlsx$/,'excel'),mode:'deny',evidence:e,compound:true})
       }
@@ -617,7 +622,7 @@
     // Reconcile legacy contradictory budgets into a project-level blocker,
     // even when each original clause was already recognized by the classifier.
     if(budgetRules.some(b=>b.extended||facts.some(f=>f.id==='Budget'&&f.conflict&&f.at===b.evidence.at&&f.quote===b.evidence.quote)))scope.push(...budgetRules)
-    const extendedExport=new Set(scope.filter(p=>p.action==='export'&&!['manager','viewer','admin'].includes(p.actor)).map(p=>p.object))
+    const extendedExport=new Set(scope.filter(p=>p.action==='export'&&(p.object==='reports'||!['manager','viewer','admin'].includes(p.actor))).map(p=>p.object))
     const extendedRead=new Set(scope.filter(p=>p.action==='read'&&!['doctor','receptionist','admin','patient','staff','guest','customer'].includes(p.actor)).map(p=>p.object))
     for(let i=scope.length-1;i>=0;i--)if(scope[i].action==='export'&&!extendedExport.has(scope[i].object)||scope[i].action==='read'&&!extendedRead.has(scope[i].object))scope.splice(i,1)
     const uniquePolicies=new Map()
@@ -645,8 +650,13 @@
       const a=scope[i],b=scope[j]
       if(a.type!==b.type)continue
       if(a.type==='permission'&&a.action===b.action&&a.object===b.object){
-        const task=a.action==='export'?'Export':a.action==='read'?'Access rules':'Refund approval',label=a.action==='export'?a.object.toUpperCase()+' export':a.action==='read'?'access to '+a.object:'refund approval'
-        if(a.actor===b.actor&&(a.mode==='deny')!==(b.mode==='deny')){
+        const task=a.action==='export'?'Export':a.action==='read'?'Access rules':'Refund approval',label=a.action==='export'?(a.object==='reports'?'report':a.object.toUpperCase())+' export':a.action==='read'?'access to '+a.object:'refund approval'
+        if(a.actor!==b.actor&&(a.actor==='everyone'||b.actor==='everyone')&&(a.mode==='deny')!==(b.mode==='deny')){
+          conflicted.add(a);conflicted.add(b)
+          issue('permission-overlap',[task],'Check who can use '+label,
+            'A rule for everyone and a role-specific rule give opposite instructions.',
+            [a.evidence,b.evidence],'Who may use '+label+', and which roles are exceptions?','blocker',[task],label+' audience')
+        }else if(a.actor===b.actor&&(a.mode==='deny')!==(b.mode==='deny')){
           conflicted.add(a);conflicted.add(b)
           issue('permission-conflict',[task],'Conflicting '+label+' permission',
             'The same explicitly named role is both allowed and denied '+label+'.',
