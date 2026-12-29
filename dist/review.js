@@ -404,6 +404,14 @@ function review(source,held=new Set(),{separateReleaseDates=false,taskRelation=n
   if(/^(?:however,? )?if [a-z -]{1,65} (?:fails|is rejected)(?: by [a-z0-9 -]{1,24})?, payments must be disabled(?: entirely)?(?: until further notice)?$/i.test(words)){
    add('Payment suspension','Constraint',s,at);continue
   }
+  const loginFallback=/^(?:the |our )?(?:mobile )?app (?:must|shall) include (?:secure )?login by default, except if ([a-z -]{1,90}) fails(?: during [a-z -]{1,40})?$/i.exec(words)
+  if(loginFallback){
+   const appAt=words.search(/\bapp\b/i)
+   add('App','Required',s.slice(appAt,appAt+3),at+appAt)
+   add('Login','Unclear',s,at)
+   ask('Login','What login fallback is required if the stated condition occurs?',9,'The default login requirement has an explicit exception.')
+   continue
+  }
   if(paymentLaunchFallback.test(words)){add('Payment suspension','Constraint',s,at);continue}
   if(/^(?:the |our )?[a-z -]{0,28}(?:director|manager|lead|officer) has given (?:formal )?approval for [a-z -]{1,120}$/i.test(words)&&!/\b(?:if|unless|until|but|must|add|build|implement|create|not|without)\b/i.test(words)){
    add('Approval','Constraint',s,at);continue
@@ -821,7 +829,8 @@ function review(source,held=new Set(),{separateReleaseDates=false,taskRelation=n
      const excluded=/^\s*(?:no|without|exclude|omit|skip)\s+(?:(?:a|an|the|weekly|monthly|daily|pdf|automated)\s+){0,5}$/i.test(before)&&!/^\s+(?:sharing|sending|delivery|access|upload)/i.test(after)
      const tentative=/^(?:(?:we|i|they|the client)\s+)?(?:may|might|could)\s+(?:need|want|request)\s+(?:(?:an?|the|automated|scheduled|weekly|monthly|daily|pdf|sales)\s+){0,4}$/i.test(before)&&!after.trim()
      if(tentative){add('Report','Unclear',s,at);continue}
-     if(!commission&&!stated&&!excluded)continue
+     const declared=/^(?:the client|our client|we)\s+(?:requires?|needs?)\s+(?:a |an |the )?(?:dedicated |automated |scheduled )?$/i.test(before)&&/^\s+generation\s+(?:module|feature|service)\b/i.test(after)
+     if(!commission&&!stated&&!excluded&&!declared)continue
     }
     if(id==='Design'&&datasets.test(words)&&/^spreadsheet/i.test(hit[0]))continue
     if(id==='App'&&/^platform$/i.test(hit[0])&&/\bwebsite\s+$/i.test(words.slice(0,hit.index)))continue
