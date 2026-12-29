@@ -5,6 +5,12 @@ Status recorded 29 December 2026, 18:28 IST: qualified runtime `2947152`; the pu
 
 [Open public product](https://briefready-team-lion.vercel.app/) · [Product PDF](BriefReady_Round3.pdf) · [Repository](https://github.com/punith2625158-afk/briefready) · [Original Round 2 commitments](BriefReady_Round2.pdf)
 
+## New merged candidate — ee93e60 (production qualification pending)
+
+[PR #159](https://github.com/punith2625158-afk/briefready/pull/159) fixes two n8n execution 24 findings: conditional login exceptions no longer remove explicit app scope, and explicitly commissioned report generation is retained alongside notifications. Permanent regressions: `node --test n8n-execution24-regressions.cjs`.
+
+The exact PR head `a41016591293c53a0fd33dd0b6c7b8019b8d5cb1` passed [2,329/2,329 Node entries and browser CI](https://github.com/punith2625158-afk/briefready/actions/runs/52545436734), including both new tests, with zero failures, skips or cancellations. Security, accessibility and acceptance planner PR workflows also passed. The squash merge is [`ee93e60`](https://github.com/punith2625158-afk/briefready/commit/ee93e6094db68e6de50c5b283b7d958ef011fdce). Track [merged source CI](https://github.com/punith2625158-afk/briefready/actions/runs/52546099604), [production parity](https://github.com/punith2625158-afk/briefready/actions/runs/52546099692) and [public browser smoke](https://github.com/punith2625158-afk/briefready/actions/runs/52546099516). At this checkpoint production still served the preceding revision; do not transfer candidate results to production until parity passes. The PDF remains the explicitly pinned historical snapshot. Gemini schema guidance was corrected in the engineering-only n8n workflow; the next execution encountered a provider 503, so external rerun success is not claimed.
+
 ## Latest qualified runtime — 2947152
 
 | Gate | Exact source evidence |
