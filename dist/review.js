@@ -216,7 +216,7 @@ function kindFor(id,hit,words,owner){
  // A named migration source is not a new deliverable if its enclosing
  // migration is explicitly excluded from this project's budget or scope.
  if(id==='Data migration'){
-  const scope=/^\s+from\s+(?:[a-z\d][a-z\d-]{0,29}\s+){1,10}(?:is|will be|must be|shall be)\s+(?:(?:strictly|explicitly|expressly)\s+)?(?:excluded(?:\s+from\s+(?:the\s+)?(?:current|initial|this)\s+(?:budget|scope|timeline|release|project)(?:\s+and\s+(?:budget|scope|timeline))?)?|out of scope(?:\s+(?:for|in|during)\s+(?:(?:this|the)\s+)?(?:(?:initial|first|current)\s+)?(?:phase|release|project|milestone|sprint)(?:\s+(?:one|two|three|\d{1,3}))?)?)(?:\s+((?:unless|until|if)\s+[^;.!?]{1,120}))?\s*$/i.exec(after)
+  const scope=/^\s+from\s+(?:[a-z\d][a-z\d-]{0,29}\s+){1,10}(?:is|will be|must be|shall be)\s+(?:(?:strictly|explicitly|expressly)\s+)?(?:excluded(?:\s+from\s+(?:the\s+)?(?:current|initial|this)\s+(?:budget|scope|timeline|release|project(?:\s+scope)?)(?:\s+and\s+(?:budget|scope|timeline))?)?|out of scope(?:\s+(?:for|in|during)\s+(?:(?:this|the)\s+)?(?:(?:initial|first|current)\s+)?(?:phase|release|project|milestone|sprint)(?:\s+(?:one|two|three|\d{1,3}))?)?)(?:\s+((?:unless|until|if)\s+[^;.!?]{1,120}))?\s*$/i.exec(after)
   if(scope)return scope[1]?'Unclear':'Excluded'
   // Unknown qualifiers on an explicit exclusion require review, never a default order.
   if(/^\s+from\s+[^,;!?]{1,120}\s+(?:is|will be|must be|shall be)\s+(?:(?:strictly|explicitly|expressly)\s+)?(?:excluded|out of scope)\b/i.test(after))return 'Unclear'
