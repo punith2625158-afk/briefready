@@ -354,3 +354,14 @@ test('Independent required work survives a nearby optional list',()=>{
   assert.deepEqual(r.tasks,['Login'])
   assert.ok(has(r,'Search','Unclear')&&has(r,'Payments','Unclear'))
 })
+
+for(const [list,kind] of [
+ ['Login and filters are all optional','Unclear'],
+ ['Login & filters are not needed','Excluded'],
+ ['Login and filters are both optional','Unclear'],
+ ['Login & filters are optional for now','Unclear']
+])test('Apply list qualifier to each item — '+list,()=>{
+ const r=review('Build a website. '+list+'.')
+ assert.deepEqual(r.tasks,['Website'])
+ for(const id of ['Login','Filters'])assert.ok(has(r,id,kind))
+})

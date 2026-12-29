@@ -168,9 +168,9 @@ function *clauses(source) {
 // Only a standalone list of independently named features may share the
 // final optional predicate. Do not generalize a child modifier to a parent.
 function optionalFeatureList(words){
- const m=/^(.{1,120})\s+(?:(?:are|will be)\s+(?:optional|nice[ -]to[ -]haves?|under consideration)|would be nice)$/i.exec(words)
+ const m=/^(.{1,120})\s+(?:(?:are|will be)\s+(?:(?:both|all)\s+)?(?:optional(?:\s+for now)?|nice[ -]to[ -]haves?|under consideration)|would be nice)$/i.exec(words)
  if(!m)return new Map()
- const names=m[1].split(/\s*,\s*(?:and\s+)?|\s+and\s+/i).map(x=>x.trim().replace(/^(?:the|a|an)\s+/i,''))
+ const names=m[1].split(/\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*/i).map(x=>x.trim().replace(/^(?:the|a|an)\s+/i,''))
  if(names.length<2||names.length>6)return new Map()
  const allowed=new Set(['Payments','Contact form','Map','Menu','Profile','Reviews','Audit log','Inventory tracking','Barcode scanning','Data migration','Data pipeline','Documentation','Search','Filters','Blog','Chat','Booking','Login','Notifications','Wishlist','Gallery','File upload','Password reset'])
  const values=new Map()
@@ -196,7 +196,7 @@ const onceApprovalSuffix=/^\s*(?:feature\s+)?once\s+(?:(?:the\s+)?(?:client|cust
 function coordinatedScopePolarity(hit,words){
  const m=/(?:^|,\s*(?:noting that|while|whereas)\s+)([^;.!?]{1,180})\s+are\s+(?:(?:strictly|explicitly|expressly)\s+)?(?:out of scope|excluded|not (?:required|needed|included|allowed))(?:\s+((?:unless|until|if)\s+[^;.!?]{1,120}))?\s*$/i.exec(words)
  if(!m)return false
- const entries=m[1].split(/\s*,\s*(?:and\s+)?|\s+and\s+/i)
+ const entries=m[1].split(/\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*/i)
  if(entries.length<2||entries.length>5)return false
  const allowed=new Set(['Blog','Contact form','Data migration','Data pipeline','Search','Filters','Chat','Booking','Login','Payments','Export','Notifications','Wishlist','Gallery','File upload','Password reset'])
  if(!entries.every(entry=>{
