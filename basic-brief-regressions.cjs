@@ -269,3 +269,29 @@ test('Unknown or conditional migration exclusions fail closed and retain evidenc
     for(const f of r.facts)assert.equal(input.slice(f.at,f.at+f.quote.length),f.quote)
   }
 })
+
+for(const [first,second] of [
+  ['Only managers can export reports','Everyone can export reports'],
+  ['All users may export CSV','Only admins can export CSV'],
+  ['Managers can export reports','Managers cannot export reports'],
+  ['Guests cannot export reports','Everyone may export reports']
+])test('Resolve export audience before committing work — '+first+' / '+second,()=>{
+  const r=review('Build a dashboard. '+first+'. '+second+'.')
+  assert.deepEqual(r.tasks,['Dashboard'])
+  assert.ok(r.scopeIntelligence.issues.some(i=>i.blocking&&i.kind.startsWith('permission-')))
+  assert.doesNotMatch(D.make(r)[2],/^\[ \].*export/im)
+  for(const q of [first,second])assert.ok(r.facts.some(f=>f.kind==='Unclear'&&f.quote===q))
+})
+test('Keep report export restrictions and separate unrelated formats',()=>{
+  const r=review('Only managers can export reports. Guests can export PDF.')
+  assert.deepEqual(r.tasks,['Export'])
+  assert.match(D.make(r)[2],/^\[ \].*Only managers can export reports.*Guests can export PDF/im)
+  assert.ok(has(review('Managers cannot export reports.'),'Export','Constraint'))
+})
+test('Questions about export access are never grants',()=>{
+  for(const q of ['Only managers can export reports?', 'Everyone can export CSV?', 'Guests can export PDF?']){
+    const r=review(q)
+    assert.ok(!r.tasks.includes('Export'))
+    assert.ok(!has(r,'Export','Required'))
+  }
+})
