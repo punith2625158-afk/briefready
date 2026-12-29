@@ -57,7 +57,7 @@ const terms = [
  ['Dashboard',/\b(?:(?:sales|revenue|admin|analytics|inventory) )?dashboards?\b/i],
  ['Contact form',/\b(?:newsletter )?(?:contact |feedback |enquiry |inquiry |lead |signup |registration |sign-up )forms?\b|(?<!\b(?:booking|appointment|reservation)\s+)\bforms?\b/i],
  ['Blog',/\bblogs?\b/i],
- ['Payments',/\b(?:payment processing|payment gateway|payments?|check[ -]?out|stripe|paypal|upi|online pay|razorpay)\b/i],
+ ['Payments',/\b(?:payment processing|payment gateway|payments?|guest check[ -]?out(?: only)?|check[ -]?out|stripe|paypal|upi|online pay|razorpay)\b/i],
  ['Login',/\b(?:log[ -]?in|sign[ -]?(?:in|up)|authentication|accounts?|registration)\b(?! (?:forms?|page fields?)\b)/i],
  ['Booking',/\b(?:(?:booking|appointment|reservation) (?:calendar|page|form|feature|system)|bookings?|appointments?|scheduling|reservations?|book (?:a |an )?(?:slot|session|table|room)s?)\b/i],
  ['Store',/\b(?:online shop|online store|shop|store|e-?commerce|shopping cart|cart|product (?:catalog(?:ue)?|listings?))\b/i],
@@ -147,12 +147,17 @@ function *clauses(source) {
    if(!quote)continue
    const at=line.index+part.index+part[0].indexOf(quote)
    // A new directive ends a leading exclusion. Preserve literal quote offsets.
-   const reset=/^((?:no|without|exclude|omit|skip|do not (?:add|include))\s+[^,!?;]{1,100}),\s*((?:(?:please\s+)?(?:add|build|create|include|enable|implement)|just|only)\s+.+)$/i.exec(quote)
+   const split=/^([^,!?;]{1,125})(?:,\s*|\s+and\s+(?=keep\b))(.+)$/i.exec(quote)
+   const negativeLead=/^(?:please\s+)?(?:(?:we|i)\s+)?(?:no|without|exclude|omit|skip|remove|(?:do not|don['’]t)\s+(?:want|need|add|include))\s+/i
+   const newDirective=/^(?:(?:please\s+)?(?:add|build|create|include|enable|implement|keep)|(?:just|only)(?!\s+(?:if|when|after|unless)\b))\s+.+$/i
+   const sufficient=/^(?:an? |the )?[a-z][a-z -]{0,42} (?:is (?:enough|fine|required|needed|sufficient)|will (?:do|suffice)|only)$/i
+   const reset=split&&negativeLead.test(split[1])&&!/\b(?:if|unless|until|when|except|provided|whether)\b/i.test(split[1])&&
+     (newDirective.test(split[2])||sufficient.test(split[2]))?split:null
    const parallel=/^([a-z -]{1,40} (?:is|are) (?:optional|required|needed|excluded)),\s*([a-z -]{1,40} (?:is|are) (?:optional|required|needed|excluded))$/i.exec(quote)
    if(parallel&&!/\b(?:if|unless|until|when|except|or|provided|whether)\b/i.test(quote)){
     yield {quote:parallel[1],at}
     yield {quote:parallel[2],at:at+quote.length-parallel[2].length}
-   }else if(reset&&!/\b(?:if|unless|until|when|except|or|provided)\b/i.test(reset[1])){
+   }else if(reset){
     yield {quote:reset[1].trimEnd(),at}
     yield {quote:reset[2],at:at+quote.length-reset[2].length}
    }else yield {quote,at}
@@ -371,7 +376,7 @@ function review(source,held=new Set(),{separateReleaseDates=false,taskRelation=n
    add('Check input','Unclear',s,at)
    continue
   }
-  if(/^(?:hello|hi(?: there)?|thank you|thanks|regards|(?:client |project |scope |meeting |review |draft from )?(?:note|notes|intake|brief|request|message|email):)$/i.test(s))continue
+  if(/^(?:(?:hello|hi(?: there)?|thank you|thanks|regards)!*|(?:client |project |scope |meeting |review |draft from )?(?:note|notes|intake|brief|request|message|email):)$/i.test(s))continue
   // Blank links with spaces of the same length, including UTF-16 surrogate pairs.
   const words=s.replace(urls,t=>' '.repeat(t.length))
   // Preserve the trigger on the task. A conditional review date is not a delivery date.
