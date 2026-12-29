@@ -70,6 +70,21 @@ add('controls','Build a dashboard. Show booking statistics. Add booking.', ['Das
 add('controls','Build a website. Use a payment provider logo in the footer. Add checkout.', ['Website','Payments'],[])
 add('controls','Build a dashboard. Must work offline. The app requires an internet connection at all times.', ['Dashboard'],[],false)
 add('controls','Build a dashboard. Never export personal data. Export only aggregated sales totals. Provide a CSV export of personal data.', ['Dashboard'],['Export'],true)
+// Deferring a dependent task must not authorize it or require its prerequisites.
+add('deferral','Build a dashboard. Defer search.', ['Dashboard'],['Search'],false)
+add('deferral','Build a dashboard. Search is deferred. Search requires login. Login is excluded.', ['Dashboard'],['Search','Login'],false)
+add('deferral','Build a dashboard. Postpone search. Search requires login.', ['Dashboard'],['Search','Login'],false)
+add('deferral','Build a dashboard. Search is excluded. Search requires login. Login is excluded.', ['Dashboard'],['Search','Login'],false)
+add('deferral','Build a dashboard. Search requires login. Login is excluded. Do not implement search.', ['Dashboard'],['Search','Login'],false)
+add('deferral','Build a dashboard. Defer search. Search requires login. Login is excluded. Add export. Export requires search.', ['Dashboard'],['Search','Login','Export'],true)
+add('deferral','Build a dashboard. Add search. Search requires login. Login is excluded. Defer search.', ['Dashboard'],['Search','Login'],true)
+add('deferral','Build a dashboard. Maybe defer search.', ['Dashboard'],['Search'])
+add('deferral','Build a dashboard. Defer search until approval.', ['Dashboard'],['Search'])
+add('deferral','Build a dashboard. Do not defer search.', ['Dashboard'],[])
+add('deferral','Build a dashboard. Defer search and login.', ['Dashboard'],['Search','Login'])
+add('deferral','Build a dashboard. Postpone search until login.', ['Dashboard'],['Search','Login'])
+add('deferral','Build a dashboard. Defer search and add login.', ['Dashboard','Login'],['Search'])
+add('deferral','Build a dashboard. Defer search?', ['Dashboard'],['Search'])
 let pass=0;const failures=[];let totalMs=0;let evidence=0;let invariantFailures=0
 for(const c of cases){
  try{
@@ -87,5 +102,24 @@ for(const c of cases){
   else pass++
  }catch(e){failures.push({...c,reasons:['exception '+e.message]})}
 }
-console.log(JSON.stringify({total:cases.length,pass,failed:failures.length,evidence,invariantFailures,analysisMs:Math.round(totalMs),failures},null,2))
+// Exercise the actual reviewed client reply, not just a static reclassification.
+try {
+ const source='Build a dashboard. Add search. Search requires login. Login is excluded.'
+ const session=W.create(source),before=W.audit(session),question=before.report.questions[0]
+ assert.match(question.q,/defer/i)
+ const clause=W.clauses(before.eff).find(c=>c.quote==='Add search.')
+ const preview=W.preview(session,'Defer search.',{mode:'clause',clause,questionId:question.id})
+ assert.ok(W.audit(session).report.scopeIntelligence.issues.some(i=>i.blocking))
+ const next=W.commit(session,preview),after=W.audit(next).report
+ assert.ok(after.facts.some(f=>f.id==='Search'&&f.kind==='Excluded'))
+ assert.ok(!after.scopeIntelligence.issues.some(i=>i.blocking))
+ assert.ok(!after.acceptanceReadiness.items.some(i=>i.id==='Search'))
+ assert.ok(after.scopeIntelligence.edges.some(e=>e.task==='Search'&&e.requires==='Login'))
+ assert.ok(after.answers.some(a=>a.id===question.id&&a.recognized))
+ assert.deepEqual(W.audit(W.deserialize(W.serialize(next))).report,after)
+ assert.equal(W.audit(W.undo(next)).report.questions[0].id,question.id)
+ assert.ok(!W.audit(W.create('Build a dashboard. Do not defer search.')).report.facts.some(f=>f.id==='Search'&&f.kind==='Excluded'))
+ pass++
+} catch(e){failures.push({group:'deferral workflow',reasons:[e.message]})}
+console.log(JSON.stringify({total:cases.length+1,pass,failed:failures.length,evidence,invariantFailures,analysisMs:Math.round(totalMs),failures},null,2))
 if(failures.length)process.exitCode=1
