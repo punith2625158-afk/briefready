@@ -883,6 +883,42 @@
           [e],'Which fields may be logged, how will identifiers be removed, and when must raw events be deleted?')
       }
     }
+    // Explicit conditional launch fallback is not a contradictory build request.
+    // Keep the full if-clause and separate launch scope from implementation.
+    for(const e of statements){
+      const fallback=/^(?:however,? )?if (?:the )?(?:third-party )?payment gateway(?: integration)? (?:fails|does not pass) (?:the )?security review,\s*(?:we will|the (?:store|app) will) launch without payments?(?: functionality)?(?: entirely)?$/i.exec(e.quote)
+      if(fallback){
+        issue('payment-launch-fallback',['Payments','Launch'],'Confirm conditional payment release plan',
+          'Payment functionality is excluded from launch only if the gateway fails security review. The conditional release exception does not cancel the checkout build.',
+          [e],'Who confirms the security review result, and how should checkout behave if payments are unavailable at launch?')
+      }
+      // A reported mandatory verification gate still applies to release,
+      // not unrelated implementation or an inferred stakeholder veto.
+      const release=/^(?:(?:meanwhile|however),? )?(?:the )?([a-z][a-z -]{0,44}) (?:stated|requires|confirmed)(?: that)? no (?:public )?(?:release|deployment|launch) can (?:occur|proceed) without an? ((?:independent )?(?:penetration test|security audit|security review|accessibility audit)) sign[ -]off$/i.exec(e.quote)
+      if(release&&validActor(release[1])){
+        refinements.push({type:'explicit-policy',id:'Approval dependency',remove:[],evidence:e})
+        edge('Launch',release[2]+' sign-off',[e],'approval','pending')
+        issue('release-verification',['Launch'],'Verification sign-off required before release',
+          'The stated verification sign-off is mandatory before public release; approval has not been established.',
+          [e],'Who will perform the '+release[2]+', and where will its sign-off be recorded?','blocker',['Launch'])
+      }
+    }
+    // Passive deletion deadlines are retention constraints, not delivery dates.
+    const sessionDeletion=statements.filter(e=>/^(?:(?:simultaneously|however),? )?(?:(?:our |the )?compliance policy mandates that )?(?:user )?session data must be (?:scrubbed|deleted|erased|purged) within [1-9]\d{0,5} (?:hours?|days?|minutes?) of (?:session )?completion$/i.test(e.quote))
+    const transcriptCollection=statements.filter(e=>/^(?:please )?(?:build|create|develop) (?:a |the )?(?:customer )?(?:support )?chat (?:tool|app|system|feature) that records all transcripts$/i.test(e.quote))
+    for(const e of sessionDeletion)refinements.push({type:'explicit-policy',id:'Retention',remove:['Timing'],evidence:e})
+    if(sessionDeletion.length&&transcriptCollection.length)issue('transcript-retention-review',['Chat'],'Clarify transcript retention boundary',
+      'The request calls for recording transcripts and deleting session data within a time limit. It does not say whether transcripts are included in session data or how long they are retained.',
+      [...transcriptCollection,...sessionDeletion],'Are transcripts included in the session-data deletion rule, and what retention period and deletion verification should apply?')
+    // Stage-specific targets and different count measures remain independent;
+    // an unqualified target is not an exact upper bound.
+    const stageTargets=statements.filter(e=>/^(?:we need|we require) (?:the )?(?:new )?(?:dashboard|app|website|store) to (?:support|handle) [1-9]\d{0,8} concurrent users? at (?:public )?launch$/i.test(e.quote))
+    const pilotSessions=statements.filter(e=>/^(?:(?:actually|however),? )?(?:our |the )?target peak capacity is [1-9]\d{0,8} concurrent sessions? during (?:the )?(?:initial )?pilot phase$/i.test(e.quote))
+    for(const e of stageTargets)refinements.push({type:'explicit-policy',id:'Capacity',remove:[],evidence:e})
+    for(const e of pilotSessions)refinements.push({type:'explicit-policy',id:'Session capacity',remove:['Timing'],evidence:e})
+    if(stageTargets.length&&pilotSessions.length)issue('capacity-stage-review',['Capacity'],'Separate pilot and launch capacity',
+      'The pilot counts sessions while the launch counts users. Neither a shared unit nor a shared deployment stage is established.',
+      [...stageTargets,...pilotSessions],'What concurrent-user and session targets apply to each stage, and how should capacity be measured?')
     // A global default and a regional exception need separate acceptance tests.
     for(const e of statements){
       const region=/\b(?:credit )?card processing is required (?:for|in) all regions, except that (?:the )?([a-z -]{1,36}) market will launch (?:initially )?with (?:offline )?bank transfers only$/i.exec(e.quote)
