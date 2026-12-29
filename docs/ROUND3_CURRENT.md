@@ -1,11 +1,19 @@
 # BriefReady — Round 3 release & submission evidence
 
 **Team Lion · Purushothaman R · CodeUnited India 2026**  
-Status recorded 29 December 2026, 18:28 IST: qualified runtime `2947152`; the published PDF retains its historical runtime and screenshot pins. This page is the current evidence index. Historical results are not additive.
+Status recorded 29 December 2026, 20:54 IST: qualified production release `32b05e8`; the published PDF retains its historical runtime and screenshot pins. This page is the current evidence index. Historical results are not additive.
 
 [Open public product](https://briefready-team-lion.vercel.app/) · [Product PDF](BriefReady_Round3.pdf) · [Repository](https://github.com/punith2625158-afk/briefready) · [Original Round 2 commitments](BriefReady_Round2.pdf)
 
-## New merged candidate — ee93e60 (production qualification pending)
+## Latest qualified production release — 32b05e8
+
+The canonical Vercel deployment was READY at `32b05e88040310110b321e9d44aaa67284b583c3` (`dpl_GJCUEMWL84npr2CBRgzkocyggtyj`). All six push gates passed: [core and browser CI](https://github.com/punith2625158-afk/briefready/actions/runs/52546403101) (2,329/2,329, zero failed/cancelled/skipped; generated 10,000/10,000), [security](https://github.com/punith2625158-afk/briefready/actions/runs/52546403159) (33 passed), [accessibility](https://github.com/punith2625158-afk/briefready/actions/runs/52546403141) (30 scans, no detected violations, 19 inconclusive contrast checks), [acceptance planner](https://github.com/punith2625158-afk/briefready/actions/runs/52546403225), [public parity](https://github.com/punith2625158-afk/briefready/actions/runs/52546403242) and [live browser smoke](https://github.com/punith2625158-afk/briefready/actions/runs/52546403158). The n8n fixes below are part of this verified release. These are prior release results, not evidence that any subsequent change is deployed.
+
+### Unseen judge scenario: contact-export permissions
+
+An anonymous browser walkthrough used a volunteer scheduling portal with coordinator-only contact export and an explicit competing volunteer export grant, plus a known budget and launch approval gate. The production baseline recognized the launch gate but missed the permission overlap and included Export as confirmed work. The proposed targeted correction handles exact audience-specific contact-data permissions, cites both clauses, blocks the disputed export, preserves unrelated work and asks which role is authorized. Five focused local regression tests passed; distinct datasets and hypothetical wording do not produce a false conflict. Full CI and deployment qualification are required for the candidate. This is expert testing of a synthetic request, not independent human user research.
+
+## Prior merged candidate — ee93e60 (historical checkpoint)
 
 [PR #159](https://github.com/punith2625158-afk/briefready/pull/159) fixes two n8n execution 24 findings: conditional login exceptions no longer remove explicit app scope, and explicitly commissioned report generation is retained alongside notifications. Permanent regressions: `node --test n8n-execution24-regressions.cjs`.
 
