@@ -45,7 +45,9 @@ try:
                       'wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}});
                     return {violations:r.violations.map(v=>({id:v.id,impact:v.impact,
                       nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),
-                      incomplete:r.incomplete.map(v=>({id:v.id,count:v.nodes.length})),
+                      incomplete:r.incomplete.map(v=>({id:v.id,count:v.nodes.length,
+                        nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary,
+                          checks:[...n.any,...n.all,...n.none].map(c=>({id:c.id,message:c.message,data:c.data}))}))})),
                       overflow:document.documentElement.scrollWidth>innerWidth};
                 }""")
                 print(width, state, report, flush=True)
