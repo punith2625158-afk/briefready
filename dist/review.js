@@ -93,7 +93,7 @@ const reminderChannels=q=>/\breminders?\b/i.test(q)?[...new Set((q.match(/\b(?:e
 const smsReminderChannel={test:q=>reminderChannels(q).includes('sms')}
 const emailReminderChannel={test:q=>reminderChannels(q).includes('email')}
 const explicitReminderChannel = /\b(?:(?:e-?mail|SMS|text messages?|WhatsApp|push notifications?)\s+reminders?|reminders?\s+(?:via|by|over|using)\s+(?:e-?mail|SMS|text messages?|WhatsApp|push notifications?))\b/i
-const postNegative = /^\s*(?:(?:is|are|will be|must be|shall be|should be)\s+)?(?:(?:explicitly|strictly|expressly)\s+)?(?:not (?:needed|required|allowed|included)|excluded|disabled|isn['’]t (?:needed|required)|aren['’]t (?:needed|required)|out of scope)\b/i
+const postNegative = /^\s*(?:(?:is|are|will be|must be|shall be|should be)\s+)?(?:(?:explicitly|strictly|expressly)\s+)?(?:not (?:needed|required|allowed|included|necessary)|excluded|disabled|isn['’]t (?:needed|required)|aren['’]t (?:needed|required)|out of scope)\b/i
 const route = /\b(?:(?:send|forward|route|deliver|email)\s+(?:all\s+)?(?:form\s+)?(?:submissions|entries|responses|leads|enquir(?:y|ies))|(?:form\s+)?(?:submissions|entries|responses|leads)\s+(?:(?:should|must|will)\s+)?(?:go|are sent))\s+(?:to|into)\s+(?!(?:there|somewhere|TBD|an? inbox|the usual|someone|our email address)\b)\S+/i
 const windowRule = /\b(?:book\w*|slots?|available|appointments?|hours)\b/i
 const hours = /\b\d{1,2}(?::\d{2})?\s*(?:am|pm)?\s*(?:to|[–-])\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)\b/i
@@ -168,10 +168,10 @@ function *clauses(source) {
 // Only a standalone list of independently named features may share the
 // final optional predicate. Do not generalize a child modifier to a parent.
 function optionalFeatureList(words){
- const m=/^(.{1,120})\s+(?:(?:are|will be)\s+(?:(?:both|all)\s+)?(?:optional(?:\s+for now)?|nice[ -]to[ -]haves?|under consideration)|would be nice)$/i.exec(words)
+ const m=/^(.{1,120})\s+(?:(?:is|are|will be|should be)\s+(?:(?:both|all)\s+)?(?:optional(?:\s+for now)?|nice[ -]to[ -]haves?|under consideration|not (?:a must(?:[ -]have)?|mandatory))|would be nice|(?:may|might|could)\s+be\s+(?:added|included|implemented)\s+later)$/i.exec(words)
  if(!m)return new Map()
- const names=m[1].split(/\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*/i).map(x=>x.trim().replace(/^(?:the|a|an)\s+/i,''))
- if(names.length<2||names.length>6)return new Map()
+ const names=m[1].split(/\s*,\s*(?:and\s+)?|\s+and\s+|\s*[&/]\s*/i).map(x=>x.trim().replace(/^(?:the|a|an)\s+/i,''))
+ if(names.length<1||names.length>6)return new Map()
  const allowed=new Set(['Payments','Contact form','Map','Menu','Profile','Reviews','Audit log','Inventory tracking','Barcode scanning','Data migration','Data pipeline','Documentation','Search','Filters','Blog','Chat','Booking','Login','Notifications','Wishlist','Gallery','File upload','Password reset'])
  const values=new Map()
  for(const name of names){
@@ -194,7 +194,7 @@ const onceApprovalSuffix=/^\s*(?:feature\s+)?once\s+(?:(?:the\s+)?(?:client|cust
 // affirmative clause. Require recognizable noun phrases and an absolute scope
 // predicate; do not spread a child exclusion to the preceding deliverable.
 function coordinatedScopePolarity(hit,words){
- const m=/(?:^|,\s*(?:noting that|while|whereas)\s+)([^;.!?]{1,180})\s+are\s+(?:(?:strictly|explicitly|expressly)\s+)?(?:out of scope|excluded|not (?:required|needed|included|allowed))(?:\s+((?:unless|until|if)\s+[^;.!?]{1,120}))?\s*$/i.exec(words)
+ const m=/(?:^|,\s*(?:noting that|while|whereas)\s+)([^;.!?]{1,180})\s+(?:are\s+(?:(?:strictly|explicitly|expressly)\s+)?(?:out of scope|excluded|not (?:required|needed|included|allowed|necessary))|aren[’\x27]t\s+(?:required|needed|necessary))(?:\s+((?:unless|until|if)\s+[^;.!?]{1,120}))?\s*$/i.exec(words)
  if(!m)return false
  const entries=m[1].split(/\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*/i)
  if(entries.length<2||entries.length>5)return false
@@ -276,11 +276,12 @@ function explicitExportAllow(words){
 // Requiring authentication for a named audience differs from building an
 // authentication capability. Recognize only exact, single-audience phrases.
 function loginAudience(words){
- const role='(guests?|admins?|administrators?)'
+ const role='(guests?|visitors?|admins?|administrators?)'
  const m=new RegExp('^login is (?:not )?required for '+role+'$','i').exec(words)
   ||new RegExp('^(?:do not require|require) login for '+role+'$','i').exec(words)
   ||new RegExp('^'+role+' must (?:not )?log[ -]?in$','i').exec(words)
- return m?m[1].toLowerCase().replace(/s$/,'').replace(/^administrator$/,'admin'):''
+  ||/^(guests?|visitors?) (?:can|may) browse without log[ -]?in$/i.exec(words)
+ return m?m[1].toLowerCase().replace(/s$/,'').replace(/^administrator$/,'admin').replace(/^visitor$/,'guest'):''
 }
 function explicitScope(id,words){
  let m
@@ -775,7 +776,7 @@ function review(source,held=new Set(),{separateReleaseDates=false,taskRelation=n
     if(id==='Design'&&datasets.test(words)&&/^spreadsheet/i.test(hit[0]))continue
     if(id==='App'&&/^platform$/i.test(hit[0])&&/\bwebsite\s+$/i.test(words.slice(0,hit.index)))continue
     if(id==='Store'&&/^store$/i.test(hit[0])&&/^\s+(?:all |the )?(?:user |client |raw )?(?:telemetry|analytics|clickstream)\b/i.test(words.slice(hit.index+hit[0].length)))continue
-    if(id==='Store'&&/^store$/i.test(hit[0])&&/\bstore\s+(?:(?:a|an|the|all|any|user|session)\s+)*(?:data|personal|submissions|emails?|responses|files|cookies?|tokens?|credentials?|passwords?|records?|logs?|preferences?|settings?)\b/i.test(words))continue
+    if(id==='Store'&&/^store$/i.test(hit[0])&&/\bstore\s+(?:(?:a|an|the|all|any|user|session|customer|client)\s+)*(?:data|personal|order details|contact details|submissions|emails?|responses|files|cookies?|tokens?|credentials?|passwords?|records?|logs?|preferences?|settings?)\b/i.test(words))continue
     if(id==='Timing'&&/^if .{1,85}\boutage (?:exceeding|lasting|longer than|over) .{1,38}\b(?:seconds?|minutes?|hours?|days?),\s*fall ?back to /i.test(words)&&hit.index<words.indexOf(','))continue
     if(id==='Timing'&&/\bWCAG\s*$/i.test(words.slice(0,hit.index)))continue
     if(id==='Timing'&&/[$₹£€]\s*$/.test(words.slice(0,hit.index)))continue
