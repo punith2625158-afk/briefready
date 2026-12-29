@@ -60,9 +60,10 @@ def scope_metadata_ui(browser,width):
  page.on('pageerror',lambda e:errors.append(str(e)))
  page.goto(url)
  page.locator('#raw').fill(source);page.locator('#run').click()
+ page.locator('#analysis-details > summary').click()
  readiness=page.get_by_role('region',name='Implementation readiness',exact=True)
  original_readiness=readiness.inner_text()
- simulation=page.locator('details').filter(has=page.get_by_text('Simulate a scope change',exact=True)).first
+ simulation=page.locator('details:not(#analysis-details)').filter(has=page.get_by_text('Simulate a scope change',exact=True)).first
  simulation.locator(':scope > summary').click()
  alternative=simulation.get_by_role('textbox',name='Hypothetical client request',exact=True)
  alternative.fill(source.replace('three-page','five-page'))
@@ -112,6 +113,7 @@ with sync_playwright() as w:
    expect(strip.get_by_role('button',name='Record a client reply',exact=True)).to_be_visible()
    visible=lambda: (len(strip.inner_text().split()),round(strip.bounding_box()['height']))
    collapsed=visible()
+   p.locator('#analysis-details > summary').press('Enter')
    scope.locator('summary').focus()
    p.keyboard.press('Enter')
    assert scope.evaluate('(el)=>el.open')
@@ -128,7 +130,7 @@ with sync_playwright() as w:
    expect(ready).to_contain_text(quote)
    print(f'PASS disclosure {engine.name} {width}px: visible words {collapsed[0]} vs {expanded[0]}, height {collapsed[1]} vs {expanded[1]}px')
    original_readiness=ready.inner_text()
-   simulation=p.locator('details').filter(has=p.get_by_text('Simulate a scope change',exact=True)).first
+   simulation=p.locator('details:not(#analysis-details)').filter(has=p.get_by_text('Simulate a scope change',exact=True)).first
    simulation.locator(':scope > summary').focus();p.keyboard.press('Enter')
    manual=p.locator('details.manual-estimates')
    manual.locator('summary').focus();p.keyboard.press('Enter')
@@ -191,7 +193,8 @@ with sync_playwright() as w:
    assert any(line.startswith('- Launch (on hold):') and line.endswith('acceptance to confirm') for line in text.splitlines()),text
    assert any(line.startswith('- Website (in scope):') and 'acceptance Each page must have a unique title [reply-3:' in line for line in text.splitlines()),text
    p.get_by_role('radio',name='Findings',exact=True).click()
-   recorded=p.locator('details').filter(has=p.get_by_text('Recorded input owner and acceptance wording by deliverable',exact=True))
+   p.locator('#analysis-details > summary').click()
+   recorded=p.locator('details:not(#analysis-details)').filter(has=p.get_by_text('Recorded input owner and acceptance wording by deliverable',exact=True))
    recorded.locator('summary').click()
    launch=recorded.locator('.readiness-row').filter(has=p.get_by_text('Launch · on hold',exact=True))
    website=recorded.locator('.readiness-row').filter(has=p.get_by_text('Website · in scope',exact=True))
