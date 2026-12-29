@@ -818,3 +818,12 @@ footer a{display:inline-flex;align-items:center;min-height:44px;padding-inline:4
  .observation-field input:focus-visible,.observation-field textarea:focus-visible{outline-color:Highlight}
  .observation-field [aria-invalid="true"]{border:2px solid LinkText}
 }
+
+/* Default review is concise; full evidence and analysis stay one disclosure away. */
+.review-disclosure{margin-top:10px;min-width:0;overflow-wrap:anywhere}
+.review-disclosure>summary{font-weight:650;line-height:1.45;cursor:pointer;padding-block:9px}
+.review-disclosure[open]>summary{margin-bottom:8px;border-bottom:1px solid var(--line)}
+#findings-details{margin-top:10px}
+#findings-details #filtered-findings{padding-top:6px}
+.first-action .handoff-action{margin:8px 0}
+.first-action .review-heading h3{margin-bottom:0}
