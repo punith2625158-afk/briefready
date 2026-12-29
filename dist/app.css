@@ -827,3 +827,25 @@ footer a{display:inline-flex;align-items:center;min-height:44px;padding-inline:4
 #findings-details #filtered-findings{padding-top:6px}
 .first-action .handoff-action{margin:8px 0}
 .first-action .review-heading h3{margin-bottom:0}
+
+/* User feedback: clearer hierarchy and restrained, meaningful colour. */
+@media screen and (forced-colors:none) {
+ :root {--brand:#4338ca;--tone:#eef2ff;--ink:#18243a;--muted:#475569;--line:#dbe2ef;--green:#166534;--mint:#dcfce7;--orange:#92400e;--peach:#fef3c7;--rose:#9f1239;--pink:#ffe4e6}
+ body {background:#f4f6fc}
+ header {border-bottom:3px solid #4338ca}
+ .intro h1 {color:#24316b}
+ #empty {background:#eef2ff}
+ .paper:before {display:none}
+ .paper {border-color:#c7d2fe;box-shadow:none}
+ .sample-head {color:#3730a3;letter-spacing:.035em;text-transform:none}
+ .request,#panel {box-shadow:0 4px 18px #25316b0a}
+ #review-guide {background:#eef2ff;color:#3730a3}
+ .workflow-card {background:#f8faff}
+ .first-action {border-inline-start:4px solid #4338ca}
+ .first-action-grid>div:last-child {background:#ecfdf5;border-color:#a7d7b8}
+ .first-action-grid>div:last-child>b {color:#166534}
+ #tabs button[aria-checked=true] {background:#eef2ff;color:#3730a3;box-shadow:inset 0 -3px #4338ca}
+ .review-disclosure>summary {color:#3730a3}
+ .writing {margin-block:16px}
+ #quick-launch-demo,#quick-demo {max-width:100%;white-space:normal;text-align:center}
+}
