@@ -151,7 +151,7 @@ const Drafts = (() => {
   const open=unique([...critical,...questions.map(q=>q.q),...waiting.map(q=>q.q+' (after '+q.blockedBy.join(', ')+')'),...(r.gaps||[]).filter(g=>!asked.has(g)).map(g=>'Confirm '+g.toLowerCase()+'.')])
   const shortlist=open.slice(0,Math.max(5,critical.length))
   const stale=unique((r.staleAnswers||[]).map(a=>'- Needs review · '+a.id+' — '+a.reason))
-  const briefQuestions=shortlist.map(q=>'- '+q).concat(open.length>shortlist.length?['- '+(open.length-shortlist.length)+' more open '+(open.length-shortlist.length===1?'decision':'decisions')+'. See the client handoff for the full list.']:[])
+  const briefQuestions=shortlist.map(q=>'- '+q).concat(open.length>shortlist.length?['- '+(open.length-shortlist.length)+' more '+(open.length-shortlist.length===1?'decision':'decisions')+'. See the client handoff for the full list.']:[])
   const limited=!!(r.limited||assessment?.summary?.reviewLimited)
   const status=limited?'Analysis limited — split the request before committing work.':hold.length||readinessBlocked.length||questions.some(q=>q.w>=9)||waiting.some(q=>q.w>=9)||blockingIssueCount(r)||r.conflicts?.length?'Blocked by critical decisions':!scope.length?'Scope not established':open.length||unresolved.length?'Clarification needed':'No detected blockers — still requires client approval.'
   return {scope,excluded,issues,hold,readinessBlocked,constraints,unresolved,open,briefQuestions,stale,status,limited}

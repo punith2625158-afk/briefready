@@ -46,7 +46,7 @@
    <button class="plain" id="print-review" aria-describedby="export-history-warning"><svg aria-hidden="true" focusable="false"><use href="#print-icon"/></svg>Print</button>
    <button id="download" aria-describedby="export-history-warning"><svg aria-hidden="true" focusable="false"><use href="#doc"/></svg>Save as text</button>
    <button id="all" hidden aria-describedby="export-history-warning"><svg aria-hidden="true" focusable="false"><use href="#copy-icon"/></svg>Copy all</button>
-   <p id="export-history-warning" class="tip" hidden>Full review exports can include rejected and undone replies, archived drafts and private acceptance observations. Unrecorded inputs are not included. For client sharing, preview the client handoff or copy only the intended section. Keep editable review files for continuing your work.</p>
+   <p id="export-history-warning" class="tip" hidden>Full review exports can include rejected and undone replies, archived drafts and private acceptance observations. Unrecorded inputs are not included. For client sharing, preview the client handoff or copy only the intended section. A fingerprint helps check file integrity. Redaction can miss personal details.</p>
   </div>
  </div>
  <div class="grid">
@@ -70,7 +70,7 @@
    </div>
    <div id="msg" role="alert"></div>
    <button class="primary" id="run"><svg aria-hidden="true" focusable="false"><use href="#scan"/></svg><span>Review request</span><kbd aria-hidden="true">Ctrl ↵</kbd></button>
-   <div class="review-import"><label for="load-session">Restore an editable review file</label><input id="load-session" type="file" accept=".json,application/json" aria-describedby="restore-guide review-file-error"><p id="restore-guide" class="tip">Files contain client text. Nothing is automatically saved in this browser.</p><p id="review-file-error" role="alert"></p></div>
+   <div class="review-import"><label for="load-session">Restore an editable review file</label><input id="load-session" type="file" accept=".json,.brlocked,application/json" aria-describedby="restore-guide review-file-error"><p id="restore-guide" class="tip">Standard files contain unencrypted client text. Nothing is automatically saved in this browser.</p><button class="plain" id="protect-save" hidden>Save with a password</button><p id="review-file-error" role="alert"></p></div>
    <p class="privacy" id="reminder"><svg aria-hidden="true" focusable="false"><use href="#shield"/></svg><span>Processed locally using rules, not a language model. Remove sensitive details before pasting.</span></p>
    <div id="source-info" hidden>
     <div class="bar"><strong id="evidence-label"></strong><button class="plain" id="back-result">Back to review</button></div>
@@ -97,16 +97,17 @@
     <p class="tip" id="review-guide">2. Check what needs an answer. Ask the client or record their reply. Save your review to continue later.</p>
     <details id="client-workflow" class="workflow-card">
      <summary><strong>Add client reply</strong><span id="history-count" class="tip"></span></summary>
-     <p class="tip">Paste the client's answer to clarify what they want or change an earlier decision. Preview the changes before accepting them. Your original message stays unchanged.</p>
+     <p class="tip">Preview the changes before accepting. The original request stays in history.</p>
      <section id="reply-outcome" aria-label="Current review" hidden></section>
      <label for="reply-question">Question this reply answers (optional)</label>
      <select id="reply-question"><option value="">General update</option></select>
      <label for="reply-text">Client reply</label>
      <textarea id="reply-text" maxlength="3000" rows="3" autocomplete="off" spellcheck="false" placeholder="Paste the client’s exact words" aria-describedby="reply-guidance reply-error"></textarea>
      <label for="reply-mode">How should this reply apply?</label>
-     <select id="reply-mode" aria-describedby="reply-guidance"><option value="append">Add new information</option><option value="pages">Replace previous page count</option><option value="clause">Replace one original sentence</option></select>
-     <p id="reply-guidance" class="tip"></p>
+     <select id="reply-mode" aria-describedby="reply-guidance"><option value="append">Add new information</option><option value="pages">Replace previous page count</option><option value="clause">Replace one original sentence</option><option value="multiple">Replace several sentences together</option></select>
+     <p id="reply-guidance" class="tip" aria-live="polite"></p>
      <div id="replace-clause-box" hidden><label for="replace-clause">Original sentence to replace</label><select id="replace-clause"></select></div>
+     <fieldset id="multiple-box" hidden><legend>Sentences to replace together</legend><div id="multiple-list"></div></fieldset>
      <div class="actions"><button id="preview-reply" class="primary">Preview changes</button><button id="undo-reply" class="plain" disabled>Undo last accepted reply</button></div>
      <p id="reply-error" role="status" class="tip"></p>
      <section id="reply-preview" aria-label="Reply preview" tabindex="-1" hidden></section>
@@ -141,6 +142,16 @@
  <textarea id="handoff-text" readonly autocomplete="off" spellcheck="false"></textarea>
  <div class="actions"><button id="handoff-copy" class="primary">Copy handoff</button><button id="handoff-close">Close</button></div>
  <p id="handoff-status" role="status" class="tip"></p>
+</dialog>
+<dialog id="file-lock" aria-labelledby="lock-title" aria-describedby="lock-help">
+ <h2 id="lock-title">Protect this review</h2>
+ <p id="lock-help"></p>
+ <label for="file-pass">File password</label>
+ <input type="password" id="file-pass" maxlength="256" autocomplete="new-password">
+ <div id="repeat-box"><label for="file-repeat">Repeat password</label>
+ <input type="password" id="file-repeat" maxlength="256" autocomplete="new-password"></div>
+ <p id="lock-error" role="alert"></p>
+ <div class="actions"><button id="lock-ok" class="primary">Save protected file</button><button id="lock-cancel">Cancel</button></div>
 </dialog>
 <dialog id="manual-copy" aria-labelledby="manual-label">
  <label id="manual-label" for="manual-text">Copy this text manually</label>
