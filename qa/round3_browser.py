@@ -20,6 +20,15 @@ def revision_checks(b,engine,width,temp):
  def key(button):
   p.get_by_role('button',name=button,exact=True).focus();p.keyboard.press('Enter')
  def tab(name):p.get_by_role('radio',name=name,exact=True).click()
+ # Reproduce the production checklist failure with the keyboard shortcut.
+ p.locator('#raw').fill('Build a dashboard. Only managers can export reports. Everyone can export reports.')
+ p.keyboard.press('Control+Enter')
+ tab('Checklist')
+ checklist=p.locator('#out').input_value()
+ assert [line for line in checklist.splitlines() if line.startswith('[ ]')]==['[ ] Create the dashboard'],checklist
+ assert 'Only managers can export reports' in checklist and 'Everyone can export reports' in checklist
+ assert p.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+ p.reload()
  reply=p.locator('#reply-text');box=p.locator('#reply-preview');question=p.locator('#reply-question')
  p.locator('#raw').fill(source);p.keyboard.press('Control+Enter')
  key('Resolve page count')
