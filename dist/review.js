@@ -216,6 +216,14 @@ function kindFor(id,hit,words,owner){
  const left=before.split(/\b(?:then|also|plus|and (?:add|build|include|create|enable))\b/i).pop()
  // Prohibiting removal preserves a feature; it does not request its exclusion.
  const preserve=/\b(?:do not|don't|don’t|never|must not)\s+(?:disable|remove|delete|turn off|deactivate|drop)\s+(?:(?:the|a|an|existing)\s+)*$/i.test(left)
+ // An explicit deferral is outside the current delivery, not a build order.
+ // Conditional or negated deferral remains subject to normal review.
+ if(/^(?:please\s+)?(?:defer|postpone)\s+(?:(?:the|a|an)\s+)?$/i.test(before)&&/^\s*(?:for now)?\s*$/i.test(after)||
+    /^(?:the\s+)?$/i.test(before)&&/^\s+(?:is|are|will be)\s+(?:deferred|postponed)(?:\s+for now)?\s*$/i.test(after))return 'Excluded'
+ // Other deferral wording is not permission to build or a definitive exclusion.
+ if(/\b(?:defer|postpone)\s+(?:(?:the|a|an)\s+)?$/i.test(before)||/^\s+(?:(?:is|are|will be|should be|must be)\s+)?(?:not\s+)?(?:deferred|postponed)\b/i.test(after))return 'Unclear'
+ // A second feature inside the same deferral clause is not an implicit order.
+ if(/\b(?:defer|postpone|deferred|postponed)\b/i.test(left)&&!/\b(?:add|build|include|create|enable|implement)\s+(?:the\s+)?$/i.test(left))return 'Unclear'
  const coordinated=coordinatedScopePolarity(hit,words)
  if(coordinated)return coordinated
  // A named migration source is not a new deliverable if its enclosing
