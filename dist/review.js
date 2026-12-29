@@ -216,8 +216,10 @@ function kindFor(id,hit,words,owner){
  // A named migration source is not a new deliverable if its enclosing
  // migration is explicitly excluded from this project's budget or scope.
  if(id==='Data migration'){
-  const scope=/^\s+from\s+(?:[a-z\d][a-z\d-]{0,29}\s+){1,10}(?:is|will be|must be|shall be)\s+(?:(?:strictly|explicitly|expressly)\s+)?(?:excluded(?:\s+from\s+(?:the\s+)?(?:current|initial|this)\s+(?:budget|scope|timeline|release|project)(?:\s+and\s+(?:budget|scope|timeline))?)?|out of scope)(?:\s+((?:unless|until|if)\s+[^;.!?]{1,120}))?\s*$/i.exec(after)
+  const scope=/^\s+from\s+(?:[a-z\d][a-z\d-]{0,29}\s+){1,10}(?:is|will be|must be|shall be)\s+(?:(?:strictly|explicitly|expressly)\s+)?(?:excluded(?:\s+from\s+(?:the\s+)?(?:current|initial|this)\s+(?:budget|scope|timeline|release|project)(?:\s+and\s+(?:budget|scope|timeline))?)?|out of scope(?:\s+(?:for|in|during)\s+(?:(?:this|the)\s+)?(?:(?:initial|first|current)\s+)?(?:phase|release|project|milestone|sprint)(?:\s+(?:one|two|three|\d{1,3}))?)?)(?:\s+((?:unless|until|if)\s+[^;.!?]{1,120}))?\s*$/i.exec(after)
   if(scope)return scope[1]?'Unclear':'Excluded'
+  // Unknown qualifiers on an explicit exclusion require review, never a default order.
+  if(/^\s+from\s+[^,;!?]{1,120}\s+(?:is|will be|must be|shall be)\s+(?:(?:strictly|explicitly|expressly)\s+)?(?:excluded|out of scope)\b/i.test(after))return 'Unclear'
  }
  if(/^\s+(?:is|are)\s+not part of (?:this|the) (?:project|scope|release)\s*$/i.test(after))return 'Excluded'
  if(/\b(?:do not|don['’]t|does not|doesn['’]t)\s+(?:yet\s+)?know\s+(?:yet\s+)?(?:if|whether)\s+(?:(?:(?:we|they|you|i|he|she|(?:(?:the|our|their)\s+)?(?:client|customer|owner|stakeholder))\s+)?(?:needs?|wants?|requires?|should (?:add|include|enable|implement))\s+)?(?:(?:a|an|the)\s+)?$/i.test(left)||undecidedFeaturePrefix.test(left)||undecidedAboutFeaturePrefix.test(left)||unapprovedFeaturePrefix.test(left)||undecidedFeatureSuffix.test(after)||onceApprovalSuffix.test(after))return 'Unclear'
@@ -372,6 +374,29 @@ function review(source,held=new Set(),{separateReleaseDates=false,taskRelation=n
   if(/^(?:hello|hi(?: there)?|thank you|thanks|regards|(?:client |project |scope |meeting |review |draft from )?(?:note|notes|intake|brief|request|message|email):)$/i.test(s))continue
   // Blank links with spaces of the same length, including UTF-16 surrogate pairs.
   const words=s.replace(urls,t=>' '.repeat(t.length))
+  // Preserve the trigger on the task. A conditional review date is not a delivery date.
+  if(/^(?:however,? )?if [a-z -]{1,65} (?:fails|is rejected)(?: by [a-z0-9 -]{1,24})?, payments must be disabled(?: entirely)?(?: until further notice)?$/i.test(words)){
+   add('Payment suspension','Constraint',s,at);continue
+  }
+  if(/^(?:the |our )?[a-z -]{0,28}(?:director|manager|lead|officer) has given (?:formal )?approval for [a-z -]{1,120}$/i.test(words)&&!/\b(?:if|unless|until|but|must|add|build|implement|create|not|without)\b/i.test(words)){
+   add('Approval','Constraint',s,at);continue
+  }
+  // Policy subjects and historical decisions do not commission features.
+  if(/^(?:the |our )?[a-z -]{1,45} build has received (?:formal )?sign[- ]off from (?:the )?[a-z -]{1,45}$/i.test(words)){
+   add('Approval','Constraint',s,at);continue
+  }
+  if(/^(?:(?:we|the system) )?(?:do not|does not|never) (?:store|retain) (?:any )?(?:personally identifiable information|personal data|PII)(?: on (?:our|the) servers?)?$/i.test(words)){
+   add('Privacy','Constraint',s,at);continue
+  }
+  if(/^(?:the |our )?(?:analytics pipeline|system|app) (?:must|shall) (?:track|record|collect) (?:every|all) keystrokes?\b[^?]{0,140}$/i.test(words)&&!/\band (?:add|implement|create|build)\b/i.test(words)){
+   add('Data collection','Constraint',s,at);continue
+  }
+  if(/^(?:each |the |the same )?(?:password[- ]?)?reset (?:links?|tokens?) (?:must|shall) (?:expire after|remain valid for|stop working after|work|be valid for) (?:at least |at most |exactly )?(?:\d{1,7} (?:seconds?|minutes?|hours?|days?|uses?)|one use|once|twice)$/i.test(words)){
+   add('Reset policy','Constraint',s,at);continue
+  }
+  if(/^(?:(?:yet|however),? )?if the user is classified as an? [a-z -]{1,35} account, chat must be (?:completely )?disabled and replaced by .{1,75}$/i.test(words)){
+   add('Chat exception','Constraint',s,at);continue
+  }
   if(releaseSignoff?.(words)){
    add('Approval dependency','Constraint',s,at);continue
   }
@@ -763,13 +788,19 @@ function review(source,held=new Set(),{separateReleaseDates=false,taskRelation=n
      const prior=source.slice(Math.max(0,at-100),at)
      kind=/\b(?:is|are) (?:required|needed|included|allowed),?\s+but\s+$/i.test(prior)?'Excluded':'Unclear'
     }
-    if(restricted.test(words.slice(hit.index+hit[0].length))&&restricted.test(words.slice(hit.index+hit[0].length).split(/\b(?:and|with|including|without)\b/i)[0]))kind='Unclear'
+    if(!(id==='Data migration'&&kind==='Excluded'&&/out of scope for phase \d+$/i.test(words))&&restricted.test(words.slice(hit.index+hit[0].length))&&restricted.test(words.slice(hit.index+hit[0].length).split(/\b(?:and|with|including|without)\b/i)[0]))kind='Unclear'
     if(kind==='Context'){add('Existing work','Constraint',s,at);continue}
     if(owner&&!constraintIds.has(id)&&kind==='Constraint')continue
     if(!owner && kind==='Required' && /^(?:contact|reach|send (?:it|the files)|email) (?:us|me|at)\b/i.test(words))continue
     if(id==='Login'&&kind==='Required'&&!loginAudience(words)&&/^(?:only |the )?(?:staff|admins?|members?|employees?|clients?|customers?|managers?|teachers?|students?)\b/i.test(words))continue
     // Keep exact role-qualified Export clauses intact for later comparison.
     const exportRole = (id==='Export' ? scopedExportRole(words,kind)||(kind==='Required'&&explicitExportAllow(words)?.role) : '')||explicitScope(id,words)
+    if(id==='Chat'&&kind==='Required'){
+     const audience=/^\s+for (?:all )?[a-z -]{1,35} (?:visitors|users|customers|members)$/i.exec(words.slice(hit.index+hit[0].length))
+     if(audience){
+      add(id,kind,s.slice(hit.index),at+hit.index);continue
+     }
+    }
     const exact=kind==='Required'||(kind==='Constraint'&&['Technology','Layout','Pages'].includes(id))
     const fullFeature=['File upload','Password reset','Cancellation','Wishlist','Report'].includes(id)
     // Preserve individual quantity offsets in coordinated bound clauses, even
