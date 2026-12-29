@@ -17,7 +17,7 @@
   const taskAliases=new Map([
     ['login','Login'],['authentication','Login'],['export','Export'],['csv export','Export'],['pdf export','Export'],
     ['notifications','Notifications'],['notification','Notifications'],['dashboard','Dashboard'],
-    ['website','Website'],['app','App'],['payments','Payments'],['payment','Payments'],['booking','Booking'],
+    ['website','Website'],['app','App'],['checkout','Payments'],['payments','Payments'],['payment','Payments'],['booking','Booking'],
     ['contact form','Contact form'],['blog','Blog'],['report','Report'],['file upload','File upload'],['file uploads','File upload'],
     ['search','Search'],['map','Map'],['gallery','Gallery'],['profile','Profile'],['chat','Chat'],
     ['data migration','Data migration'],['data pipeline','Data pipeline'],['password reset','Password reset'],
@@ -36,6 +36,15 @@
       if(!quote||unsafe.test(quote))continue
       if(values.length>=200||quote.length>2000)return {values:[],limited:true}
       const start=m.index+m[0].indexOf(quote)
+      // The first pass splits contrast clauses. Keep the same source span
+      // for a complete named dependency, without splitting dates or conditions.
+      const contrast=/,?\s+but\s+/i.exec(quote)
+      if(contrast&&source[start+quote.length]!=='?'&&taskRelation(quote.slice(0,contrast.index))){
+        const right=contrast.index+contrast[0].length
+        values.push({quote:quote.slice(0,contrast.index),at:start},{quote:quote.slice(right),at:start+right})
+        if(values.length>200)return {values:[],limited:true}
+        continue
+      }
       const split=/,\s*(?:and\s+)?(?=(?:move|reschedule|change)\s+(?:the\s+)?launch(?:\s+date)?\s+to\b)/i.exec(quote)
       if(split){
         const left=quote.slice(0,split.index).trimEnd(),right=quote.slice(split.index+split[0].length)
@@ -804,8 +813,8 @@
         const text=e.quote
         if(/^(?:(?:the )?(?:app|application|system) must maintain strict zero-knowledge privacy where )?no plaintext user data (?:may be|must be|is ever|is) stored on disk\b/i.test(text))noPlaintext.push(e)
         if(/^(?:customer support agents must be able to search all historical user messages)$|^.+no plaintext user data is ever stored on disk, while simultaneously providing real-time full[- ]text search indexing across all historical user messages for customer support agents$/i.test(text))historySearch.push(e)
-        const pii=/^(?:we|the system|the app) (?:do not|does not|must not|shall not) store (?:any )?(?:personally identifiable information|personal identifiable information|PII)$/i
-        const retention=/^(?:we require|we must retain|the system must retain) full chat history(?: retention)? for (?:\d{1,4}|one|two|three|four|five|six|seven|eight|nine|ten) (?:days?|weeks?|months?|years?)$/i
+        const pii=/^(?:(?:we|the system|the app) )?(?:do not|does not|must not|shall not|never) (?:store|retain) (?:any )?(?:personally identifiable information|personal identifiable information|personal (?:information|data)|PII)$/i
+        const retention=/^(?:we require|we must retain|the system must retain|retain|keep|store) (?:the )?full chat history(?: retention)? for (?:\d{1,4}|one|two|three|four|five|six|seven|eight|nine|ten) (?:days?|weeks?|months?|years?)$/i
         if(pii.test(text))noPII.push(e)
         if(retention.test(text))historyRetention.push(e)
         const joined=/^(.+?),\s+but\s+(.+)$/i.exec(text)
@@ -816,7 +825,7 @@
       }
       for(const e of noPlaintext)refinements.push({type:'explicit-policy',id:'Privacy',remove:[],evidence:e})
       for(const e of noPII)refinements.push({type:'explicit-policy',id:'Privacy',remove:['Store'],evidence:e})
-      for(const e of historyRetention)refinements.push({type:'explicit-policy',id:'Retention',remove:['Chat','Timing'],evidence:e})
+      for(const e of historyRetention)refinements.push({type:'explicit-policy',id:'Retention',remove:['Chat','Timing','Store'],evidence:e})
       if(noPlaintext.length&&historySearch.length){
         for(const e of historySearch)refinements.push({type:'privacy-search-review',evidence:e})
         issue('privacy-search-boundary',['Search'],'Search privacy boundary needs clarification',
@@ -1121,16 +1130,17 @@
       const groups=new Map()
       const operators='(under|over|at least|at most|no fewer than|no less than|no more than|more than|greater than|less than|fewer than|below|above|up to|exactly)'
       const rowBound=new RegExp('^'+operators+'\\s+(\\d{1,9})\\s+rows?$','i')
-      const timeBound=new RegExp('^'+operators+'\\s+(\\d{1,9}(?:\\.\\d{1,3})?)\\s*(ms|milliseconds?|s|seconds?)$','i')
+      const timeBound=new RegExp('^'+operators.replace('(under','(within|under')+'\\s+(\\d{1,9}(?:\\.\\d{1,3})?)\\s*(ms|milliseconds?|s|seconds?)$','i')
       for(const e of statements){
         const rows=/^(?:the\s+)?(reports?|dashboard(?: reports?)?)\s+(?:must|shall)\s+(?:show|display|contain)\s+(.+)$/i.exec(e.quote)
-        const time=/^(?:the\s+)?(?:(dashboard|website|site|app|application|search|report|api)\s+)?response time\s+(?:must|shall)\s+be\s+(.+)$/i.exec(e.quote)
+        const load=/^(?:the\s+)?(dashboard|website|site|app|application|search|report)\s+(?:must|shall)\s+load\s+(?:in\s+)?(.+)$/i.exec(e.quote)
+        const time=load||/^(?:the\s+)?(?:(dashboard|website|site|app|application|search|report|api)\s+)?response time\s+(?:must|shall)\s+be\s+(.+)$/i.exec(e.quote)
         const match=rows||time
         if(!match)continue
         const subject=clean(match[1]||'unspecified'),task=rows?(/^reports?$/.test(subject)?'Report':'Dashboard'):({'unspecified':'Unspecified','api':'API','site':'Website','application':'App'}[subject]||taskId(subject))
         if(!task)continue
         // Rows of a dashboard and rows of its reports need not be identical.
-        const metric=rows&&/reports?$/.test(subject)?'report row count':rows?'row count':'response time'
+        const metric=rows&&/reports?$/.test(subject)?'report row count':rows?'row count':load?'load time':'response time'
         const key=task+'|'+metric
         const parsed=match[2].split(/\s+and\s+/i).map(part=>{
           const m=(rows?rowBound:timeBound).exec(part)
@@ -1145,7 +1155,7 @@
             value=Number(whole)*scale+Number(decimal.padEnd(3,'0'))*scale/1000
           }
           if(!Number.isSafeInteger(value)||value<0)return null
-          return {value,lower:/^(?:at least|no fewer than|no less than|more than|greater than|above|over|exactly)$/.test(op),upper:/^(?:at most|no more than|less than|fewer than|below|under|up to|exactly)$/.test(op),strict:/^(?:under|over|more than|greater than|above|less than|fewer than|below)$/.test(op),e}
+          return {value,lower:/^(?:at least|no fewer than|no less than|more than|greater than|above|over|exactly)$/.test(op),upper:/^(?:within|at most|no more than|less than|fewer than|below|under|up to|exactly)$/.test(op),strict:/^(?:under|over|more than|greater than|above|less than|fewer than|below)$/.test(op),e}
         })
         if(!parsed.length||parsed.some(b=>!b))continue
         if(!groups.has(key))groups.set(key,{task,metric,rows:!!rows,bounds:[]})
@@ -1214,7 +1224,7 @@
       if(missing.length){
         issue('dependency-scope-unconfirmed',[e.task,e.requires],'Dependency scope needs confirmation',
           'The explicit relationship establishes a prerequisite, not permission to build work that is only mentioned inside that relationship.',
-          e.evidence,'Confirm whether '+missing.join(' and ').toLowerCase()+' belong in this release.','blocker',[e.task])
+          e.evidence,'Should '+missing.join(' and ').toLowerCase()+' be included in this release?', 'blocker',[e.task],missing.slice().sort().join('|'))
       }
     }
     const edgeCount=taskEdges.length

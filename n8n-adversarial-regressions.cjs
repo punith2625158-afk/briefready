@@ -53,3 +53,15 @@ test('checks references from scope and acceptance as well as facts',()=>{
  const refs=evidenceReferences({facts:[{at:0,quote:'a'}],scopeIntelligence:{issues:[{evidence:[{at:1,quote:'b'}]}]},acceptanceReadiness:{items:[{checks:[{id:'scope',evidence:[{at:2,quote:'c'}]}]}]}})
  assert.deepEqual(refs.map(e=>e.section),['facts','scope issues','acceptance scope'])
 })
+test('a missing task is insufficient evidence of a blocked dependency',()=>{
+ const input='Add checkout. Checkout requires login, but login must not be included.'
+ const row={...make([{type:'task_blocked',task:'Payments'},{type:'task_absent',task:'Login'},{type:'fact_kind',task:'Login',kind:'Excluded',quote:'login must not be included'}]),input,evidence:[{at:0,quote:input}]}
+ assert.equal(run(batch(row)).discrepancies,0)
+ assert.equal(run(batch(make([{type:'task_blocked',task:'Payments'}]))).discrepancies,1)
+})
+test('a mismatch makes the dispatched job fail without claiming a verified bug',()=>{
+ const {spawnSync}=require('node:child_process')
+ const child=spawnSync(process.execPath,['qa/n8n-adversarial.cjs'],{encoding:'utf8',env:{...process.env,BRIEFREADY_BATCH:batch(make([{type:'task_present',task:'Payments'}]))}})
+ assert.equal(child.status,1)
+ assert.match(child.stdout,/candidate_discrepancy_review_required/)
+})
