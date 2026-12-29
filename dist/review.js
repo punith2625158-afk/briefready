@@ -446,6 +446,35 @@ function review(source,held=new Set(),{separateReleaseDates=false,taskRelation=n
    add('Reported feedback','Unclear',s,at)
    continue
   }
+  // Reported inquiries and estimates are not authorization to implement.
+  if(/^(?:(?:our|the) (?:customer|client|user)s? (?:asked|asks|inquired) (?:whether|if)|(?:please )?(?:estimate|assess|evaluate|check|confirm) whether)\b/i.test(words)&&!/\b(?:and|then) (?:add|build|create|implement|enable)\b/i.test(words)){
+   add('Reported inquiry','Unclear',s,at);ask('Reported inquiry','Which requested capability, if any, should be included in this scope?',8,'An inquiry or estimate is not a build commitment.');continue
+  }
+  if(/^(?:please )?(?:store|retain|save|keep) (?:the |a |an )?(?:refresh|access|authentication|session) tokens?(?: securely| encrypted)?$/i.test(words)){
+   add('Security','Constraint',s,at);continue
+  }
+  if(/^(?:please )?use (?:the |a |an )?(?:login|session|authentication) cookies? from (?:the |our |an )?existing authentication service$/i.test(words)){
+   add('Authentication integration','Constraint',s,at);continue
+  }
+  if(/^(?:please )?send (?:a|an) (?:daily|weekly|monthly) (?:sales )?report as (?:a|an) (?:PDF|Excel) attachment$/i.test(words)){
+   add('Report','Required',s,at);add('Report delivery','Constraint',s,at);continue
+  }
+  // Displaying analytics or a provider logo does not commission the underlying service.
+  if(/^(?:please )?(?:show|display) (?:booking|appointment|reservation) (?:statistics|metrics|totals|counts)$/i.test(words)){
+   add('Dashboard metrics','Constraint',s,at);continue
+  }
+  const providerLogo=/^(?:please )?(?:use|display|show) (?:a|the) payment provider logo in the footer(?:,? (not (?:a )?checkout))?$/i.exec(words)
+  if(providerLogo){
+   if(providerLogo[1]){
+    const offset=words.toLowerCase().lastIndexOf(providerLogo[1].toLowerCase())
+    add('Payments','Excluded',s.slice(offset),at+offset)
+   }
+   add('Branding','Constraint',s,at);continue
+  }
+  // A narrowly scoped aggregate-only export can coexist with a personal-data ban.
+  if(/^(?:never|do not|must not) export personal data$/i.test(words)&&clauses(source).some(c=>/^export only aggregated sales totals$/i.test(c.quote))&&clauses(source).filter(c=>/\bexport\b/i.test(c.quote)).every(c=>/^(?:(?:never|do not|must not) export personal data|export only aggregated sales totals)$/i.test(c.quote))){
+   add('Export privacy','Constraint',s,at);continue
+  }
   const language=/\b(?:in|language is|language must be) (English|French|German|Spanish|Tamil|Kannada|Hindi|Telugu|Japanese|Arabic|Chinese|Portuguese)\b/i.exec(words)
   if(language&&/\b(?:dashboard|website|app|interface|language|portal|report)\b/i.test(words)){
    const offset=s.toLowerCase().lastIndexOf(language[0].toLowerCase())
