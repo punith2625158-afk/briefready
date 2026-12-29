@@ -162,3 +162,110 @@ test('A previous client decision cannot commission a new search feature',()=>{
   assert.deepEqual(review(note).tasks,[])
   assert.deepEqual(review(note+' Add search.').tasks,['Search'])
 })
+
+// Synthetic run 14 and independently specified boundary controls.
+const [capacity14,chat14,gate14,privacy14,migration14]=[
+  "We need the new App to support exactly 10,000 active users concurrently at launch. However, our infrastructure budget and hardware limits strictly cap peak capacity at 2,500 simultaneous users.",
+  "The Website must feature real-time Chat for all standard visitors. Yet, if the user is classified as an enterprise tier account, Chat must be completely disabled and replaced by a static support email form.",
+  "The Dashboard build has received formal sign-off from the VP of Product. Nevertheless, the Head of Security demands an independent penetration test before deployment can proceed.",
+  "Our analytics pipeline must track every keystroke and local file path to optimize the Login flow. We do not store any personally identifiable information on our servers.",
+  "The project includes a comprehensive Store and secure Payments module. Database migration from the legacy mainframe is explicitly out of scope for this initial phase."
+]
+const [reuse14,expiry14,equal14,width14]=[
+  "Build password reset. Each reset link must stop working after one use. The same reset link must work twice.",
+  "Build password reset. Reset links must expire after 15 minutes. Each reset link must remain valid for at least 1 hour.",
+  "Build password reset. Reset links must expire after 60 minutes. Each reset link must remain valid for at least 1 hour.",
+  "Build a website. Every button must be at least 24 CSS pixels wide. Every button must be exactly 20 CSS pixels wide."
+]
+test('A source and a phase qualifier cannot turn an exclusion into billable work',()=>{
+  for(const phase of ['this initial phase','the first release','this project','phase one','phase 2']){
+    const r=review(migration14.replace('this initial phase',phase))
+    assert.ok(has(r,'Data migration','Excluded'))
+    assert.doesNotMatch(D.make(r)[2],/^\[ \].*migration/im)
+    assert.ok(r.tasks.includes('Store')&&r.tasks.includes('Payments'))
+  }
+  assert.ok(review('Database migration from the legacy mainframe is required.').tasks.includes('Data migration'))
+})
+test('Concurrent load above a hard infrastructure limit blocks the app',()=>{
+  const r=review(capacity14)
+  assert.equal(issue(r,'capacity-ceiling').evidence.length,2)
+  assert.ok(!r.tasks.includes('App'))
+  assert.ok(!issue(review(capacity14.replace('2,500','10,000')),'capacity-ceiling'))
+})
+test('Security testing gates release only and historical approval is not a build request',()=>{
+  const r=review(gate14)
+  assert.deepEqual(r.tasks,[])
+  assert.deepEqual(r.scopeIntelligence.blockedTasks,['Launch'])
+  assert.match(D.make(r)[2],/penetration test/i)
+  assert.deepEqual(review('Build a dashboard. '+gate14).tasks,['Dashboard'])
+})
+test('Data collection is subject to privacy review and does not order login or exclude retail',()=>{
+  const r=review(privacy14)
+  assert.ok(!r.tasks.includes('Login')&&!has(r,'Store','Excluded'))
+  assert.equal(issue(r,'sensitive-collection').evidence.length,2)
+  assert.ok(review('Build a store. '+privacy14).tasks.includes('Store'))
+})
+test('Export keeps the Chat audience on the actual checklist line',()=>{
+  const r=review(chat14)
+  assert.match(D.make(r)[2],/^\[ \].*Chat.*standard visitors/im)
+  assert.match(D.make(r)[2],/enterprise tier account/i)
+  assert.ok(!r.facts.some(f=>f.id==='Login'))
+})
+test('Single use and twice are mutually exclusive',()=>{
+  assert.equal(issue(review(reuse14),'reset-uses').evidence.length,2)
+  assert.ok(!issue(review(reuse14.replace('twice','once')),'reset-uses'))
+})
+test('Compare reset expiry in common units and retain a separate deadline question',()=>{
+  const r=review(expiry14)
+  assert.equal(issue(r,'reset-validity').evidence.length,2)
+  assert.ok(!r.tasks.includes('Password reset'))
+  assert.ok(!issue(review(equal14),'reset-validity'))
+})
+test('Token lifetime alone never fills the project deadline',()=>{
+  const r=review(equal14)
+  assert.ok(!has(r,'Timing','Constraint')&&r.questions.some(q=>q.id==='Deadline'))
+  assert.ok(has(review(equal14+' Deliver by Friday.'),'Timing','Unclear'))
+})
+test('Compare matching button dimensions only',()=>{
+  assert.equal(issue(review(width14),'button-dimension').evidence.length,2)
+  for(const s of [width14.replace('20','24'),width14.replace('20 CSS pixels wide','20 CSS pixels tall')])assert.ok(!issue(review(s),'button-dimension'))
+})
+
+// Run 17. Connections are distinct from users. Approval is distinct from a build order.
+const [connections17,payments17,legal17,replay17]=[
+  "We need the new App platform to support exactly 10,000 active users concurrently. At the same time, peak capacity must not exceed 2,500 simultaneous connections during any standard operating window.",
+  "Build a secure e-commerce Store for selling physical goods. Payments processing must be integrated immediately for all standard checkouts. However, if the regional tax compliance review fails by Friday, Payments must be disabled entirely until further notice.",
+  "The Marketing Director has given formal approval for the new promotional Website and associated Login flow. Final deployment is scheduled for next month, but the Chief Legal Officer's sign-off is required as a mandatory prerequisite before release.",
+  "Develop a Customer Support Dashboard that aggregates user feedback and support tickets. To ensure high fidelity troubleshooting, every single keystroke, unmasked session replay, and raw input field must be permanently stored in plain text indefinitely."
+]
+test('Users and connections need a ratio rather than a false contradiction',()=>{
+  const r=review(connections17)
+  assert.equal(issue(r,'capacity-connection-review').severity,'review')
+  assert.ok(r.tasks.includes('App'))
+})
+test('Conditional shutdown stays attached to the payment task',()=>{
+  const r=review(payments17)
+  assert.match(D.make(r)[2],/^\[ \].*Payments.*if the regional tax compliance review fails by Friday/im)
+  assert.ok(!has(r,'Timing','Unclear'))
+})
+test('Historical marketing approval cannot substitute for legal sign-off',()=>{
+  const r=review(legal17)
+  assert.deepEqual(r.tasks,[])
+  assert.deepEqual(r.scopeIntelligence.blockedTasks,['Launch'])
+  assert.match(issue(r,'release-signoff').question,/Chief Legal Officer/)
+  assert.deepEqual(review(legal17+' Add login.').tasks,['Login'])
+})
+test('Flag indefinite unmasked replay without alleging a legal violation',()=>{
+  const r=review(replay17)
+  assert.ok(issue(r,'raw-input-retention'))
+  assert.ok(!issue(review(replay17.replace('must be','must never be')),'raw-input-retention'))
+})
+test('Unknown or conditional migration exclusions fail closed and retain evidence',()=>{
+  for(const qualifier of ['this initial phase unless approved','the upcoming customer onboarding wave']){
+    const input=migration14.replace('this initial phase',qualifier)
+    const r=review(input)
+    assert.ok(has(r,'Data migration','Unclear'))
+    assert.ok(!r.tasks.includes('Data migration'))
+    for(const f of r.facts)assert.equal(input.slice(f.at,f.at+f.quote.length),f.quote)
+  }
+})

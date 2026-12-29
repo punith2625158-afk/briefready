@@ -25,6 +25,13 @@ const Drafts = (() => {
    const quantity=count?' ('+(countPhrase||count.quote).replace(/[- ]page$/i,' pages').replace(/-pages$/i,' pages')+')':''
    if(id==='Website'&&values.length===1&&/^(?:web\s?site|site)$/i.test(values[0]))return label+' the website'+quantity
    if(values.length===1&&r.facts.some(f=>f.id==='Task dependency'&&f.quote===values[0]))return verbs[id]+' '+id.toLowerCase()+' after its prerequisite is available'
+   if(id==='Payments'){
+    const conditions=constraints.filter(f=>f.id==='Payment suspension')
+    if(conditions.length)return label+' '+values.join(', ')+' — '+conditions.map(f=>f.quote).join(' / ')
+   }
+   if(id==='Chat'&&r.facts.some(f=>f.id==='Chat exception'&&f.kind==='Constraint')){
+    return 'Add '+values.join(', ')+' — apply account restrictions in Chat exception'
+   }
    if(id==='Export'&&values.every(x=>/\b(?:can|may|allow|allowed to)\b.*\bexport\b/i.test(x)))return 'Apply export permissions — '+values.join(' / ')
    if(id==='Booking'&&values.length===1){
     if(/ (?:page|calendar|form)$/i.test(values[0]))return 'Build the '+values[0]

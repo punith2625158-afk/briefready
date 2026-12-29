@@ -235,6 +235,70 @@
     // Explicit global approval gates and conflicting policies. Do not infer
     // restrictions on unrelated data, roles or partial offline capabilities.
     const statements=values.filter(e=>!(/^[ \t]*\?/.test(source.slice(e.at+e.quote.length))))
+    // Compare only bounds on the same object and dimension. Normalize
+    // durations to seconds. Retain the two strongest witnesses per conflict.
+    {
+      const groups=new Map()
+      function bound(metric,target,mode,value,e){
+        if(!Number.isSafeInteger(value))return
+        if(!groups.has(metric))groups.set(metric,{target})
+        const g=groups.get(metric)
+        if(mode!=='at most'&&(!g.low||value>g.low.value))g.low={value,e}
+        if(mode!=='at least'&&(!g.high||value<g.high.value))g.high={value,e}
+      }
+      const modes={seconds:1,minutes:60,hours:3600,days:86400}
+      const privacy=[],collection=[]
+      for(const e of statements){
+        const q=e.quote
+        const reset=/^(?:each |the |the same )?(?:password[- ]?)?reset (?:links?|tokens?) (?:must|shall) (expire after|remain valid for|be valid for) (?:(at least|at most|exactly) )?(\d{1,7}) (seconds?|minutes?|hours?|days?)$/i.exec(q)
+        if(reset)bound('reset-validity','Password reset',clean(reset[2]||'exactly'),Number(reset[3])*modes[clean(reset[4]).replace(/s?$/,'s')],e)
+        const uses=/^(?:each |the |the same )?(?:password[- ]?)?reset (?:links?|tokens?) (?:must|shall) (stop working after|work) (one use|once|twice|\d{1,5} uses?)$/i.exec(q)
+        if(uses)bound('reset-uses','Password reset',/^work/i.test(uses[1])?'at least':'at most',/^twice$/i.test(uses[2])?2:/^one use|^once$/i.test(uses[2])?1:parseInt(uses[2],10),e)
+        const size=/^(?:every|each) button must be (at least|at most|exactly) (\d{1,6}) (?:CSS pixels?|px) (wide|tall|high)$/i.exec(q)
+        if(size)bound('button-'+(/^wide$/i.test(size[3])?'width':'height'),'Acceptance',clean(size[1]),Number(size[2]),e)
+        const load=/^(?:we (?:need|require) )?(?:the |our )?(?:new )?(app|application|website|dashboard) (?:must|shall|to) (?:support|handle) (exactly|at least) (\d{1,9}|\d{1,3}(?:,\d{3}){1,2}) (?:active users concurrently|concurrent users|simultaneous users)(?: at launch)?$/i.exec(q)
+        if(load)bound('load-'+clean(load[1]),taskId(load[1])||'App','at least',Number(load[3].replace(/,/g,'')),e)
+        const cap=/^(?:(?:however|but),? )?(?:our |the )?(?:infrastructure|hardware|hosting|server)(?: [a-z-]+){0,6} (?:cap|caps|limit|limits) (?:peak )?capacity (?:at|to) (\d{1,9}|\d{1,3}(?:,\d{3}){1,2}) (?:simultaneous|concurrent) users$/i.exec(q)
+        if(cap&&!/\b(?:not|never|could|might|may)\b/i.test(q))bound('ceiling','Capacity','at most',Number(cap[1].replace(/,/g,'')),e)
+        const legal=/(?:^|, but )(?:the )?([a-z -]{1,45}(?:officer|director|lead|manager))['’]s sign-off is required(?: as a mandatory prerequisite)? before (?:release|deployment|launch)$/i.exec(q)
+        if(legal&&validActor(legal[1])){
+          edge('Launch',legal[1]+' sign-off',[e],'approval','pending')
+          issue('release-signoff',['Launch'],'Release requires sign-off','The release requires a separate decision from the '+legal[1]+'.',[e],'Has the '+legal[1]+' signed off on deployment?','blocker',['Launch'])
+        }
+        if(/\b(?:keystrokes?|unmasked session replay|raw input fields?)\b.{0,130}\bmust be (?:permanently )?stored in plain ?text (?:indefinitely|permanently)$/i.test(q)&&!/\b(?:not|never|unless|if|whether)\b/i.test(q)){
+          issue('raw-input-retention',['Data collection'],'Review unmasked input retention','Raw input can contain credentials and personal information. Indefinite storage increases exposure.',
+            [e],'Which fields must be masked before capture, who may access recordings, and when must recordings be deleted?','blocker',['Data collection'])
+        }
+        const gate=/^(?:(?:nevertheless|however),? )?(?:the )?([a-z -]{1,45}) (?:requires|demands) (?:an? )?((?:independent )?(?:penetration test|security audit|security review|accessibility audit)) before (?:deployment|release|launch)(?: can proceed)?$/i.exec(q)
+        if(gate&&validActor(gate[1])){
+          refinements.push({type:'explicit-policy',id:'Approval dependency',remove:[],evidence:e})
+          edge('Launch',gate[2],[e],'approval','pending')
+          issue('release-verification',['Launch'],'Verification required before deployment',gate[1]+' requires verification before release ('+gate[2]+').',[e],'Who will perform the '+gate[2]+', and what evidence will clear deployment?','blocker',['Launch'])
+        }
+        const tier=/^(?:(?:yet|however),? )?if the user is classified as an? ([a-z -]{1,35}) account, chat must be (?:completely )?disabled and replaced by (.{1,75})$/i.exec(q)
+        if(tier){
+          refinements.push({type:'explicit-policy',id:'Chat exception',remove:['Chat','Login','Contact form'],evidence:e})
+          issue('chat-exception',['Chat'],'Chat access depends on account type','Disable Chat for '+tier[1]+' accounts and use '+tier[2]+'.',[e],'How should the account type be verified before displaying Chat?')
+        }
+        if(facts.some(f=>f.at===e.at&&f.id==='Privacy')&&/\b(?:do not|does not|never) (?:store|retain)\b/i.test(q))privacy.push(e)
+        if(facts.some(f=>f.at===e.at&&f.id==='Data collection')&&/keystroke/i.test(q))collection.push(e)
+      }
+      if(collection.length&&privacy.length)issue('sensitive-collection',['Data collection'],'Check sensitive input collection',
+        'Keystrokes and file paths can contain identifiers. The request does not explain what reaches the server.',
+        [...collection,...privacy],'Can aggregate events replace raw input, and how will personal information be excluded before transmission or storage?','blocker',['Data collection'])
+      const loads=[...groups.keys()].filter(k=>k.startsWith('load-'))
+      for(const [metric,g] of groups){
+        const capacity=metric.startsWith('load-'),button=metric.startsWith('button-')
+        const low=g.low,high=capacity&&loads.length===1?groups.get('ceiling')?.high:g.high
+        if(!low||!high||low.value<=high.value)continue
+        const evidence=[low.e,high.e],kind=capacity?'capacity-ceiling':button?'button-dimension':metric
+        const label=capacity?'simultaneous users':button?metric.replace('-',' ')+' in CSS pixels':metric==='reset-uses'?'uses per reset link':'reset link lifetime in seconds'
+        for(const e of evidence)refinements.push({type:'explicit-policy',id:capacity?'Capacity':button?'Acceptance':'Reset policy',remove:[],evidence:e,conflict:true})
+        issue(kind,[g.target],'Incompatible limits for '+label,
+          'The required minimum ('+low.value+') exceeds the maximum ('+high.value+').',evidence,
+          'Which limit should apply for '+label+'?', 'blocker',[g.target],metric)
+      }
+    }
     const projectTargets=[...new Set((base.tasks||[]).filter(id=>taskAliasesHas(id)))]
     for(const e of statements){
       const g=/^(?:please\s+)?(?:do not|don['’]t|never)\s+(?:begin|start)\s+(?:(?:the|any)\s+)?(?:development|implementation|work)\s+until\s+(?:the\s+)?([a-z][a-z-]*(?:\s+[a-z][a-z-]*){0,3})\s+(?:gives?|grants?|provides?)\s+(?:written|formal)\s+approval$/i.exec(e.quote)
@@ -641,7 +705,8 @@
       const schedulePattern=new RegExp('^(?:the |our )?'+subject+'\\s+(?:must|shall)\\s+(?:be completed|be delivered|take)\\s+(within|at most|at least|exactly)\\s+(\\d{1,6})\\s+(calendar days?|weeks?)\\s+from kickoff$','i')
       const groups=new Map()
       for(const e of statements){
-        const c=capacityPattern.exec(e.quote)||capacityRequest.exec(e.quote),t=schedulePattern.exec(e.quote)
+        const wording=e.quote.replace(/\bapp platform\b/i,'app').replace(/\bactive users concurrently\b/i,'concurrent users')
+        const c=capacityPattern.exec(wording)||capacityRequest.exec(wording),t=schedulePattern.exec(e.quote)
         if(!c&&!t)continue
         const m=c||t,task=normalizedSubjects[clean(m[1])],mode=clean(m[2])
         const value=Number(m[3].replace(/,/g,''))*(t&&/^weeks?$/i.test(m[4])?7:1)
@@ -672,8 +737,9 @@
         }
       }
       const connections=statements.flatMap(e=>{
-        const m=/^(?:(?:but|however),? )?(?:our current infrastructure budget restricts peak concurrency capacity to|the infrastructure supports) a maximum of (\d{1,9}) simultaneous connections$/i.exec(e.quote)
-        return m?[{e,value:Number(m[1])}]:[]
+        const m=/^(?:(?:but|however),? )?(?:our current infrastructure budget restricts peak concurrency capacity to|the infrastructure supports) a maximum of (\d{1,9}) simultaneous connections$/i.exec(e.quote)||
+          /^(?:at the same time, )?peak capacity must not exceed (\d{1,9}|\d{1,3}(?:,\d{3}){1,2}) simultaneous connections(?: during any standard operating window)?$/i.exec(e.quote)
+        return m?[{e,value:Number(m[1].replace(/,/g,""))}]:[]
       })
       const userTargets=[...groups.values()].filter(g=>g.metric==='concurrent user capacity')
       if(connections.length&&userTargets.length===1){
