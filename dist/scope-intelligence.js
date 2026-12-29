@@ -97,12 +97,17 @@
     if(/^(?:(?:payment|order) )?transaction (?:ids?|identifiers?|references?)$/.test(k))return 'transaction identifiers'
     if(/^(?:(?:payment|order) )?transaction (?:history|records?)$/.test(k))return 'transaction history'
     if(/^order (?:ids?|identifiers?|references?)$/.test(k))return 'order identifiers'
+    if(/^customer (?:data|order details|contact details)$/.test(k))return k
+    if(/^(?:email|e-mail) addresses?$/.test(k))return 'email addresses'
     if(/^order histor(?:y|ies)$/.test(k))return 'order history'
     if(/^(?:personal account data|personal data|personal information)$/.test(k))return k==='personal account data'?'personal account data':'personal data'
     return null
   }
+  function customerDataOverlap(a,b){
+    return (a==='customer data'||b==='customer data')&&[a,b].some(x=>x==='customer order details'||x==='customer contact details')
+  }
   function dataOverlap(a,b){
-    return a===b||a==='personal data'&&b==='personal account data'||b==='personal data'&&a==='personal account data'
+    return a===b||a==='personal data'&&b==='personal account data'||b==='personal data'&&a==='personal account data'||customerDataOverlap(a,b)
   }
   function budgetBound(text){
     const m=/^(?:the\s+)?(?:(overall|total|project|maximum|minimum)\s+)?budget\s+(?:(?:is|must be|shall be)\s+)?(?:(exactly|at least|at most|up to|must not exceed|shall not exceed|cannot exceed|can not exceed|may not exceed|maximum|minimum)\s+)?(?:(₹|\$|£|€|INR|USD|GBP|EUR|Rs)\s*)?(\d+(?:,\d+)*(?:\.\d{1,2})?)(k)?(?:\s+(INR|USD|GBP|EUR))?$/i.exec(text)
@@ -531,7 +536,7 @@
       }
       if((m=/^(?:please\s+)?(?:(do not|don't|don’t|never|must not)\s+)?(?:store|retain|save|keep|persist)\s+(.+)$/i.exec(s))){
         const object=storageObject(m[2])
-        if(object&&!(object==='order history'&&question))scope.push({type:'storage',object,mode:m[1]?'deny':'allow',evidence:e})
+        if(object&&!question)scope.push({type:'storage',object,mode:m[1]?'deny':'allow',evidence:e})
       }
       if(!question&&(m=/^(?:please\s+)?(retain|keep|delete|remove)\s+(.+?)\s+(?:for|after)\s+(\d{1,5})\s+(hour|day|week)s?$/i.exec(s))){
         const object=retentionObject(m[2])
@@ -667,11 +672,11 @@
             'One clause restricts '+label+' to a role while another grants a different role access. Role membership or exceptions are not established.',
             [a.evidence,b.evidence],'For '+label+', are the additional roles included in the exclusive role, explicit exceptions, or prohibited?','blocker',[task],label+(a.mode==='only'?a.actor:b.actor))
         }
-      }else if(a.type==='storage'&&a.object===b.object&&a.mode!==b.mode){
+      }else if(a.type==='storage'&&a.mode!==b.mode&&(a.object===b.object||customerDataOverlap(a.object,b.object))){
         conflicted.add(a);conflicted.add(b)
         issue('storage-conflict',['Data storage'],'Conflicting storage rules',
-          'The same named data type is both requested and prohibited for storage.',
-          [a.evidence,b.evidence],'May '+a.object+' be stored, and if so under what constraints?','blocker',['Data storage'],a.object)
+          a.object===b.object?'The same named data type is both requested and prohibited for storage.':'A specific storage request overlaps a broader customer-data prohibition.',
+          [a.evidence,b.evidence],a.object===b.object?'May '+a.object+' be stored, and if so under what constraints?':'Does the customer-data restriction permit storage of '+(a.object==='customer data'?b.object:a.object)+'?','blocker',['Data storage'],a.object===b.object?a.object:[a.object,b.object].sort().join('|'))
       }else if(a.type==='cancellation'&&a.actor===b.actor&&(a.subject===b.subject||a.subject==='all'||b.subject==='all')&&(a.policy!==b.policy||a.hoursBefore!==b.hoursBefore)){
         conflicted.add(a);conflicted.add(b)
         issue('cancellation-conflict',['Cancellation'],'Conflicting cancellation window',

@@ -799,3 +799,22 @@ footer{color:#737b8e}
 #output-evidence{margin-top:12px;border-top:1px solid #e1e5ec;padding-top:10px}
 #output-evidence summary{cursor:pointer;font-weight:600}
 #detailed-output{min-height:180px;max-height:320px;margin:8px 0 10px;font-size:.9rem;line-height:1.5}
+
+/* Make measurement entry usable by touch and keep its validation visible. */
+.observation-field{display:block;min-width:0;margin:10px 0;font-size:.875rem;font-weight:600}
+.observation-field input,.observation-field textarea{
+ display:block;box-sizing:border-box;width:100%;min-width:0;min-height:44px;
+ margin:5px 0;padding:10px 12px;border:1px solid #81939e;border-radius:6px;
+ background:#fff;color:#182b38;font:inherit;font-weight:400
+}
+.observation-field textarea{min-height:88px;resize:vertical}
+.observation-field input:focus-visible,.observation-field textarea:focus-visible{
+ outline:3px solid #175b70;outline-offset:2px
+}
+.observation-field [aria-invalid="true"]{border:2px solid #9f2929}
+footer a{display:inline-flex;align-items:center;min-height:44px;padding-inline:4px}
+@media(forced-colors:active){
+ .observation-field input,.observation-field textarea{background:Canvas;color:CanvasText;border-color:CanvasText}
+ .observation-field input:focus-visible,.observation-field textarea:focus-visible{outline-color:Highlight}
+ .observation-field [aria-invalid="true"]{border:2px solid LinkText}
+}

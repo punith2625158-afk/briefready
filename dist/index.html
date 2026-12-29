@@ -70,7 +70,7 @@
    </div>
    <div id="msg" role="alert"></div>
    <button class="primary" id="run"><svg aria-hidden="true" focusable="false"><use href="#scan"/></svg><span>Review request</span><kbd aria-hidden="true">Ctrl ↵</kbd></button>
-   <div class="review-import"><label for="load-session">Restore an editable review file</label><input id="load-session" type="file" accept=".json,application/json"><p class="tip">Files contain client text. Nothing is automatically saved in this browser.</p><p id="review-file-error" role="alert"></p></div>
+   <div class="review-import"><label for="load-session">Restore an editable review file</label><input id="load-session" type="file" accept=".json,application/json" aria-describedby="restore-guide review-file-error"><p id="restore-guide" class="tip">Files contain client text. Nothing is automatically saved in this browser.</p><p id="review-file-error" role="alert"></p></div>
    <p class="privacy" id="reminder"><svg aria-hidden="true" focusable="false"><use href="#shield"/></svg><span>Processed locally using rules, not a language model. Remove sensitive details before pasting.</span></p>
    <div id="source-info" hidden>
     <div class="bar"><strong id="evidence-label"></strong><button class="plain" id="back-result">Back to review</button></div>
@@ -102,7 +102,7 @@
      <label for="reply-question">Decision this reply addresses (optional)</label>
      <select id="reply-question"><option value="">General update</option></select>
      <label for="reply-text">Client reply</label>
-     <textarea id="reply-text" maxlength="3000" rows="3" autocomplete="off" spellcheck="false" placeholder="Paste the client’s exact words" aria-describedby="reply-guidance"></textarea>
+     <textarea id="reply-text" maxlength="3000" rows="3" autocomplete="off" spellcheck="false" placeholder="Paste the client’s exact words" aria-describedby="reply-guidance reply-error"></textarea>
      <label for="reply-mode">How should this reply apply?</label>
      <select id="reply-mode" aria-describedby="reply-guidance"><option value="append">Add new evidence</option><option value="pages">Replace previous page count</option><option value="clause">Replace one source clause</option></select>
      <p id="reply-guidance" class="tip"></p>
