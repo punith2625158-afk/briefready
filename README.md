@@ -76,18 +76,19 @@ Browser tests start a local server. To target the public alias for the Round 3 o
 
 ## Architecture
 
-```mermaid
-flowchart TD
-  A[Original request] --> B[Deterministic extraction and source spans]
-  B --> C[Cross-clause constraints and dependency graph]
-  C --> D[Readiness, questions and editable drafts]
-  D --> H[Acceptance planner and user-recorded observations]
-  H --> G
-  D --> E[Reviewer records a client reply]
-  E --> F[Preview and validate revision]
-  F -->|Accept| B
-  D --> G[Copy, print or explicit save]
-```
+BriefReady runs entirely in the browser. The original client message remains unchanged; only explicitly reviewed decisions affect the working brief.
+
+**Analysis and review flow**
+
+1. **Capture** — paste the original request; retain exact source evidence.
+2. **Extract** — classify confirmed, uncertain and excluded scope using bounded deterministic rules.
+3. **Check** — compare constraints, identify contradictions and trace blocked prerequisites.
+4. **Review** — prioritize clarification questions, assess readiness and generate editable drafts and acceptance checks.
+5. **Share** — copy, print or explicitly save the reviewed output.
+
+**Revision loop:** A client reply is previewed and validated first. Accepting the revision returns to step 2 using the updated working request; undo restores the previous reviewed state. The original request is preserved. Acceptance observations are user-recorded, not independently verified.
+
+**Module responsibilities**
 
 | Module | Responsibility |
 | --- | --- |
