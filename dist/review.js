@@ -168,11 +168,11 @@ function *clauses(source) {
 // Only a standalone list of independently named features may share the
 // final optional predicate. Do not generalize a child modifier to a parent.
 function optionalFeatureList(words){
- const m=/^(.{1,120})\s+(?:are|will be)\s+optional$/i.exec(words)
+ const m=/^(.{1,120})\s+(?:(?:are|will be)\s+(?:optional|nice[ -]to[ -]haves?|under consideration)|would be nice)$/i.exec(words)
  if(!m)return new Map()
  const names=m[1].split(/\s*,\s*(?:and\s+)?|\s+and\s+/i).map(x=>x.trim().replace(/^(?:the|a|an)\s+/i,''))
  if(names.length<2||names.length>6)return new Map()
- const allowed=new Set(['Search','Filters','Blog','Chat','Booking','Login','Notifications','Wishlist','Gallery','File upload','Password reset'])
+ const allowed=new Set(['Payments','Contact form','Map','Menu','Profile','Reviews','Audit log','Inventory tracking','Barcode scanning','Data migration','Data pipeline','Documentation','Search','Filters','Blog','Chat','Booking','Login','Notifications','Wishlist','Gallery','File upload','Password reset'])
  const values=new Map()
  for(const name of names){
   const hits=terms.filter(([id,re])=>allowed.has(id)&&new RegExp('^(?:'+re.source+')$','i').test(name))
