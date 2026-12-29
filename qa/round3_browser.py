@@ -87,6 +87,7 @@ def revision_checks(b,engine,width,temp):
  # Filtering must neither extract again nor destroy the pending preview or disclosure.
  p.evaluate("""() => {window.originalStrip=document.querySelector('.first-action');window.calls=0;
  const fn=window.reviewProject;window.reviewProject=(...a)=>{window.calls++;return fn(...a)}}""")
+ p.locator('#findings-details > summary').click()
  p.locator('.filters .unclear').click();p.locator('.filters .all').click()
  assert p.evaluate("window.calls===0 && window.originalStrip===document.querySelector('.first-action')")
  expect(box).to_be_visible()
@@ -180,6 +181,7 @@ def recovery_checks(b,engine,temp):
   p.get_by_role('radio',name=name,exact=True).click()
   p.locator('#out').fill(('q\n'*100)+name)
  p.get_by_role('radio',name='Findings',exact=True).click()
+ p.locator('#findings-details > summary').click()
  p.get_by_role('button',name='Hold Website',exact=True).first.click()
  p.get_by_role('button',name='Resume Website',exact=True).first.click()
  choices['accept']=False
@@ -449,6 +451,51 @@ def handoff_recovery_checks(b,engine,width,temp):
  print(f'PASS client handoff and fault recovery {engine.name} {width}px: two actions, private history excluded, keyboard/manual copy, 4 export faults, successful retry, superseded file reads',flush=True)
  c.close()
 
+def compact_review_checks(b,engine,width):
+ c=b.new_context(viewport={'width':width,'height':850})
+ p=c.new_page()
+ p.goto(url)
+ p.locator('#examples').select_option(label='Inventory: excluded login and 30-row minimum')
+ p.locator('#run').click()
+ analysis=p.locator('#analysis-details')
+ findings=p.locator('#findings-details')
+ expect(analysis.locator(':scope > summary')).to_be_visible()
+ expect(findings.locator(':scope > summary')).to_be_visible()
+ assert analysis.get_attribute('open') is None
+ assert findings.get_attribute('open') is None
+ expect(p.locator('.first-action-grid')).to_contain_text('Affected: Search')
+ expect(p.locator('.first-action-grid')).to_contain_text('Login is excluded')
+ expect(p.get_by_role('button',name='Record a client reply',exact=True)).to_be_visible()
+ expect(p.get_by_role('button',name='Copy this question',exact=True)).to_be_visible()
+ expect(p.locator('#filtered-findings .filters')).to_be_hidden()
+ expect(p.get_by_role('region',name='Implementation readiness')).to_be_hidden()
+ summary=analysis.locator(':scope > summary')
+ expect(summary).to_contain_text('4/10 checks met')
+ summary.press('Enter')
+ expect(p.get_by_role('region',name='Implementation readiness')).to_be_visible()
+ expect(p.get_by_text('Requirement change impact',exact=True)).to_be_visible()
+ summary.press('Enter')
+ expect(p.get_by_role('region',name='Implementation readiness')).to_be_hidden()
+ p.get_by_role('button',name='Jump to findings',exact=True).press('Enter')
+ expect(p.locator('.filters .all')).to_be_focused()
+ p.locator('.filters .unclear').press('Enter')
+ findings.locator(':scope > summary').press('Enter')
+ expect(p.locator('.first-action-grid')).to_be_visible()
+ p.get_by_role('button',name='Jump to findings',exact=True).press('Enter')
+ expect(p.locator('.filters .unclear')).to_be_focused()
+ p.locator('.filters .all').press('Enter')
+ expect(p.get_by_role('button',name='Hold Dashboard',exact=True)).to_be_visible()
+ p.get_by_role('button',name='Hold Dashboard',exact=True).press('Enter')
+ expect(p.get_by_role('button',name='Resume Dashboard',exact=True)).to_be_focused()
+ p.get_by_role('button',name='Resume Dashboard',exact=True).press('Enter')
+ expect(p.get_by_role('button',name='Hold Dashboard',exact=True)).to_be_focused()
+ p.get_by_role('button',name='Back to summary',exact=True).press('Enter')
+ assert findings.get_attribute('open') is None
+ expect(p.locator('#panel')).to_be_focused()
+ assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ c.close()
+ print(f'PASS compact review, keyboard disclosure and hold/resume focus {engine.name} {width}px',flush=True)
+
 with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
  for engine in (w.chromium,w.webkit):
   b=engine.launch()
@@ -464,6 +511,7 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
    p.locator('#raw').fill(source);p.locator('#run').focus();p.keyboard.press('Enter')
    expect(p.locator('#facts')).to_contain_text('Page counts')
    expect(p.locator('#export-history-warning')).to_be_hidden()
+   p.locator('#analysis-details > summary').click()
    p.get_by_text('Requirement states',exact=True).click()
    expect(p.locator('.first-action')).to_contain_text('Preview and accept a client reply')
    p.get_by_text('Requirement states',exact=True).click()
@@ -483,6 +531,7 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
    after=p.locator('#out').input_value()
    assert '[ ] Build the website (five pages)' in after,after
    p.get_by_role('radio',name='Findings',exact=True).click()
+   p.locator('#findings-details > summary').click()
    p.get_by_role('button',name='Pages · Constraint',exact=False).first.click()
    expect(p.locator('#evidence-location')).to_contain_text('reply-1')
    p.locator('#reply-text').fill('Make it five pages.');p.locator('#preview-reply').click()
@@ -533,6 +582,7 @@ with sync_playwright() as w, tempfile.TemporaryDirectory() as temp:
    assert all(m=='GET' and u.startswith(url+'/') and body is None for m,u,body in traffic),traffic
    c.close()
    print(f'PASS {engine.name} {width}px: conflict, preview, accept, source, answer, duplicate, reject, undo, save/restore, invalid import, export, blocked storage, local traffic')
+   compact_review_checks(b,engine,width)
    decision_checks(b,engine,width)
    bakery_checks(b,engine,width,temp)
    revision_checks(b,engine,width,temp)
