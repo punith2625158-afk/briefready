@@ -387,3 +387,77 @@ for(const [input,expected] of [
  assert.deepEqual([...r.tasks].sort(),[...expected].sort())
  for(const f of r.facts)assert.equal(input.slice(f.at,f.at+f.quote.length),f.quote)
 })
+
+for(const [text,ids,kind] of [
+ ['Login and payments may be added later',['Login','Payments'],'Unclear'],
+ ['Login / payments are optional',['Login','Payments'],'Unclear'],
+ ['Blog is not a must',['Blog'],'Unclear'],
+ ['Payments should be optional',['Payments'],'Unclear'],
+ ['Login and payments are not necessary',['Login','Payments'],'Excluded'],
+ ["Search and filters aren't required",['Search','Filters'],'Excluded'],
+ ['Login and payments are not mandatory',['Login','Payments'],'Unclear'],
+ ['Login and search might be added later',['Login','Search'],'Unclear']
+])test('Resolve shared conversational scope — '+text,()=>{
+ const r=review('Build a website. '+text+'.')
+ assert.deepEqual(r.tasks,['Website'])
+ for(const id of ids)assert.ok(has(r,id,kind),id)
+});
+test('Nearby required features and explicitly required payment remain intact',()=>{
+ const r=review('Build a website. Login is a must-have. Payments are required. Search and filters may be added later.')
+ assert.deepEqual(new Set(r.tasks),new Set(['Website','Login','Payments']))
+ assert.ok(has(r,'Filters','Unclear')&&has(r,'Search','Unclear'))
+});
+
+for(const denial of ['Do not require login for visitors','Visitors can browse without login','Login is not required for visitors']){
+ test('Keep public browsing separate from admin authentication — '+denial,()=>{
+  const r=review('Build a website. Admins must log in. '+denial+'.')
+  assert.deepEqual(r.tasks,['Website','Login'])
+  assert.ok(has(r,'Login','Required'))
+  assert.ok(r.facts.some(f=>f.id==='Login'&&f.kind==='Constraint'&&f.quote===denial))
+  assert.ok(D.make(r)[2].includes(denial))
+ })
+}
+test('Do not assume public browsing permission overrides mandatory visitor authentication',()=>{
+ const r=review('Build a website. Visitors must log in. Visitors can browse without login.')
+ assert.deepEqual(r.tasks,['Website'])
+ assert.ok(has(r,'Login','Unclear'))
+})
+
+test('Customer-data storage is never a storefront commission',()=>{
+ const r=review('Build a website. Store customer order details.')
+ assert.deepEqual(r.tasks,['Website','Data storage'])
+ assert.ok(r.facts.some(f=>f.id==='Data storage'&&f.kind==='Required'&&f.field==='customer order details'))
+ assert.ok(!has(r,'Store','Required'))
+})
+test('Broad customer-data ban holds the requested customer-order storage',()=>{
+ const text='Build a website. Store customer order details. Do not store customer data.'
+ const r=review(text)
+ assert.deepEqual(r.tasks,['Website'])
+ assert.ok(r.scopeIntelligence.issues.some(i=>i.blocking&&i.kind==='storage-conflict'))
+ assert.equal(r.facts.filter(f=>f.id==='Data storage'&&f.kind==='Unclear').length,2)
+ assert.ok(!r.facts.some(f=>f.id==='Store'))
+})
+test('Email storage cannot override an explicit retention prohibition; collection alone can be transient',()=>{
+ const r=review('Build a website. Store email addresses. Do not retain email addresses.')
+ assert.deepEqual(r.tasks,['Website'])
+ assert.ok(r.scopeIntelligence.issues.some(i=>i.blocking&&i.kind==='storage-conflict'))
+ assert.ok(!review('Collect email addresses. Do not retain email addresses.').scopeIntelligence.issues.some(i=>i.kind==='storage-conflict'))
+})
+test('A storage question is not authorization and a shop remains a separate feature',()=>{
+ const r=review('Build a website. Store customer data?')
+ assert.deepEqual(r.tasks,['Website'])
+ assert.ok(!has(r,'Data storage','Required')&&!has(r,'Store','Required'))
+ const other=review('Build an online store. Store customer order details. Do not store customer data.')
+ assert.ok(has(other,'Store','Required'))
+ assert.ok(!has(other,'Data storage','Required'))
+})
+
+test('A broader customer-data deletion deadline overlaps narrower order retention',()=>{
+ const r=review('Build a website. Retain customer order details for 90 days. Delete customer data after 30 days.')
+ assert.ok(r.scopeIntelligence.issues.some(i=>i.kind==='retention-conflict'&&i.blocking))
+})
+test('Separate unrelated storage objects remain independent',()=>{
+ const r=review('Build a website. Store customer order details. Do not store card security codes.')
+ assert.ok(r.tasks.includes('Data storage'))
+ assert.ok(!r.scopeIntelligence.issues.some(i=>i.kind==='storage-conflict'))
+})
