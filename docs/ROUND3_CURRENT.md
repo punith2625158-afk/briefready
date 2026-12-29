@@ -1,11 +1,28 @@
 # BriefReady — Round 3 release & submission evidence
 
 **Team Lion · Purushothaman R · CodeUnited India 2026**  
-Status recorded 28 December 2026 (qualified runtime f4445f7; historical Chromium illustrations at 0d6aa6b). This page is the current evidence index. Historical reports retain their original test scope and commit pins.
+Status recorded 29 December 2026, 18:28 IST: qualified runtime `2947152`; the published PDF retains its historical runtime and screenshot pins. This page is the current evidence index. Historical results are not additive.
 
 [Open public product](https://briefready-team-lion.vercel.app/) · [Product PDF](BriefReady_Round3.pdf) · [Repository](https://github.com/punith2625158-afk/briefready) · [Original Round 2 commitments](BriefReady_Round2.pdf)
 
-## Latest qualified runtime — f4445f7
+## Latest qualified runtime — 2947152
+
+| Gate | Exact source evidence |
+| --- | --- |
+| Source | [2947152d8ca31e3dec84fcae2409f14d1ebc62dd](https://github.com/punith2625158-afk/briefready/commit/2947152d8ca31e3dec84fcae2409f14d1ebc62dd) |
+| Vercel | READY `dpl_71bKjHXH1gZwppGVxHEMgvCebrhN`; canonical alias and exact checkout verified |
+| Full regression and browser CI | [52524177907](https://github.com/punith2625158-afk/briefready/actions/runs/52524177907): **2,327/2,327 test entries passed**, zero failed, cancelled or skipped; **10,000/10,000 generated checks passed** (not independent human-authored cases) |
+| Security | [52524177971](https://github.com/punith2625158-afk/briefready/actions/runs/52524177971): 33 security regression entries passed |
+| Accessibility | [52524178035](https://github.com/punith2625158-afk/briefready/actions/runs/52524178035): 30 axe scans at 320/360/1280px, no detected violations; 19 inconclusive contrast rule instances require manual review |
+| Acceptance planner and documentation | [52524178202](https://github.com/punith2625158-afk/briefready/actions/runs/52524178202): passed |
+| Anonymous production parity | [52524177936](https://github.com/punith2625158-afk/briefready/actions/runs/52524177936): exact checkout and 11 runtime assets matched after deployment synchronization |
+| Public browser smoke | [52524178208](https://github.com/punith2625158-afk/briefready/actions/runs/52524178208): passed after synchronization; Chromium 320/360/1280px, Chromium/WebKit compact review, keyboard hold/resume, acceptance observation lifecycle, anonymous repo and exact PDF bytes |
+
+The later runtime preserves the three Round 2 promises and adds safer conditional payment fallback, explicit release-verification gates, scoped capacity and retention reasoning, revised accessibility tests, and the compact Findings view. Use **Readiness, risks and acceptance tests** to open supporting analysis or **All findings and missing decisions** to inspect source evidence; the initial review remains decision-first. See [PR #153](https://github.com/punith2625158-afk/briefready/pull/153), [PR #155](https://github.com/punith2625158-afk/briefready/pull/155), and [the final n8n-discovered fixes](https://github.com/punith2625158-afk/briefready/commit/2947152d8ca31e3dec84fcae2409f14d1ebc62dd). The prior production parity and smoke attempts timed out while the deployment was older; both were rerun successfully against the exact revision.
+
+**Report distinction:** [Final product PDF](BriefReady_Round3.pdf) remains the 10-page historical evidence snapshot (page 10 runtime f4445f7). Its anonymously verified SHA-256 is `510c38b38ca1aca63ca0ebd56377905531f589f410c2b175f775ae6ef408964a`. The newer test totals above are not claimed to appear in that PDF. No independent human usability study, manual full WCAG conformance or external penetration-test certification is claimed.
+
+## Historical qualified runtime — f4445f7
 
 | Gate | Exact source evidence |
 | --- | --- |
